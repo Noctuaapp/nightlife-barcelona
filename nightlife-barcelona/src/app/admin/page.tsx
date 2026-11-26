@@ -27,6 +27,7 @@ type Club = {
   slug?: string | null
   neighborhood: string
   address?: string
+  phone?: string | null
   music: string
   price?: string
   hours?: string
@@ -103,6 +104,7 @@ const TAG_GROUPS_BASE: { title: string; tags: TagRef[] }[] = [
     tags: [
       extraTag("dance_floor"),
       extraTag("live_music"),
+      extraTag("latin_music"),
       extraTag("hot_shows"),
       { key: "lgtbi_friendly", label: "LGTBI+", emoji: "🏳️‍🌈" },
       { key: "swinger_friendly", label: "Swinger", emoji: "🔞" },
@@ -145,6 +147,10 @@ type ClubFormData = {
   name: string
   neighborhood: string
   address: string
+  // Teléfono del local (26/11/2026, SQL 131). phoneColumn: la base de datos ya tiene la columna (si aún no se ha
+  // ejecutado el SQL, no se manda y el guardado sigue funcionando).
+  phone: string
+  phoneColumn: boolean
   music: string
   price: string
   hours: string
@@ -191,6 +197,8 @@ const emptyForm: ClubFormData = {
   name: "",
   neighborhood: "",
   address: "",
+  phone: "",
+  phoneColumn: false,
   music: "",
   price: "",
   hours: "",
@@ -228,6 +236,8 @@ const clubToForm = (club: Club): ClubFormData => ({
   name: club.name || "",
   neighborhood: club.neighborhood || "",
   address: club.address || "",
+  phone: club.phone || "",
+  phoneColumn: "phone" in club,
   music: club.music || "",
   price: club.price || "",
   hours: club.hours || "",
@@ -387,6 +397,7 @@ export default function AdminPage() {
     name: form.name.trim(),
     neighborhood: form.neighborhood.trim(),
     address: form.address.trim(),
+    ...(form.phoneColumn || form.phone.trim() ? { phone: form.phone.trim() || null } : {}),
     music: form.music.trim(),
     price: form.price.trim(),
     hours: form.hours.trim(),
@@ -443,7 +454,8 @@ export default function AdminPage() {
     }
     if (data && data[0]) {
       setClubs((prev) => [...prev, data[0] as Club].sort((a, b) => a.name.localeCompare(b.name)))
-      touchCache(clubPaths((data[0] as { slug?: string | null }).slug || createSlug((data[0] as { name?: string }).name)))
+      // Club nuevo: también el sitemap, para que Google lo vea ya y no en la próxima regeneración (hasta 6 h; 26/11/2026).
+      touchCache([...clubPaths((data[0] as { slug?: string | null }).slug || createSlug((data[0] as { name?: string }).name)), "/sitemap.xml"])
     }
     setNewClub(emptyForm)
     setShowAddForm(false)
@@ -736,6 +748,9 @@ export default function AdminPage() {
             </Field>
             <Field label="Dirección">
               <input value={form.address} onChange={(e) => set("address", e.target.value)} placeholder="Carrer de Còrsega, 327" className={inputClass} />
+            </Field>
+            <Field label="Teléfono" hint="Sale en la ficha con un botón para llamar.">
+              <input value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="+34 932 07 20 52" type="tel" inputMode="tel" autoComplete="off" className={inputClass} />
             </Field>
             <div className="md:col-span-2">
               <CoordsField

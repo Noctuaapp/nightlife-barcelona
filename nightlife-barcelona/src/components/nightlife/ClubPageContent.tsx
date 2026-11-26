@@ -1,5 +1,6 @@
 "use client"
 
+import { useDockLift } from "../../lib/useDockLift"
 import { useEffect, useState } from "react"
 import Link from "../system/CityLink"
 import { cityOfClub, otherCityName } from "../../lib/cities"
@@ -77,6 +78,8 @@ function PanelTitle({ children }: { children: React.ReactNode }) {
 }
 
 export default function ClubPageContent({ club, clubEvents, clubSessions = [], initialRelated }: { club: any; clubEvents: any[]; clubSessions?: any[]; initialRelated?: any[] }) {
+  // La barra de navegación flotante se coloca encima de la barra de acciones fija (lib/useDockLift.ts).
+  const actionBarRef = useDockLift<HTMLDivElement>()
   const { t, locale } = useLanguage()
   const isAdmin = useCanEdit() // admin, o el dueño de esta ficha (ver admin/EditAccess)
   // Horario, precio, música y textos libres en el idioma de la web (11/11/2026). Quien puede editar la ficha ve
@@ -668,10 +671,16 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
                 instagram={instagram}
                 tiktok={club.tiktok}
                 website={club.website}
+                phone={club.phone}
+                name={club.name}
                 showWebsite
                 // Enlace de compra de entradas (12/11/2026): el admin o el dueño lo ponen aquí; con enlace, la ficha
                 // enseña el botón «Entradas» y cada clic se anota (Admin › Datos › Clics) para hablar luego con el local.
-                editExtras={[{ field: "tickets_url", label: "Entradas", value: club.tickets_url, placeholder: "https://… enlace de compra" }]}
+                editExtras={[
+                  { field: "tickets_url", label: "Entradas", value: club.tickets_url, placeholder: "https://… enlace de compra" },
+                  // Teléfono (SQL 131): solo cuando la columna ya existe, para no guardar en una que falte.
+                  ...("phone" in club ? [{ field: "phone", label: "Teléfono", value: club.phone, placeholder: "+34 932 07 20 52" }] : []),
+                ]}
                 onClick={(k) => trackClick(k, k === "website_click" ? { host: outboundHost(website) } : undefined)}
                 className="mt-4"
               />
@@ -965,9 +974,9 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
 
       <ClubsNudgeRow source="club_page" kinds={["map", "essentials"]} className="mt-6 max-w-6xl px-4 sm:px-6" />
 
-      {/* BARRA FIJA EN MÓVIL — pegada abajo; la barra de navegación flotante pasa por encima un
-          momento al tocar y se esconde sola */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-night/95 px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
+      {/* BARRA FIJA EN MÓVIL — pegada abajo; la barra de navegación flotante, al aparecer, se coloca justo encima
+          (lib/useDockLift.ts) en vez de taparla */}
+      <div ref={actionBarRef} className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-night/95 px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-md items-center gap-2">
           {ticketUrl ? (
             <a href={ticketUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("tickets_click", { host: outboundHost(ticketUrl) })} className={`${primaryBtn} ${ticketsTone} flex-1 whitespace-nowrap !px-3 py-3`}>

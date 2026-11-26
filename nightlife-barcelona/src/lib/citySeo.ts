@@ -14,10 +14,17 @@ export function cityRobots(city: CityKey): Pick<Metadata, "robots"> {
   return isCityOpen(city) ? {} : { robots: { index: false, follow: false } }
 }
 
-/** Foto de la ciudad con su dirección completa (para Open Graph y Twitter). */
+/**
+ * Imagen para compartir la ciudad (Open Graph y Twitter), con su dirección completa: public/og/<ciudad>.jpg, 1200×630 y
+ * menos de 200 KB. No se usa la foto grande del hero: pesa más de 300 KB y WhatsApp entonces no enseña la vista previa,
+ * solo el enlace (26/11/2026). Si se añade una ciudad, hay que crear su public/og/<ciudad>.jpg.
+ */
 export function cityHeroUrl(city: CityKey): string {
-  return `${SITE}${CITIES[city].heroImage}`
+  return `${SITE}/og/${city}.jpg`
 }
+
+/** Medidas de las imágenes de public/og. */
+export const SHARE_IMAGE_SIZE = { width: 1200, height: 630 } as const
 
 /**
  * Metadatos de partida de todo lo que cuelga de la ciudad (su layout): título, descripción, palabras clave, Open Graph y
@@ -39,7 +46,7 @@ export function cityBaseMetadata(city: CityKey): Metadata {
       title,
       description: shortDescription,
       siteName: "Noctua",
-      images: [{ url: hero, width: 1535, height: 1024, alt: `Vida nocturna de ${name} — Noctua` }],
+      images: [{ url: hero, ...SHARE_IMAGE_SIZE, alt: `Vida nocturna de ${name} — Noctua` }],
       locale: "es_ES",
       type: "website",
     },

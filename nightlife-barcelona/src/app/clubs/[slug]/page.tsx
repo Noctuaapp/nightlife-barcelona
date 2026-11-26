@@ -151,6 +151,8 @@ export default async function ClubPage({ params }: ClubPageProps) {
     image: Array.from(new Set([club.image, ...(Array.isArray(club.gallery) ? club.gallery : [])].filter(Boolean))).slice(0, 6),
     url: `https://www.noctuaapp.com/clubs/${match.canonicalSlug}`,
     ...(club.website ? { sameAs: [club.website, club.instagram].filter(Boolean) } : {}),
+    // Teléfono del local (SQL 131): Google lo usa en la ficha del resultado.
+    ...(typeof club.phone === "string" && club.phone.trim() ? { telephone: club.phone.trim() } : {}),
     address: {
       "@type": "PostalAddress",
       streetAddress: club.address || undefined,

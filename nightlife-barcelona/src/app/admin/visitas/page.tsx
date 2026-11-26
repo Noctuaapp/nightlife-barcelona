@@ -14,6 +14,9 @@ import { fmtDuration, measuredSeconds } from "../../../lib/duration"
 import { madridDaysAgo } from "../../../lib/madridDay"
 import { useMadridToday } from "../../../lib/useMadridToday"
 import { ADMIN_RANGE_MIN, normalizeRange, rangeDays, yearRange, yearsUpTo, type AdminRange } from "../../../lib/adminRange"
+import { eventKind, matchesVisitFilter, normalize, visitSearchText, visitTags, type VisitFilter } from "../../../lib/visitOutcome"
+import { FilterChip, Tag } from "../../../components/admin/ui"
+import { SearchBox } from "../../../components/admin/editor"
 
 // Visitas (26/10/2026): «de las 84 sesiones, ¿dónde han entrado y qué han hecho?». Cada visita
 // con su origen, dispositivo, página de entrada y el recorrido completo en orden; más las páginas
@@ -178,7 +181,9 @@ export default function AdminVisitsPage() {
   const [cityMissing, setCityMissing] = useState(false)
   const [cityReady, setCityReady] = useState(true)
   const [open, setOpen] = useState<string | null>(null)
-  const [onlyActive, setOnlyActive] = useState(false)
+  // Filtros de «Visita a visita» (26/11/2026): qué hicieron y un buscador por local o página.
+  const [filter, setFilter] = useState<VisitFilter>("all")
+  const [q, setQ] = useState("")
   const [source, setSource] = useState("all")
 
   useEffect(() => {
@@ -262,9 +267,17 @@ export default function AdminVisitsPage() {
   }, [data])
 
   const sources = useMemo(() => Array.from(new Set((data?.sessions || []).map((s) => s.source || "direct"))), [data])
-  const list = (data?.sessions || []).filter(
-    (s) => (!onlyActive || s.pages > 1 || s.actions > 0) && (source === "all" || (s.source || "direct") === source)
-  )
+  const bySource = (data?.sessions || []).filter((s) => source === "all" || (s.source || "direct") === source)
+  const needle = normalize(q.trim())
+  const list = bySource.filter((s) => matchesVisitFilter(s, filter) && (!needle || visitSearchText(s).includes(needle)))
+  const filterCount = (f: VisitFilter) => bySource.filter((s) => matchesVisitFilter(s, f)).length
+  const FILTERS: { key: VisitFilter; label: string }[] = [
+    { key: "all", label: "Todas" },
+    { key: "active", label: "Hacen algo" },
+    { key: "intent", label: "Quieren ir (entradas, llegar, llamar, web)" },
+    { key: "account", label: "Con cuenta" },
+    { key: "signup", label: "Pasan por el registro" },
+  ]
 
   // Visitas de la misma persona (mismo código anónimo del día) en una sola fila. El orden es el de la
   // visita más reciente de cada persona; dentro de cada grupo, de la más antigua a la más reciente.
@@ -394,20 +407,32 @@ export default function AdminVisitsPage() {
             <p className="mt-2 text-xs text-zinc-500">El embudo cuenta las {data.sessions.length} visitas más recientes de las {data.total_sessions}.</p>
           )}
 
-          <div className="mb-3 mt-8 flex flex-wrap items-center gap-2">
-            <h2 className="mr-2 text-base font-black">Visita a visita</h2>
-            <button type="button" className={chip(source === "all")} onClick={() => setSource("all")}>
-              Todas
-            </button>
-            {sources.map((s) => (
-              <button key={s} type="button" className={chip(source === s)} onClick={() => setSource(s)}>
-                {sourceLabel(s)}
+          <div className="mb-3 mt-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h2 className="text-base font-black">Visita a visita</h2>
+              <p className="text-xs text-zinc-400">
+                {groups.length} {groups.length === 1 ? "persona" : "personas"} · {list.length} {list.length === 1 ? "visita" : "visitas"}
+              </p>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Qué hicieron">
+              {FILTERS.map((f) => (
+                <FilterChip key={f.key} active={filter === f.key} onClick={() => setFilter(f.key)} count={filterCount(f.key)}>
+                  {f.label}
+                </FilterChip>
+              ))}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="De dónde llegan">
+              <span className="text-xs font-semibold text-zinc-400">Llegan desde</span>
+              <button type="button" className={chip(source === "all")} onClick={() => setSource("all")}>
+                Todas
               </button>
-            ))}
-            <label className="ml-auto flex cursor-pointer items-center gap-2 text-xs font-semibold text-zinc-300">
-              <input type="checkbox" checked={onlyActive} onChange={(e) => setOnlyActive(e.target.checked)} className="accent-[#8b5cf6]" />
-              Solo las que hacen algo
-            </label>
+              {sources.map((s) => (
+                <button key={s} type="button" className={chip(source === s)} onClick={() => setSource(s)}>
+                  {sourceLabel(s)}
+                </button>
+              ))}
+            </div>
+            <SearchBox value={q} onChange={setQ} placeholder="Buscar un local, una página o una búsqueda" label="Buscar en las visitas" className="mt-3 max-w-md" />
           </div>
 
           {list.length === 0 ? (
@@ -433,6 +458,16 @@ export default function AdminVisitsPage() {
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" })
 const dayShort = (iso: string) => new Date(iso).toLocaleDateString("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "short" })
 
+// Color del punto de cada paso: verde = quiere ir (entradas, cómo llegar, llamar, web, taxi), violeta = registro,
+// ámbar = busca o filtra, gris = navegar.
+const DOT: Record<ReturnType<typeof eventKind>, string> = {
+  intent: "bg-emerald-400",
+  signup: "bg-violet-400",
+  search: "bg-amber-300",
+  nav: "bg-zinc-500",
+  other: "bg-brand/70",
+}
+
 // Recorrido de una visita: qué hizo, en orden.
 function Timeline({ s, names }: { s: Session; names: Map<string, string> }) {
   return (
@@ -445,11 +480,11 @@ function Timeline({ s, names }: { s: Session; names: Map<string, string> }) {
       <ol className="relative ml-2 space-y-2 border-l border-white/10 pl-4">
         {(s.events || []).map((e, i) => (
           <li key={i} className="text-xs">
-            <span className="absolute -left-[4.5px] mt-1.5 h-2 w-2 rounded-full bg-brand/70" aria-hidden="true" />
+            <span className={`absolute -left-[4.5px] mt-1.5 h-2 w-2 rounded-full ${DOT[eventKind(e)]}`} aria-hidden="true" />
             <span className="tabular-nums text-zinc-500">
               {new Date(e.t).toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", second: "2-digit" })}
             </span>{" "}
-            <span className="text-zinc-300">{EVENT_LABELS[e.type] || e.type}</span>{" "}
+            <span className={eventKind(e) === "intent" ? "font-semibold text-emerald-300" : eventKind(e) === "signup" ? "text-violet-300" : "text-zinc-300"}>{EVENT_LABELS[e.type] || e.type}</span>{" "}
             <span className="font-semibold text-ink">
               {e.type === "page_time"
                 ? `${pageLabel(typeof e.meta?.path === "string" ? e.meta.path : e.path, names)} · ${fmtDuration(Number(e.meta?.seconds))}`
@@ -517,6 +552,7 @@ function VisitRow({
     if (prev && prev.n === n) prev.c++
     else parts.push({ n, c: 1 })
   }
+  const tags = visitTags(sessions)
   const title = many ? parts.map((x) => (x.c > 1 ? `${x.n} (×${x.c})` : x.n)).join(" → ") : pageLabel(last.landing, names)
   return (
     <li>
@@ -549,6 +585,14 @@ function VisitRow({
             )}
             {username && ` · @${username}`}
           </span>
+          {tags.length > 0 && (
+            <span className="mt-1.5 flex flex-wrap gap-1">
+              {tags.slice(0, 4).map((t) => (
+                <Tag key={t.key} tone={t.tone}>{t.label}</Tag>
+              ))}
+              {tags.length > 4 && <Tag tone="neutral">+{tags.length - 4}</Tag>}
+            </span>
+          )}
         </span>
         {many && (
           <span className="shrink-0 rounded-full bg-brand/20 px-2 py-0.5 text-[11px] font-bold text-brand-soft" title="Varias visitas de la misma persona">

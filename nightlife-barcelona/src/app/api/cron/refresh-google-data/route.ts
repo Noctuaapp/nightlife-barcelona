@@ -112,7 +112,6 @@ export async function GET(req: Request) {
       .from("clubs")
       .select("id, name, address, neighborhood")
       .is("google_place_id", null)
-      .or("manual_photos.is.null,manual_photos.eq.false")
   )
   // Barcelona (17/11/2026): antes la búsqueda se repetía en CADA vuelta con los mismos clubs que Google no encuentra (5 búsquedas de pago por
   // vuelta), y con el botón del panel dando muchas vueltas seguidas gastaba la cuota diaria de búsquedas (100) sin avanzar. Ahora a los que
@@ -181,16 +180,15 @@ export async function GET(req: Request) {
     })
   )
 
-  // Los clubs marcados como "manual_photos" (el admin ha quitado o subido fotos a mano desde el
-  // panel) los deja en paz el pipeline automático — ni fotos ni place_id — para no pisar lo que
-  // se haya curado a mano.
-  const clubCols = "id, name, image, gallery, google_place_id, website, instagram, tiktok"
+  // Clubs con «manual_photos» (el admin o el dueño han subido o quitado fotos a mano): antes el proceso los dejaba fuera del todo, y por
+  // eso no recibían ni ficha de Google, ni valoración, ni reseñas (le pasó a El Sabor Cubano, 26/11/2026). Ahora entran como los demás
+  // para la ficha, la valoración y las reseñas, pero sus fotos (galería y portada) no se tocan nunca.
+  const clubCols = "id, name, image, gallery, google_place_id, website, instagram, tiktok, manual_photos"
   const clubBase = () =>
     supabase
       .from("clubs")
       .select(clubCols)
       .not("google_place_id", "is", null)
-      .or("manual_photos.is.null,manual_photos.eq.false")
 
   // Reseñas (17/11/2026): con GOOGLE_PLACES_FETCH_REVIEWS activa, la tanda empieza por los clubs que aún no tienen las suyas bajadas
   // (los que Google dice que no tienen ninguna, no). Antes la tanda eran siempre «los 8 más antiguos» aunque ya tuvieran reseñas, y el
@@ -230,7 +228,6 @@ export async function GET(req: Request) {
       .from("clubs")
       .select("*", { count: "exact", head: true })
       .not("google_place_id", "is", null)
-      .or("manual_photos.is.null,manual_photos.eq.false")
   )
 
   const { count: alreadyRefreshed } = await inScope(
@@ -238,7 +235,6 @@ export async function GET(req: Request) {
       .from("clubs")
       .select("*", { count: "exact", head: true })
       .not("google_place_id", "is", null)
-      .or("manual_photos.is.null,manual_photos.eq.false")
   ).not("google_last_refreshed_at", "is", null)
 
   // En una ciudad concreta, los que aún no tienen ficha y no se han intentado también cuentan como «quedan»: así el botón sigue
@@ -250,7 +246,6 @@ export async function GET(req: Request) {
         .from("clubs")
         .select("*", { count: "exact", head: true })
         .is("google_place_id", null)
-        .or("manual_photos.is.null,manual_photos.eq.false")
     ).is("google_last_refreshed_at", null)
     untriedWithoutPlaceId = count ?? 0
   }
@@ -271,7 +266,8 @@ export async function GET(req: Request) {
         // Solo se piden fotos (nunca reseñas, que es lo caro) y solo a los clubs que aún no tienen
         // galería: así no se vuelven a descargar las fotos de los que ya las tienen.
         const hasGallery = Array.isArray(club.gallery) && club.gallery.length > 0
-        const needsPhotos = fetchRichData() && !hasGallery
+        const manual = club.manual_photos === true // fotos puestas a mano: no se piden ni se tocan
+        const needsPhotos = fetchRichData() && !hasGallery && !manual
         // websiteUri cae en el mismo nivel de precio que rating/userRatingCount, que ya se pedían: no sube el coste.
         // En una ciudad concreta se pide también la ubicación (mismo nivel de precio) para descartar fichas que caigan fuera de ella.
         const baseFields = "displayName,types,rating,userRatingCount,websiteUri" + (scopeCity ? ",location" : "")
@@ -316,11 +312,12 @@ export async function GET(req: Request) {
               google_place_id: null,
               // En una ciudad concreta se deja la fecha puesta: así no vuelve a buscarse en bucle un club que ya se descartó.
               google_last_refreshed_at: scopeCity ? new Date().toISOString() : null,
-              gallery: null,
+              // Las fotos puestas a mano se quedan (no vienen de Google).
+              ...(manual ? {} : { gallery: null }),
               // Antes esto ponía "image" a "/clubs/razz.jpg" — un archivo que no existe (404) y
               // que además hacía que este club mostrase la foto genérica de "Razzmatazz". Ahora
               // se deja en null: el frontend ya sabe mostrar un degradado neutro sin foto.
-              ...(wasFromGoogle ? { image: null } : {}),
+              ...(wasFromGoogle && !manual ? { image: null } : {}),
             })
             .eq("id", club.id)
           return { club: club.name, status: "mismatch_reset", googleSaid: googleName }
@@ -329,7 +326,8 @@ export async function GET(req: Request) {
         // Descargamos las fotos y las guardamos en tu propio Storage (NUNCA guardar la URL
         // directa de Google: si no, cada visita a la web sería una llamada de pago a Google).
         const photoResults = await Promise.all(
-          (data.photos || []).slice(0, PHOTOS_PER_CLUB).map(async (p: any, i: number) => {
+          // Solo si se pidieron (nunca a un club con fotos puestas a mano).
+          (needsPhotos ? data.photos || [] : []).slice(0, PHOTOS_PER_CLUB).map(async (p: any, i: number) => {
             try {
               const photoRes = await googleFetch(
                 counter,
@@ -376,10 +374,10 @@ export async function GET(req: Request) {
             google_rating: data.rating ?? null,
             google_review_count: data.userRatingCount ?? null,
             google_last_refreshed_at: new Date().toISOString(),
-            ...(photoUrls.length > 0 ? { gallery: photoUrls } : {}),
+            ...(photoUrls.length > 0 && !manual ? { gallery: photoUrls } : {}),
             // Si el club no tenía foto principal propia (o seguía con el placeholder de
             // Razzmatazz de los datos de partida), usamos la primera de Google como portada.
-            ...(isPlaceholderImage(club.image) && photoUrls.length > 0 ? { image: photoUrls[0] } : {}),
+            ...(isPlaceholderImage(club.image) && photoUrls.length > 0 && !manual ? { image: photoUrls[0] } : {}),
           })
           .eq("id", club.id)
 
@@ -423,7 +421,6 @@ export async function GET(req: Request) {
         .from("clubs")
         .select("*", { count: "exact", head: true })
         .not("google_place_id", "is", null)
-        .or("manual_photos.is.null,manual_photos.eq.false")
     )
       .is("google_reviews_at", null)
       .or("google_review_count.is.null,google_review_count.gt.0")

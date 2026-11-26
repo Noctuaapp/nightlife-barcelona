@@ -5,6 +5,8 @@ import { supabase } from "../../lib/supabase"
 import { fetchAllPages } from "../../lib/fetchAll"
 import { Activity, Download } from "lucide-react"
 import { BTN_GHOST, Panel, SectionTitle, StatTile } from "./ui"
+import { clubCountsByCity } from "../../lib/adminCity"
+import { CITIES } from "../../lib/cities"
 
 // Estado del sistema y copias de seguridad (25/10/2026, en Ajustes y herramientas).
 //
@@ -146,6 +148,16 @@ function StorageCleaner() {
 export function SystemStatus() {
   const [s, setS] = useState<Status | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Clubs por ciudad (20/11/2026): se cuentan aquí, con el mismo reparto que la pantalla Clubs, para que las cifras coincidan.
+  const [clubCounts, setClubCounts] = useState<ReturnType<typeof clubCountsByCity> | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    fetchAllPages<any>((from, to) => supabase.from("clubs").select("id, hidden, city, latitude, longitude").order("id").range(from, to))
+      .then((rows) => { if (alive && rows.length) setClubCounts(clubCountsByCity(rows)) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [])
 
   useEffect(() => {
     supabase.rpc("admin_system_status").then(({ data, error }) => {
@@ -239,10 +251,21 @@ export function SystemStatus() {
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/10 pt-5 sm:grid-cols-4">
+      <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/10 pt-5 sm:grid-cols-3">
+        {/* Clubs por ciudad y en total. Antes una sola cifra sumaba todas las ciudades y no cuadraba con la pantalla Clubs (que cuenta
+            la ciudad elegida). Si el recuento por ciudad no carga, queda la suma de siempre con su aviso. */}
+        {clubCounts ? (
+          <>
+            {(Object.keys(CITIES) as (keyof typeof CITIES)[]).map((key) => {
+              const c = clubCounts[key]
+              return <StatTile key={key} accent={key === "barcelona" ? "pink" : "violet"} label={`Clubs en ${CITIES[key].name}`} value={c.visible + c.hidden} note={`${c.visible} publicados · ${c.hidden} ocultos`} />
+            })}
+            <StatTile accent="cyan" label="Clubs en total" value={clubCounts.total.visible + clubCounts.total.hidden} note={`${clubCounts.total.visible} publicados · ${clubCounts.total.hidden} ocultos`} />
+          </>
+        ) : (
+          <StatTile accent="pink" label="Clubs publicados / ocultos" value={`${s.clubs_visible ?? "—"} / ${s.clubs_hidden ?? "—"}`} note="Suma de todas las ciudades" />
+        )}
         <StatTile accent="violet" label="Usuarios" value={s.users ?? "—"} note={`+${s.users_7d ?? 0} esta semana`} />
-        {/* Cuenta TODA la tabla (todas las ciudades). La pantalla Clubs solo cuenta los de la ciudad elegida arriba, de ahí que no cuadren (20/11/2026). */}
-        <StatTile accent="pink" label="Clubs publicados / ocultos" value={`${s.clubs_visible ?? "—"} / ${s.clubs_hidden ?? "—"}`} note="Suma de todas las ciudades" />
         <StatTile accent="cyan" label="Clubs con dueño vinculado" value={s.clubs_owned ?? "—"} />
         <StatTile accent="coral" label="Registros de analítica" value={(s.analytics_rows ?? 0).toLocaleString("es-ES")} />
       </div>

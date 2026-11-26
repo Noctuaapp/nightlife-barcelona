@@ -504,3 +504,45 @@ describe("refresh-google-data · reseñas de Google (GOOGLE_PLACES_FETCH_REVIEWS
     })
   })
 })
+
+describe("refresh-google-data · clubs con fotos puestas a mano (manual_photos)", () => {
+  // 26/11/2026: antes quedaban fuera del todo y nunca recibían ficha, valoración ni reseñas (El Sabor Cubano).
+  const manualClub = { id: "c7", name: "El Sabor Cubano", image: "https://storage.test/mia.jpg", gallery: null, google_place_id: "PLACE", website: null, instagram: null, tiktok: null, manual_photos: true }
+
+  it("ya no se filtran por manual_photos al buscar la ficha ni al elegir la tanda", async () => {
+    state.clubsToRefresh = [manualClub]
+    await call()
+    for (const ops of opsOf((b) => b.table === "clubs")) expect(JSON.stringify(ops)).not.toContain("manual_photos.is.null")
+  })
+
+  it("reciben valoración y reseñas, pero no se piden ni se tocan sus fotos", async () => {
+    state.reviews = true
+    state.clubsToRefresh = [manualClub]
+    state.reviewFlags = [{ id: "c7", google_reviews_at: null, google_review_count: 40 }]
+    state.googleReply = () => ({
+      status: 200,
+      body: { displayName: { text: "El Sabor Cubano" }, types: ["bar"], rating: 4.6, userRatingCount: 40, photos: [{ name: "p1" }],
+        reviews: [{ authorAttribution: { displayName: "Ana" }, rating: 5, text: { text: "Genial" }, originalText: { text: "Genial", languageCode: "es" } }] },
+    })
+    await call()
+    const details = state.googleCalls.find((c) => c.url.includes("/places/PLACE"))!
+    expect(details.init.headers["X-Goog-FieldMask"]).not.toContain("photos")
+    expect(details.init.headers["X-Goog-FieldMask"]).toContain("reviews")
+    expect(state.googleCalls.some((c) => c.url.includes("/media"))).toBe(false)
+    const w = clubWrites().map((b) => b.ops.find((o: any[]) => o[0] === "update")[1]).find((x: any) => "google_rating" in x)
+    expect(w).toMatchObject({ google_rating: 4.6, google_review_count: 40 })
+    expect(w).not.toHaveProperty("gallery")
+    expect(w).not.toHaveProperty("image")
+    expect(state.builders.some((b) => b.table === "club_reviews" && b.ops.some((o: any[]) => o[0] === "insert"))).toBe(true)
+  })
+
+  it("si la ficha de Google no cuadra, se quita la ficha pero se quedan sus fotos", async () => {
+    state.clubsToRefresh = [{ ...manualClub, image: "https://x.supabase.co/club-photos/c7/0.jpg", gallery: ["a"] }]
+    state.googleReply = () => ({ status: 200, body: { displayName: { text: "Otro sitio distinto" }, types: ["bar"] } })
+    await call()
+    const reset = clubWrites().map((b) => b.ops.find((o: any[]) => o[0] === "update")[1]).find((x: any) => "google_place_id" in x)
+    expect(reset).toMatchObject({ google_place_id: null })
+    expect(reset).not.toHaveProperty("gallery")
+    expect(reset).not.toHaveProperty("image")
+  })
+})

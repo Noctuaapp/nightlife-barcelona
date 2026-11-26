@@ -44,6 +44,20 @@ export async function findBySlug(kind: Kind, rawSlug: string): Promise<SlugMatch
     .maybeSingle()
   if (direct) return { row: direct, canonicalSlug: direct.slug, exact: true }
 
+  // 1a) Dirección antigua de un club renombrado (clubs.old_slugs, SQL 131, 26/11/2026): 301 a la nueva. Antes daba 404 y se
+  //     perdía lo que Google ya tenía (pasó con /clubs/charlie-privee → /clubs/tres-rombos). Si la columna aún no existe, la
+  //     consulta falla y se sigue como siempre.
+  if (kind === "club") {
+    const { data: renamed, error: renamedErr } = await supabase
+      .from("clubs")
+      .select("*")
+      .contains("old_slugs", [requested])
+      .eq("hidden", false)
+      .limit(1)
+      .maybeSingle()
+    if (!renamedErr && renamed) return { row: renamed, canonicalSlug: renamed.slug || createSlug(renamed.name), exact: false }
+  }
+
   // 2) Respaldo por nombre (solo columnas ligeras)
   const normalized = createSlug(requested)
   if (!normalized) return null

@@ -76,6 +76,7 @@ type Club = {
   instagram?: string | null
   tiktok?: string | null
   website?: string | null
+  phone?: string | null
   // Avisos de cierre / horarios especiales (supabase/60). Se guardan al instante desde su editor.
   schedule_notices?: unknown
 }
@@ -143,6 +144,7 @@ type ClubFormData = {
   instagram: string
   tiktok: string
   website: string
+  phone: string
 }
 
 const clubToForm = (club: Club): ClubFormData => ({
@@ -179,6 +181,7 @@ const clubToForm = (club: Club): ClubFormData => ({
   instagram: club.instagram || "",
   tiktok: club.tiktok || "",
   website: club.website || "",
+  phone: club.phone || "",
 })
 
 const formToPayload = (form: ClubFormData, row: Club) => ({
@@ -216,6 +219,8 @@ const formToPayload = (form: ClubFormData, row: Club) => ({
   ...("instagram" in row ? { instagram: form.instagram.trim() || null } : {}),
   ...("tiktok" in row ? { tiktok: form.tiktok.trim() || null } : {}),
   ...("website" in row ? { website: form.website.trim() || null } : {}),
+  // Teléfono (26/11/2026, SQL 131): igual, solo si la columna ya existe.
+  ...("phone" in row ? { phone: form.phone.trim() || null } : {}),
 })
 
 // Noches del club. No llevan su propio owner_user_id: pertenecen automáticamente al dueño del
@@ -733,7 +738,7 @@ export default function MiClubPage() {
     return { key: field, label: f ? t(f.labelKey) : field, extra: true }
   }
   const tagGroups: { title: string; tags: Tag[] }[] = [
-    { title: t("ownerPortal.groupAmbience"), tags: [extra("dance_floor"), extra("live_music"), extra("hot_shows"), core("lgtbi_friendly", "LGTBI+")] },
+    { title: t("ownerPortal.groupAmbience"), tags: [extra("dance_floor"), extra("live_music"), extra("latin_music"), extra("hot_shows"), core("lgtbi_friendly", "LGTBI+")] },
     { title: t("ownerPortal.groupEntertainment"), tags: [extra("karaoke"), extra("darts"), core("has_foosball", t("explorer.attr_games")), extra("games"), extra("sports_tv")] },
     { title: t("ownerPortal.groupFood"), tags: [extra("cocktails"), extra("food"), extra("shisha")] },
     // Cumpleaños, eventos privados y alquiler del local (supabase/60): sale en la ficha como
@@ -1038,6 +1043,13 @@ export default function MiClubPage() {
                   <input value={form.website} onChange={(e) => set("website", e.target.value)} placeholder={t("ownerPortal.websitePh")} autoCapitalize="none" inputMode="url" className={inputClass} />
                   <p className="mt-1 text-xs text-zinc-400">{t("ownerPortal.socialHint")}</p>
                 </div>
+                {"phone" in club && (
+                  <div className="md:col-span-2">
+                    <label className={labelClass}>{t("ownerPortal.phone")}</label>
+                    <input value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder={t("ownerPortal.phonePh")} type="tel" inputMode="tel" autoComplete="tel" className={inputClass} />
+                    <p className="mt-1 text-xs text-zinc-400">{t("ownerPortal.phoneHint")}</p>
+                  </div>
+                )}
               </div>
             </Card>
 

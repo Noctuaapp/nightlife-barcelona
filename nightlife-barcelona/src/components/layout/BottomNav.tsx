@@ -108,7 +108,9 @@ export default function BottomNav() {
 
   return (
     <nav
-      className={`ui-dock fixed bottom-4 left-1/2 z-50 flex w-[92%] max-w-md -translate-x-1/2 items-stretch gap-1 p-1.5 transition-[transform,opacity] duration-300 ${visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-24 opacity-0"}`}
+      /* Por encima de la barra de acciones de una ficha cuando la hay (--dock-lift, lib/useDockLift.ts); si no, 1 rem del borde. */
+      style={{ bottom: "calc(1rem + var(--dock-lift, 0px))" }}
+      className={`ui-dock fixed left-1/2 z-50 flex w-[92%] max-w-md -translate-x-1/2 items-stretch gap-1 p-1.5 transition-[transform,opacity] duration-300 ${visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-24 opacity-0"}`}
     >
       <span
         aria-hidden="true"

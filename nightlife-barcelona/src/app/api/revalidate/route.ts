@@ -15,7 +15,8 @@ import { createClient } from "@supabase/supabase-js"
 // Rutas que se pueden refrescar. Un test (lib/__tests__/seguridad.test.ts) cazó que la lista
 // anterior con «/» como prefijo dejaba pasar CUALQUIER ruta (/admin, /api/...): la raíz es solo
 // «/», no un prefijo.
-const EXACT_PATHS = new Set(["/", "/clubs", "/events", "/esenciales", "/mapa", "/map"])
+// «/sitemap.xml» (26/11/2026): al crear un club, para que entre ya en el sitemap.
+const EXACT_PATHS = new Set(["/", "/clubs", "/events", "/esenciales", "/mapa", "/map", "/sitemap.xml"])
 // «/en/clubs/», «/de/clubs/», «/fr/clubs/», «/it/clubs/»: fichas del mismo local en los idiomas internacionales (lib/intl, 10/11/2026).
 const PATH_PREFIXES = ["/clubs/", "/en/clubs/", "/de/clubs/", "/fr/clubs/", "/it/clubs/", "/event/", "/club-event/", "/barrio/", "/musica/"]
 

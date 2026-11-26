@@ -20,6 +20,8 @@ export const EXTRA_FEATURES: ExtraFeature[] = [
   { field: "cocktails", labelKey: "clubPage.fCocktails", label: "Cócteles", emoji: "🍸", icon: "cocktail", summary: "carta de cócteles", filter: "Cócteles" },
   { field: "games", labelKey: "clubPage.fGames", label: "Juegos (de mesa o de beber)", emoji: "🎲", icon: "dice", summary: "juegos de mesa o de beber", filter: "Juegos" },
   { field: "live_music", labelKey: "clubPage.fLiveMusic", label: "Música en directo", emoji: "🎸", icon: "guitar", summary: "música en directo", filter: "Música en directo" },
+  // 26/11/2026: «Música latina» (salsa, bachata, reggaetón…). Columna en supabase/132.
+  { field: "latin_music", labelKey: "clubPage.fLatinMusic", label: "Música latina", emoji: "💃", icon: "music", summary: "música latina", filter: "Música latina" },
   { field: "dance_floor", labelKey: "clubPage.fDanceFloor", label: "Pista de baile", emoji: "🪩", icon: "disco", summary: "pista de baile", filter: "Pista de baile" },
   { field: "cloakroom", labelKey: "clubPage.fCloakroom", label: "Guardarropa", emoji: "🧥", icon: "hanger", summary: "guardarropa" },
   { field: "food", labelKey: "clubPage.fFood", label: "Comida / cocina", emoji: "🍔", icon: "food", summary: "cocina", filter: "Comida" },

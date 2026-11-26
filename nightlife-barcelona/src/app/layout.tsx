@@ -67,9 +67,11 @@ export const metadata: Metadata = {
     siteName: "Noctua",
     images: [
       {
-        url: "https://www.noctuaapp.com/hero/skyline_barcelona.jpeg",
-        width: 1535,
-        height: 1024,
+        // Imagen propia para compartir (26/11/2026): 1200×630 y ~150 KB. La del hero pesaba 318 KB y WhatsApp no
+        // enseña la vista previa con imágenes de más de ~300 KB (solo salía el enlace). Además tenía otras medidas.
+        url: "https://www.noctuaapp.com/og/barcelona.jpg",
+        width: 1200,
+        height: 630,
         alt: "Vida nocturna de Barcelona — Noctua",
       },
     ],
@@ -80,7 +82,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Noctua — Vida nocturna en Barcelona",
     description: "Descubre las mejores discotecas, eventos y fiestas de Barcelona.",
-    images: ["https://www.noctuaapp.com/hero/skyline_barcelona.jpeg"],
+    images: ["https://www.noctuaapp.com/og/barcelona.jpg"],
   },
   robots: {
     index: true,

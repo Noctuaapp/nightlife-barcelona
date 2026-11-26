@@ -1,5 +1,6 @@
 "use client"
 
+import { useDockLift } from "../../lib/useDockLift"
 import { useEffect, useState } from "react"
 import Image from "../ui/SafeImage" // <Image> que nunca deja una foto rota
 import HeroImage from "../ui/HeroImage"
@@ -61,6 +62,8 @@ function Panel({ children, className = "" }: { children: React.ReactNode; classN
 }
 
 export default function EventPageContent({ event, tickets, sessions }: { event: any; tickets: any[]; sessions: any[] }) {
+  // La barra de navegación flotante se coloca encima de la barra de acciones fija (lib/useDockLift.ts).
+  const actionBarRef = useDockLift<HTMLDivElement>()
   const { t, locale } = useLanguage()
   const isAdmin = useCanEdit() // admin, o el dueño de esta ficha (ver admin/EditAccess)
   const ct = useClubText() // precio y música en el idioma de la web (quien edita ve el original)
@@ -440,7 +443,7 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
         </div>
       </section>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-night/95 px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
+      <div ref={actionBarRef} className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-night/95 px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-md items-center gap-2">
           {ticketUrl ? (
             <a href={ticketUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("tickets_click", { host: outboundHost(ticketUrl) })} className={`${primaryBtn} ${ticketsTone} flex-1 py-3`}>
