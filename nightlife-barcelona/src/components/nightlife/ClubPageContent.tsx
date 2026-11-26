@@ -32,6 +32,7 @@ import NextStepsRow from "./NextStepsRow"
 import ClubTile from "./ClubTile"
 import { ClubsNudgeRow } from "./ClubsNudge"
 import SocialLinks, { socialUrl } from "./club/SocialLinks"
+import CallCard from "./club/CallCard"
 import ClubFeatures, { activeFeatureCount } from "./club/ClubFeatures"
 import Stars from "./club/Stars"
 import Icon from "../ui/Icon"
@@ -653,6 +654,8 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
                 <AttendanceButton itemType="club" itemId={club.id} title={club.name} variant="tile" disabled={!opensTonight} />
                 <CheckInButton clubId={club.id} latitude={club.latitude} longitude={club.longitude} variant="tile" />
               </div>
+              {/* Llamar (26/11/2026): en el mismo recuadro que Favoritos y Asistiré. Se anota como «phone_click» (Admin › Datos, «Llamar»). */}
+              <CallCard phone={club.phone} name={club.name} onClick={() => trackClick("phone_click")} className="mt-3" />
             </div>
 
             <div className="order-3 rounded-card border border-white/10 bg-surface p-4">
@@ -671,8 +674,6 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
                 instagram={instagram}
                 tiktok={club.tiktok}
                 website={club.website}
-                phone={club.phone}
-                name={club.name}
                 showWebsite
                 // Enlace de compra de entradas (12/11/2026): el admin o el dueño lo ponen aquí; con enlace, la ficha
                 // enseña el botón «Entradas» y cada clic se anota (Admin › Datos › Clics) para hablar luego con el local.
