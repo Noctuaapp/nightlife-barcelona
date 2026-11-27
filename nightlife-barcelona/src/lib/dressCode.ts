@@ -17,7 +17,37 @@ export function dressCodeOf(club: Record<string, any> | null | undefined): strin
 // admin y «Mi club» eligen de esta lista y en la base de datos solo hay estos valores (o vacío).
 export const DRESS_CODES = ["Casual", "Smart casual", "Elegante", "Dark casual"] as const
 
-// Texto para mostrar. Solo "Elegante" cambia según el idioma; el resto se escribe igual en todos.
+// Nombres que se entienden (26/11/2026). En la base de datos siguen guardados los valores de arriba (no hace falta
+// SQL), pero «Dark casual» o «Smart casual» no le decían nada a nadie. Ahora se enseña un nombre claro y, donde
+// cabe, una frase de qué ponerse. Textos en public/messages/*.json (dress.*); en español también aquí, para el
+// admin y el resumen de la ficha, que solo están en español.
+const DRESS_KEY: Record<string, string> = {
+  Casual: "dress.casual",
+  "Smart casual": "dress.smart",
+  Elegante: "dress.elegant",
+  "Dark casual": "dress.dark",
+}
+
+export const DRESS_ES: Record<string, { label: string; hint: string }> = {
+  Casual: { label: "Informal", hint: "Vaqueros y zapatillas, sin problema" },
+  "Smart casual": { label: "Arreglado", hint: "Nada de chándal ni chanclas; mejor algo arreglado" },
+  Elegante: { label: "Elegante", hint: "Camisa o vestido y zapato; sin deportivas" },
+  "Dark casual": { label: "Ropa oscura", hint: "Negro u oscuro, estilo techno" },
+}
+
+function tr(t: (key: string) => string, key: string): string {
+  const v = t(key)
+  return v && v !== key ? v : ""
+}
+
+// Texto para mostrar, en el idioma de la página. Un valor antiguo fuera de la lista se enseña tal cual.
 export function dressCodeLabel(code: string, t: (key: string) => string): string {
-  return code === "Elegante" ? t("planPage.dressElegant") : code
+  const key = DRESS_KEY[code]
+  return (key && (tr(t, key) || DRESS_ES[code]?.label)) || code
+}
+
+// Frase corta de qué ponerse ("" si el valor no es de la lista).
+export function dressCodeHint(code: string, t: (key: string) => string): string {
+  const key = DRESS_KEY[code]
+  return (key && (tr(t, `${key}Hint`) || DRESS_ES[code]?.hint)) || ""
 }

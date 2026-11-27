@@ -18,6 +18,7 @@ import { optionsWithData } from "../../lib/filterOptions"
 import { loadFilterMemory, onlyKnown, saveFilterMemory } from "../../lib/filterMemory"
 import { Tag } from "lucide-react"
 import NocOwl from "../mascot/NocOwl"
+import SurpriseMe from "../home/SurpriseMe"
 import { LIST_CLUB_FIELDS } from "../../lib/clubQueries"
 import { otherCityName } from "../../lib/cities"
 import { usePreviewClubs, useSelectedCity } from "../../lib/previewCity"
@@ -101,8 +102,9 @@ const GENRE_FILTERS = ["Techno", "Commercial", "Cocktail Bar", "Karaoke"]
 // para quien busca dónde seguir cuando ya cierra casi todo pero no quiere ir a una discoteca.
 const LATE_BAR_FILTER = "Bar/pub abierto tras las 2:30"
 // «Swinger» (14/11/2026): los clubs marcados como swinger_friendly (antes solo se encontraban buscando por nombre).
-// Como «Sin cola» o «Pista de baile», solo sale si algún club visible lo cumple (optionsWithData).
-const ATTRIBUTE_FILTERS = ["Trending", OFFERS_FILTER, LATE_BAR_FILTER, "LGTBI+", "Swinger", "Sin cola", "Futbolín/Billar", "Descuento hoy", "Entrada gratis", ...EXTRA_FEATURES.filter((f) => f.filter).map((f) => f.filter as string)]
+// Como «Pista de baile», solo sale si algún club visible lo cumple (optionsWithData).
+// «Sin cola» quitado (26/11/2026): leía un dato que nadie podía rellenar y daba por «sin cola» a cualquier club sin ese dato.
+const ATTRIBUTE_FILTERS = ["Trending", OFFERS_FILTER, LATE_BAR_FILTER, "LGTBI+", "Swinger", "Futbolín/Billar", "Descuento hoy", "Entrada gratis", ...EXTRA_FEATURES.filter((f) => f.filter).map((f) => f.filter as string)]
 // Antes solo había "+18", "+21", "+25": los clubs con edad mínima de 30 (campo age_min = 30, editable
 // desde la ficha del club) no se podían filtrar por aquí, aunque el dato existiera. Se añade "+30".
 const AGE_FILTERS = ["+18", "+21", "+25", "+30"]
@@ -197,7 +199,6 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
         const hoods = new Set<string>(initialClubs.map((c) => c.neighborhood).filter(Boolean))
         setSelectedGenres(new Set(onlyKnown(mem.genres, GENRE_FILTERS)))
         setSelectedAttributes(new Set(onlyKnown(mem.attributes, ATTRIBUTE_FILTERS)))
-        setSelectedAges(new Set(onlyKnown(mem.ages, AGE_FILTERS)))
         setSelectedNeighborhoods(new Set(onlyKnown(mem.neighborhoods, hoods)))
         if (typeof mem.search === "string") setSearch(mem.search.slice(0, 100))
         if (mem.openNow === true) setOpenNow(true)
@@ -298,7 +299,6 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
     if (a === LATE_BAR_FILTER) return !!club.venue_type && club.venue_type !== "Discoteca" && clubStaysOpenPast(club.hours) === true
     if (a === "LGTBI+") return club.lgtbi_friendly === true
     if (a === "Swinger") return club.swinger_friendly === true
-    if (a === "Sin cola") return club.queue === "No queue" || !club.queue
     if (a === "Futbolín/Billar") return club.has_foosball === true
     if (a === "Descuento hoy") return !!club.discount_info
     if (a === "Entrada gratis") return !!club.free_entry_info
@@ -328,7 +328,6 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
   )
   const shownGenres = GENRE_FILTERS.filter((g) => available.genres.has(g) || selectedGenres.has(g))
   const shownAttributes = ATTRIBUTE_FILTERS.filter((a) => available.attributes.has(a) || selectedAttributes.has(a))
-  const shownAges = AGE_FILTERS.filter((a) => available.ages.has(a) || selectedAges.has(a))
   const trendingShown = available.attributes.has("Trending") || selectedAttributes.has("Trending")
   const offersShown = available.attributes.has(OFFERS_FILTER) || selectedAttributes.has(OFFERS_FILTER)
 
@@ -569,9 +568,8 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
             {shownAttributes.length > 0 && (
               <ChipGroup title="Ambiente" options={shownAttributes} selected={selectedAttributes} onToggle={(v) => setSelectedAttributes((s) => toggleInSet(s, v))} />
             )}
-            {shownAges.length > 0 && (
-              <ChipGroup title="Edad mínima" options={shownAges} selected={selectedAges} onToggle={(v) => setSelectedAges((s) => toggleInSet(s, v))} />
-            )}
+            {/* «Edad mínima» quitado del panel (26/11/2026): casi todos los locales son +18 y el filtro no ayudaba a elegir.
+               La edad sigue saliendo en la ficha de cada club. */}
             {neighborhoods.length > 0 && (
               <ChipGroup title="Barrio (elige varios)" options={neighborhoods} selected={selectedNeighborhoods} onToggle={(v) => setSelectedNeighborhoods((s) => toggleInSet(s, v))} />
             )}
@@ -633,6 +631,13 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
           <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
         </div>
       </section>
+
+      {/* Sorpréndeme también aquí, arriba de la lista (26/11/2026), para quien no se decide. Es el mismo de la portada. */}
+      {clubs.length > 0 && (
+        <section className="mx-auto mt-3 max-w-7xl px-4">
+          <SurpriseMe clubs={clubs} />
+        </section>
+      )}
 
       {/* Resultados */}
       <section onClickCapture={rememberScroll} className="mx-auto mt-3 grid max-w-7xl grid-cols-2 gap-3 px-4 md:grid-cols-3 md:gap-4 xl:grid-cols-4">

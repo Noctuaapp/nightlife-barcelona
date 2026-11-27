@@ -8,7 +8,7 @@
 // distinto de un local a otro. Si el local tiene descripción escrita, se usa esa.
 
 import { EXTRA_FEATURES } from "./extraFeatures"
-import { dressCodeOf } from "./dressCode"
+import { dressCodeOf, DRESS_ES } from "./dressCode"
 import { otherCityName } from "./cities"
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -68,7 +68,7 @@ export function clubSummary(club: Club): string {
   const age = club.age_min || club.min_age || club.edad_minima
   if (age) parts.push(`Edad mínima: ${String(age).replace(/^\+?/, "+")} años.`)
   const dresscode = dressCodeOf(club)
-  if (dresscode) parts.push(`Código de vestimenta: ${dresscode}.`)
+  if (dresscode) parts.push(DRESS_ES[dresscode] ? `Vestimenta: ${DRESS_ES[dresscode].label.toLowerCase()} (${DRESS_ES[dresscode].hint.charAt(0).toLowerCase()}${DRESS_ES[dresscode].hint.slice(1)}).` : `Vestimenta: ${dresscode}.`)
 
   const extras = [
     club.terrace && "terraza",

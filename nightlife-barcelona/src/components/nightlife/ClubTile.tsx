@@ -42,6 +42,8 @@ interface ClubTileProps {
   priority?: boolean
   // Proporción de la tarjeta (clases de Tailwind). Por defecto la del listado; «Locales parecidos» la usa más apaisada.
   ratio?: string
+  // «Abre a las 00:00» (27/11/2026, parecidos de la ficha): sustituye a «Cerrado» cuando el local aún no ha abierto pero abre esta noche.
+  tonightHint?: string | null
 }
 
 const LIVE_STATUS_MAX_AGE_MS = 4 * 60 * 60 * 1000
@@ -66,6 +68,7 @@ export default function ClubTile({
   scheduleNotices,
   priority = false,
   ratio = "aspect-[4/5] md:aspect-square",
+  tonightHint = null,
 }: ClubTileProps) {
   const { t } = useLanguage()
   const ct = useClubText()
@@ -95,17 +98,19 @@ export default function ClubTile({
       : null
 
   // Un único estado visible.
-  let status: { label: string; tone: "warn" | "open" | "dim"; live?: boolean } | null = null
+  let status: { label: string; tone: "warn" | "open" | "dim" | "soon"; live?: boolean } | null = null
   if (temporarilyClosed) status = { label: t("clubPage.tempClosed"), tone: "warn" }
   else if (closedTonight) status = { label: t("notices.closedTonightShort"), tone: "warn" }
   else if (live) status = { label: live, tone: "open", live: true }
   else if (openNow === true) status = { label: t("clubPage.openNow"), tone: "open", live: true }
+  else if (openNow === false && tonightHint) status = { label: tonightHint, tone: "soon" }
   else if (openNow === false) status = { label: t("home.closed"), tone: "dim" }
 
   const statusClass = {
     warn: "bg-warn text-night",
     open: "bg-night/80 text-open",
     dim: "bg-night/70 text-zinc-300",
+    soon: "bg-night/80 text-brand-soft",
   }
 
   // Como mucho una etiqueta, la más útil para decidir: entrada gratis, promo de hoy, horario especial, ambiente.

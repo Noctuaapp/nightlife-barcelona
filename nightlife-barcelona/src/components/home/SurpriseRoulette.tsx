@@ -1,11 +1,12 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { frameAt, planSpin, POCKETS, PITCH, type SpinPlan } from "../../lib/roulette"
+import { BLACK, GOLD as ART_GOLD, GOLD_DARK, GREEN, rouletteDefs, VIOLET } from "../../lib/rouletteArt"
 
-// La ruleta del «Sorpréndeme» (10/11/2026): una rueda de casino en los colores de Noctua (violeta de marca,
-// noche y dorado; todo plano, sin degradados) con una bola que da vueltas al revés, baja a una casilla y se
-// queda quieta. Debajo van pasando los nombres de los locales posibles y el último es el elegido. La
+// La ruleta del «Sorpréndeme» (10/11/2026; rediseño 27/11/2026, igual que la de la tarjeta, lib/rouletteArt.ts): una rueda
+// de casino de verdad —aro de madera, pista con rombos dorados, casillas violeta y negro con una verde, sin números ni símbolos
+// («casino limpio») y el logo de Noctua en el centro— con una bola que da vueltas al revés, baja a una casilla y se queda quieta. Debajo van pasando los nombres de los locales posibles y el último es el elegido. La
 // matemática está en lib/roulette.ts. Se anima con requestAnimationFrame tocando el dibujo directamente
 // (sin volver a pintar React en cada fotograma) y se para sola al terminar o al cerrarse.
 
@@ -13,10 +14,6 @@ const C = 120
 const R_OUT = 90
 const R_IN = 64
 const GOLD = "#fbbf24"
-const BRAND = "#7c5cff"
-const NIGHT = "#0a0910"
-const SURFACE = "#16141f"
-const SURFACE_2 = "#1e1b29"
 
 const polar = (r: number, deg: number): [number, number] => {
   const a = (deg * Math.PI) / 180
@@ -39,11 +36,30 @@ const FRETS = Array.from({ length: POCKETS }, (_, i) => {
   const [x1, y1] = polar(R_OUT, i * PITCH)
   return `M${f(x0)} ${f(y0)} L${f(x1)} ${f(y1)}`
 }).join(" ")
-// Las casillas alternan noche y violeta; solo la que gana se pone dorada, para que no haya dudas de cuál es.
-const pocketFill = (i: number) => (i % 2 === 0 ? SURFACE_2 : BRAND)
+// Casillas: la primera verde y el resto alternando violeta y negro, como una ruleta; la que gana se pone dorada.
+const pocketFill = (i: number) => (i === 0 ? GREEN : i % 2 ? VIOLET : BLACK)
+// Tachuelas doradas en la punta de cada separador y cuatro radios en el cono (como en la ruleta de la tarjeta).
+const STUDS_SVG = Array.from({ length: POCKETS }, (_, i) => {
+  const [x, y] = polar(R_OUT, i * PITCH)
+  return `<circle cx="${f(x)}" cy="${f(y)}" r="1.5" fill="${ART_GOLD}"/>`
+}).join("")
+const SPOKES = [0, 90, 180, 270]
+  .map((a) => {
+    const [x0, y0] = polar(47, a)
+    const [x1, y1] = polar(61, a)
+    return `M${f(x0)} ${f(y0)}L${f(x1)} ${f(y1)}`
+  })
+  .join("")
+// Rombos dorados de la pista (8), quietos.
+const DIAMONDS_SVG = Array.from({ length: 8 }, (_, k) => {
+  const a = k * 45 + 22.5
+  const [x, y] = polar(111, a)
+  return `<path d="M0 -4L2.3 0L0 4L-2.3 0Z" fill="${ART_GOLD}" transform="translate(${f(x)} ${f(y)}) rotate(${a})"/>`
+}).join("")
 
 export default function SurpriseRoulette({ names, durationMs, label }: { names: string[]; durationMs: number; label: string }) {
   const [plan] = useState<SpinPlan>(() => planSpin())
+  const gid = `sr${useId().replace(/[^a-zA-Z0-9]/g, "")}`
   const wheelRef = useRef<SVGGElement | null>(null)
   const ballRef = useRef<SVGGElement | null>(null)
   const [shown, setShown] = useState(0)
@@ -85,35 +101,39 @@ export default function SurpriseRoulette({ names, durationMs, label }: { names: 
   return (
     <div className="flex flex-col items-center gap-4" aria-hidden="true">
       <svg viewBox="0 0 240 240" className="w-full max-w-[15rem]" style={{ overflow: "visible" }}>
-        {/* Sombra: asienta la rueda sobre el tapete (plana, sin desenfoque) */}
-        <circle cx={C} cy={C + 7} r="118" fill="#000" opacity=".32" />
-        {/* Cuenco y pista de la bola */}
-        <circle cx={C} cy={C} r="117" fill={NIGHT} stroke="#2a2540" strokeWidth="3" />
-        <circle cx={C} cy={C} r="109" fill={SURFACE} />
-        <circle cx={C} cy={C} r="109" fill="none" stroke={GOLD} strokeWidth="1.6" opacity=".85" />
-        <circle cx={C} cy={C} r="95" fill="none" stroke="#2a2540" strokeWidth="1" strokeDasharray="2 5" />
+        <defs dangerouslySetInnerHTML={{ __html: rouletteDefs(gid).replace(/^<defs>|<\/defs>$/g, "") }} />
+        {/* Sombra: asienta la rueda sobre el tapete */}
+        <circle cx={C} cy={C + 7} r="119" fill="#000" opacity=".35" />
+        {/* Aro de madera con filete dorado, y la pista de la bola con sus rombos */}
+        <circle cx={C} cy={C} r="119" fill={`url(#${gid}-wood)`} />
+        <circle cx={C} cy={C} r="116" fill="none" stroke={ART_GOLD} strokeWidth="1.6" />
+        <circle cx={C} cy={C} r="114" fill={`url(#${gid}-track)`} />
+        <g dangerouslySetInnerHTML={{ __html: DIAMONDS_SVG }} />
+        <circle cx={C} cy={C} r="92" fill="none" stroke={ART_GOLD} strokeWidth="1.4" />
 
         {/* La rueda */}
         <g ref={wheelRef}>
           {WEDGES.map((d, i) => (
             <path key={i} d={d} fill={landed && i === plan.pocket ? GOLD : pocketFill(i)} />
           ))}
-          <path d={FRETS} stroke={GOLD} strokeWidth="1.1" opacity=".75" fill="none" />
-          <circle cx={C} cy={C} r={R_OUT} fill="none" stroke={GOLD} strokeWidth="2.2" />
-          <circle cx={C} cy={C} r={R_IN} fill={NIGHT} stroke={GOLD} strokeWidth="2.2" />
-          <path d={`M${C} ${C - R_IN + 6} L${C} ${C + R_IN - 6} M${C - R_IN + 6} ${C} L${C + R_IN - 6} ${C}`} stroke="#2a2540" strokeWidth="3" strokeLinecap="round" />
+          <circle cx={C} cy={C} r={R_OUT} fill={`url(#${gid}-shade)`} />
+          <path d={FRETS} stroke={ART_GOLD} strokeWidth="1.2" fill="none" />
+          <circle cx={C} cy={C} r={R_OUT} fill="none" stroke={ART_GOLD} strokeWidth="2" />
+          <g dangerouslySetInnerHTML={{ __html: STUDS_SVG }} />
+          <circle cx={C} cy={C} r={R_IN} fill={`url(#${gid}-cone)`} stroke={GOLD_DARK} strokeWidth="1.5" />
+          <path d={SPOKES} stroke={GOLD_DARK} strokeWidth="1.3" strokeLinecap="round" fill="none" />
         </g>
 
-        {/* Centro de la rueda (17/11/2026): el búho de Noctua, quieto y derecho aunque la rueda gire (por eso va fuera del grupo que rota).
-            Antes era una luna negra sobre un círculo amarillo. La imagen es un webp pequeño con fondo transparente (public/noctua_owl_sm.webp). */}
-        <circle cx={C} cy={C} r="27" fill={NIGHT} stroke={GOLD} strokeWidth="2.2" />
-        <image href="/noctua_owl_sm.webp" x={C - 20.5} y={C - 14.8} width="41" height="29.6" preserveAspectRatio="xMidYMid meet" />
+        {/* Centro (quieto aunque la rueda gire): el búho de Noctua sobre un disco oscuro con filete dorado.
+            La imagen es un webp pequeño con fondo transparente (public/noctua_owl_sm.webp). */}
+        <circle cx={C} cy={C} r="44" fill={`url(#${gid}-hub)`} stroke={GOLD_DARK} strokeWidth="2" />
+        <circle cx={C} cy={C} r="40" fill="none" stroke="#fbe2a0" strokeOpacity=".35" strokeWidth="1" />
+        <image href="/noctua_owl_sm.webp" x={C - 30} y={C - 21.6} width="60" height="43.2" preserveAspectRatio="xMidYMid meet" />
 
         {/* La bola */}
         <g ref={ballRef}>
           <circle cx="1.3" cy="2" r="4.6" fill="#000" opacity=".45" />
-          <circle r="4.6" fill="#f4f3f7" stroke="#cfcbe0" strokeWidth="0.8" />
-          <circle cx="-1.4" cy="-1.6" r="1.4" fill="#fff" />
+          <circle r="4.6" fill={`url(#${gid}-ball)`} stroke="#cfcbe0" strokeWidth="0.6" />
         </g>
       </svg>
 

@@ -57,7 +57,7 @@ async function relatedClubs(club: DbRow): Promise<DbRow[]> {
   const data = await fetchAllPages((from, to) =>
     supabase
       .from("clubs")
-      .select("id, name, slug, image, neighborhood, music, rating, google_rating, city, latitude, longitude")
+      .select("id, name, slug, image, neighborhood, music, rating, google_rating, city, latitude, longitude, hours, open_days, temporarily_closed")
       .eq("hidden", false)
       .neq("id", club.id)
       .order("id")
@@ -76,7 +76,8 @@ async function relatedClubs(club: DbRow): Promise<DbRow[]> {
     if (r.image) points += 1
     return points
   }
-  return [...sameCity].sort((a, b) => score(b) - score(a) || a.id - b.id).slice(0, 6)
+  // 12 candidatos (27/11/2026): la ficha enseña 4 y, ya en el navegador, pone delante los que abren esta noche.
+  return [...sameCity].sort((a, b) => score(b) - score(a) || a.id - b.id).slice(0, 12)
 }
 
 export async function generateMetadata({ params }: ClubPageProps): Promise<Metadata> {

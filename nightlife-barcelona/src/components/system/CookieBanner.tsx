@@ -9,7 +9,8 @@ import { OPEN_CONSENT_EVENT, saveConsent } from "../../lib/consent"
 import { setPopupState, useCookiesYield } from "../../lib/popupGate"
 
 // Banner de cookies (30/10/2026). Pide permiso solo para lo opcional: la marca que recuerda qué se
-// votó en la encuesta del día cuando no hay cuenta (lib/consent.ts). Lo imprescindible (sesión,
+// votó en la encuesta del día cuando no hay cuenta y, desde el 26/11/2026, el código de vuelta para saber
+// si la gente vuelve otro día (lib/consent.ts). Lo imprescindible (sesión,
 // idioma) y la analítica propia, que no guarda nada en el dispositivo, no lo necesitan.
 //
 // Criterios: «Aceptar» y «Rechazar» con el mismo tamaño y el mismo aspecto (que rechazar sea tan

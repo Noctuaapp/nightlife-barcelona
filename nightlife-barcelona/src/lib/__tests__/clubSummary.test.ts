@@ -75,7 +75,9 @@ describe("clubMetaDescription", () => {
 
 describe("clubSummary: vestimenta", () => {
   it("la toma de la columna real de clubs (dress_code)", () => {
-    expect(clubSummary({ name: "Sutton", dress_code: "Elegant" })).toContain("Código de vestimenta: Elegant.")
+    expect(clubSummary({ name: "Sutton", dress_code: "Elegant" })).toContain("Vestimenta: Elegant.")
+    // Los valores de la lista salen con su nombre claro y qué ponerse (26/11/2026).
+    expect(clubSummary({ name: "Sutton", dress_code: "Dark casual" })).toContain("Vestimenta: ropa oscura (negro u oscuro, estilo techno).")
   })
 
   it("sin dato, no la menciona", () => {

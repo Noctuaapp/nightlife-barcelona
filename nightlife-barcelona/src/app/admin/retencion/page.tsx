@@ -5,7 +5,7 @@ import AdminShell from "../../../components/admin/AdminShell"
 import { CitySqlPending, useAdminCity } from "../../../components/admin/AdminCity"
 import { supabase } from "../../../lib/supabase"
 import { isAdminEmail } from "../../../lib/admin"
-import { isCitySqlMissing, rpcByCity } from "../../../lib/adminRpc"
+import { isCitySqlMissing, isMissingFunction, rpcByCity } from "../../../lib/adminRpc"
 
 // Retención (29/10/2026): «¿vuelve la gente?». Se mide sin guardar nada en el móvil de nadie, solo
 // con lo que ya se registra:
@@ -24,6 +24,19 @@ const C_NEW = "#14a89a"
 type Pair = { eligible: number; returned: number }
 type DayRow = { day: string; active: number; fresh: number; back: number }
 type AppDay = { day: string; app_people: number; app_visits: number; all_people: number; installs: number }
+// Personas sin cuenta que vuelven (26/11/2026, supabase/134_vuelven_en_7_dias.sql): solo las que aceptan cookies llevan
+// código de vuelta (lib/consent.ts), así que es una muestra; `coverage` dice de qué tamaño.
+type Returning = {
+  today: string
+  since: string | null
+  cohort_days: number
+  new_people: number
+  d1: Pair
+  w1: Pair
+  m1: Pair
+  daily: { day: string; fresh: number; back: number }[]
+  coverage: { people: number; with_code: number } | null
+}
 type Data = {
   today: string
   cohort_days: number
@@ -216,6 +229,17 @@ function RetentionKpi({ label, pair, soon }: { label: string; pair: Pair; soon: 
   )
 }
 
+function ReturnKpi({ label, pair, soon }: { label: string; pair: Pair; soon: string }) {
+  const p = pct(pair.returned, pair.eligible)
+  return (
+    <Kpi
+      label={label}
+      value={p === null ? "—" : `${p} %`}
+      sub={p === null ? soon : `${pair.returned} de ${pair.eligible} ${pair.eligible === 1 ? "persona" : "personas"}`}
+    />
+  )
+}
+
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="rounded-card border border-white/10 bg-surface p-5">
@@ -233,6 +257,8 @@ export default function AdminRetentionPage() {
   const [city] = useAdminCity()
   const [cityMessage, setCityMessage] = useState<string | null>(null)
   const [cityReady, setCityReady] = useState(true)
+  const [ret, setRet] = useState<Returning | null>(null)
+  const [retError, setRetError] = useState<string | null>(null)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -251,6 +277,13 @@ export default function AdminRetentionPage() {
     setData(null)
     setError(false)
     setCityMessage(null)
+    setRet(null)
+    setRetError(null)
+    rpcByCity<Returning>(supabase, "admin_returning", { p_days: 60 }, city, "134_vuelven_en_7_dias.sql").then(({ data, error }) => {
+      if (!current) return
+      if (error || !data) setRetError(isMissingFunction(error) || isCitySqlMissing(error) ? "Falta ejecutar supabase/134_vuelven_en_7_dias.sql en Supabase." : error?.message || "No se pudo cargar.")
+      else setRet(data)
+    })
     rpcByCity<Data>(supabase, "admin_retention", { p_days: 60 }, city).then(({ data, error, cityReady }) => {
       if (!current) return
       setCityReady(cityReady)
@@ -284,7 +317,7 @@ export default function AdminRetentionPage() {
   const freqTotal = freqRows.reduce((n, r) => n + r.n, 0)
 
   return (
-    <AdminShell title="Retención" subtitle="¿Vuelve la gente? Cuentas registradas y app instalada, sin guardar nada en el móvil de nadie.">
+    <AdminShell title="Retención" subtitle="¿Vuelve la gente? Personas que aceptan cookies, cuentas registradas y app instalada.">
       {!error && !cityReady && <CitySqlPending />}
 
       {error && (
@@ -297,7 +330,50 @@ export default function AdminRetentionPage() {
         <div className="h-64 animate-pulse rounded-2xl bg-white/[0.03]" />
       ) : data ? (
         <>
-          <h2 className="text-base font-black">Cuentas registradas</h2>
+          <h2 className="text-base font-black">Personas (con o sin cuenta)</h2>
+          <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+            De la gente que entra por primera vez, cuántos vuelven otro día. Solo se puede medir a quien acepta las cookies (lleva un código aleatorio que no dice quién es), así que es una muestra.
+            {ret?.since && ` Se mide desde el ${dayLong(ret.since)}.`}
+          </p>
+          {retError ? (
+            <p className="mt-3 rounded-2xl border border-warn/40 bg-warn/10 p-4 text-sm text-warn">{retError}</p>
+          ) : !ret ? (
+            <div className="mt-3 h-24 animate-pulse rounded-2xl bg-white/[0.03]" />
+          ) : (
+            <>
+              <dl className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <ReturnKpi label="Vuelven al día siguiente" pair={ret.d1} soon="Aún no hay gente de ayer o antes" />
+                <ReturnKpi label="Vuelven en 7 días" pair={ret.w1} soon="Hace falta una semana de datos" />
+                <ReturnKpi label="Vuelven en 30 días" pair={ret.m1} soon="Hace falta un mes de datos" />
+                <Kpi
+                  label="Se mide sobre"
+                  value={ret.coverage && ret.coverage.people > 0 ? `${pct(ret.coverage.with_code, ret.coverage.people)} %` : "—"}
+                  sub={ret.coverage ? `de la gente (30 días): ${ret.coverage.with_code} de ${ret.coverage.people} aceptan cookies` : undefined}
+                />
+              </dl>
+              {ret.w1.eligible > 0 && ret.w1.eligible < 30 && (
+                <p className="mt-2 text-xs text-zinc-500">Aún hay poca gente medida: el porcentaje puede cambiar mucho con pocas personas.</p>
+              )}
+              <div className="mt-4">
+                <Panel title="Personas cada día: nuevas y que ya habían venido (30 días)">
+                  <DayColumns
+                    unit="personas"
+                    caption="Personas con código de vuelta cada día en los últimos 30 días, separando las que ya habían venido otro día de las que vienen por primera vez"
+                    cols={ret.daily.map((d) => ({
+                      day: d.day,
+                      segs: [
+                        { label: "Ya habían venido", value: d.back, color: C_BACK },
+                        { label: "Primera vez", value: d.fresh, color: C_NEW },
+                      ],
+                    }))}
+                  />
+                  <p className="mt-3 text-[11px] text-zinc-500">Solo cuenta a quien acepta las cookies. El último día es hoy y aún no ha terminado.</p>
+                </Panel>
+              </div>
+            </>
+          )}
+
+          <h2 className="mt-10 text-base font-black">Cuentas registradas</h2>
           <p className="mt-1 text-xs leading-relaxed text-zinc-500">
             Cuentas creadas en los últimos {data.cohort_days} días: {data.accounts}. «Vuelve» = abre la web con la sesión iniciada en otro día distinto al del registro. No cuenta tu cuenta de admin.
             {city === "madrid" && " En Madrid solo entran las cuentas que han dejado actividad allí (las cuentas no tienen ciudad)."}

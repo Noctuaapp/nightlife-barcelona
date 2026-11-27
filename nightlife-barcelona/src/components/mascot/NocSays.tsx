@@ -92,14 +92,19 @@ export function useOwnLevelColor(): string | undefined {
 }
 
 // Globo de diálogo con Noc a la izquierda. Si todavía no hay frase (primer render) no pinta nada.
-export default function NocSays({ owlSize = 56, className = "" }: { owlSize?: number; className?: string }) {
+// `plain` (26/11/2026): la frase como texto destacado, sin globo (tarjeta del Sorpréndeme).
+export default function NocSays({ owlSize = 56, className = "", plain = false }: { owlSize?: number; className?: string; plain?: boolean }) {
   const { line, mood } = useNocLine()
   const levelColor = useOwnLevelColor()
   if (!line) return null
   return (
     <div className={`flex items-center gap-3 ${className}`}>
       <NocOwl size={owlSize} mood={mood} levelColor={levelColor} className="shrink-0" />
-      <p className="rounded-card rounded-bl-sm border border-white/10 bg-white/[0.05] px-4 py-2.5 text-sm leading-snug text-zinc-200">{line}</p>
+      {plain ? (
+        <p className="text-[15px] font-semibold leading-snug text-ink sm:text-base">{line}</p>
+      ) : (
+        <p className="rounded-card rounded-bl-sm border border-white/10 bg-white/[0.05] px-4 py-2.5 text-sm leading-snug text-zinc-200">{line}</p>
+      )}
     </div>
   )
 }

@@ -13,7 +13,28 @@ const QUALITY = 0.86
 
 export type PreparedImage = { blob: Blob; ext: string; contentType: string }
 
-export async function prepareImageForUpload(file: File): Promise<PreparedImage> {
+export type PrepareOptions = {
+  /** Lado largo máximo en px (por defecto 2000). */
+  maxSide?: number
+  /** Calidad JPEG 0–1 (por defecto 0.86). */
+  quality?: number
+  /** Por debajo de este peso (y sin tener que reducirla) se sube la original. Por defecto 900 KB. */
+  keepUnderBytes?: number
+  /** Si es true, solo se sube la original cuando ya es JPEG; WebP/PNG se pasan siempre a JPEG. */
+  jpegOnly?: boolean
+}
+
+// Portada de un club (26/11/2026). Es la foto que sale al compartir el enlace por WhatsApp,
+// Telegram, etc. WhatsApp no muestra la vista previa si la imagen pesa demasiado (la de Sabor
+// Cubano, 498 KB, no salía). 1600 px y calidad 0.8 la dejan en unos 150–250 KB y en pantalla
+// se ve igual. Cualquier foto de más de 300 KB se recomprime, aunque ya sea pequeña de tamaño.
+// Además, siempre en JPEG: WhatsApp no siempre enseña la vista previa si la foto es WebP.
+export const COVER_IMAGE: PrepareOptions = { maxSide: 1600, quality: 0.8, keepUnderBytes: 300 * 1024, jpegOnly: true }
+
+export async function prepareImageForUpload(file: File, opts: PrepareOptions = {}): Promise<PreparedImage> {
+  const maxSide = opts.maxSide ?? MAX_SIDE
+  const quality = opts.quality ?? QUALITY
+  const keepUnder = opts.keepUnderBytes ?? 900 * 1024
   const original: PreparedImage = {
     blob: file,
     ext: (file.name.split(".").pop() || "jpg").toLowerCase(),
@@ -25,9 +46,9 @@ export async function prepareImageForUpload(file: File): Promise<PreparedImage> 
 
   try {
     const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" } as ImageBitmapOptions)
-    const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height))
     // Pequeña y ligera ya: no se toca (evita perder calidad para nada).
-    if (scale === 1 && file.size < 900 * 1024 && /jpe?g|webp|png/i.test(file.type)) {
+    if (scale === 1 && file.size < keepUnder && (opts.jpegOnly ? /jpe?g/i : /jpe?g|webp|png/i).test(file.type)) {
       bitmap.close?.()
       return original
     }
@@ -40,10 +61,10 @@ export async function prepareImageForUpload(file: File): Promise<PreparedImage> 
     if (!ctx) return original
     ctx.drawImage(bitmap, 0, 0, w, h)
     bitmap.close?.()
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", QUALITY))
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality))
     if (!blob || blob.size === 0) return original
     // Si por lo que sea sale más pesada que la original (foto ya muy comprimida), se queda la original.
-    if (blob.size >= file.size && scale === 1) return original
+    if (blob.size >= file.size && scale === 1 && !(opts.jpegOnly && !/jpe?g/i.test(file.type))) return original
     return { blob, ext: "jpg", contentType: "image/jpeg" }
   } catch {
     return original

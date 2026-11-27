@@ -1,6 +1,7 @@
 import { supabase } from "./supabase"
 import { isAdminEmail } from "./admin"
 import { createHumanGate, listenForHuman } from "./humanGate"
+import { returnId } from "./consent"
 
 // Analítica propia de Noctua. Todo se guarda en la tabla `analytics`. No se guarda nada personal
 // aparte de user_id (si hay sesión). El session_id es un valor aleatorio que vive solo en memoria
@@ -24,6 +25,9 @@ let trafficSource: string | null = null
 let sessionStarted = false
 let lastActivity = 0
 const SESSION_IDLE_MS = 30 * 60 * 1000
+// Código de vuelta (26/11/2026, lib/consent.ts): solo si la persona ha aceptado las cookies. Si la base de datos aún no tiene
+// la columna (falta supabase/134), el primer evento falla, se reenvía sin ella y ya no se vuelve a intentar en esta carga.
+let returnColumnMissing = false
 
 export function getSessionId(): string | null {
   if (typeof window === "undefined") return null
@@ -192,8 +196,20 @@ async function sendEvent(eventType: string, opts: TrackOptions, path: string) {
       trafficSource = null
       getTrafficSource(true)
     }
+    const rid = returnColumnMissing ? null : returnId()
+    const insertRow = async (row: Record<string, unknown>) => {
+      const res = await supabase.from("analytics").insert(row)
+      if (res.error && "return_id" in row && /return_id/i.test(res.error.message || "")) {
+        returnColumnMissing = true
+        const rest = { ...row }
+        delete rest.return_id
+        return supabase.from("analytics").insert(rest)
+      }
+      return res
+    }
     const write = (type: string, o: TrackOptions) =>
-      supabase.from("analytics").insert({
+      insertRow({
+        ...(rid ? { return_id: rid } : {}),
         event_type: type,
         item_type: o.itemType ?? null,
         item_id: o.itemId ?? null,

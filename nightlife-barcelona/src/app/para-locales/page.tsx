@@ -18,7 +18,10 @@ export const metadata: Metadata = {
     siteName: "Noctua",
     locale: "es_ES",
     type: "website",
+    // Imagen para compartir (26/11/2026): sin ella, WhatsApp solo enseñaba el enlace.
+    images: [{ url: "https://www.noctuaapp.com/og/barcelona.jpg", width: 1200, height: 630, alt: "Vida nocturna de Barcelona — Noctua" }],
   },
+  twitter: { card: "summary_large_image", images: ["https://www.noctuaapp.com/og/barcelona.jpg"] },
 }
 
 export default function ForVenuesPage() {

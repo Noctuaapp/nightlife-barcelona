@@ -53,7 +53,8 @@ const FESTA_PATTERN = /\b(festa|festes|fiesta|fiestas)\b.*\b(major|majors|mayor|
 
 // «carnaval», «nochevieja»… (15/11/2026): las fiestas de calle de toda la ciudad (Carnaval, Fin de Año) no son conciertos;
 // con estas palabras salen en Festivales y no en Conciertos. Las cabalgatas de Reyes no se cargan: no son de fiesta nocturna.
-const FESTIVAL_WORDS = ["festival", "primavera sound", "sonar", "cruilla", "mira", "grec", "bam", "carnaval", "carnestoltes", "nochevieja", "fin de ano"]
+// «horrorland» (27/11/2026): el parque del terror de Halloween de Illa Fantasia es un festival de varias semanas, no un concierto.
+const FESTIVAL_WORDS = ["festival", "primavera sound", "sonar", "cruilla", "mira", "grec", "bam", "carnaval", "carnestoltes", "nochevieja", "fin de ano", "horrorland"]
 
 // Devuelve la categoría y, si es fiesta de barrio, el barrio principal al que pertenece (o null si es
 // una fiesta mayor de un barrio que no está en la lista: esas no se enseñan).

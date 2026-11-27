@@ -362,7 +362,7 @@
   "privacy": {
     "title": "Política de Privacidad",
     "subtitle": "Cómo Noctua recopila, usa y protege tu información.",
-    "last_updated": "Última actualización: 11 de noviembre de 2026",
+    "last_updated": "Última actualización: 26 de noviembre de 2026",
     "s1_title": "Quiénes somos",
     "s1_body": "Noctua (\"nosotros\", \"nuestro\") es una plataforma de descubrimiento de vida nocturna centrada en Barcelona. Operamos el sitio web y la aplicación disponibles en noctuaapp.com. Para cualquier consulta relacionada con privacidad, contáctanos en {email}.",
     "s2_title": "Datos que recopilamos",
@@ -382,7 +382,7 @@
     "s7_items": "Acceder a los datos personales que tenemos sobre ti.\nSolicitar la corrección de datos inexactos.\nSolicitar la eliminación de tus datos ('derecho al olvido').\nOponerte o restringir el tratamiento de tus datos.\nRecibir una copia de tus datos en un formato portable.\nPresentar una reclamación ante tu autoridad local de protección de datos.",
     "s7_closing": "Para ejercer cualquiera de estos derechos, contáctanos en {email}.",
     "s8_title": "Cookies y analítica",
-    "s8_body": "Usamos cookies esenciales necesarias para la autenticación y la gestión de sesión, además de almacenamiento local del navegador (localStorage) para recordar preferencias como qué avisos ya has leído. Usamos también Vercel Analytics, una herramienta de analítica que no utiliza cookies de seguimiento ni identifica individualmente a los usuarios, para entender de forma agregada cómo se usa la Plataforma. No usamos cookies publicitarias ni de seguimiento entre webs. Además, Noctua registra su propia analítica de uso con un identificador de sesión aleatorio que solo existe en la memoria de la página mientras la tienes abierta: para esta analítica no se guarda nada en tu dispositivo. Para saber si varias visitas del mismo día son de la misma persona, el servidor calcula un código anónimo a partir de tu dirección IP y tu navegador, mezclados con una clave secreta que cambia cada día y se borra al día siguiente; tu IP no se guarda en la analítica, el código no se puede deshacer y no permite reconocerte de un día para otro. De esa misma conexión el servidor deduce únicamente el país (un código de dos letras, como «ES») y lo guarda con el resto del detalle de uso; no se guarda ni la IP ni la ciudad ni ninguna otra ubicación. Ninguna red publicitaria de terceros tiene acceso a tus datos. Con tu permiso (banner de cookies) guardamos además en tu dispositivo una marca que recuerda qué has votado en la encuesta del día, para no repetírtela. Si lo rechazas no se guarda nada y, si no tienes cuenta, no se te muestra la encuesta. La marca no te identifica ni sale de tu dispositivo, y los votos sin cuenta son anónimos. Puedes cambiar tu decisión cuando quieras en «Preferencias de cookies», en el pie de página.",
+    "s8_body": "Usamos cookies esenciales necesarias para la autenticación y la gestión de sesión, además de almacenamiento local del navegador (localStorage) para recordar preferencias como qué avisos ya has leído. Usamos también Vercel Analytics, una herramienta de analítica que no utiliza cookies de seguimiento ni identifica individualmente a los usuarios, para entender de forma agregada cómo se usa la Plataforma. No usamos cookies publicitarias ni de seguimiento entre webs. Además, Noctua registra su propia analítica de uso con un identificador de sesión aleatorio que solo existe en la memoria de la página mientras la tienes abierta: para esta analítica no se guarda nada en tu dispositivo. Para saber si varias visitas del mismo día son de la misma persona, el servidor calcula un código anónimo a partir de tu dirección IP y tu navegador, mezclados con una clave secreta que cambia cada día y se borra al día siguiente; tu IP no se guarda en la analítica, el código no se puede deshacer y no permite reconocerte de un día para otro. De esa misma conexión el servidor deduce únicamente el país (un código de dos letras, como «ES») y lo guarda con el resto del detalle de uso; no se guarda ni la IP ni la ciudad ni ninguna otra ubicación. Ninguna red publicitaria de terceros tiene acceso a tus datos. Con tu permiso (banner de cookies) guardamos además en tu dispositivo una marca que recuerda qué has votado en la encuesta del día, para no repetírtela. Si lo rechazas no se guarda nada y, si no tienes cuenta, no se te muestra la encuesta. La marca no te identifica ni sale de tu dispositivo, y los votos sin cuenta son anónimos. Con ese mismo permiso, tu navegador guarda también un código aleatorio que se envía con la analítica de Noctua para saber si una persona vuelve otro día (por ejemplo, «el 30 % vuelve en 7 días»). No sale de tu IP, tu correo ni ningún dato tuyo, no permite saber quién eres y se borra de tu dispositivo si rechazas o retiras el permiso. Puedes cambiar tu decisión cuando quieras en «Preferencias de cookies», en el pie de página.",
     "s9_title": "Servicios de terceros",
     "s9_intro": "Trabajamos con los siguientes proveedores para operar la Plataforma, cada uno procesando datos únicamente en la medida necesaria para prestar su servicio:",
     "s9_items": "Supabase::Autenticación, base de datos, almacenamiento de imágenes y envío de los emails de acceso (confirmación de cuenta y recuperación de contraseña). Procesa los datos de acuerdo con el RGPD.\nVercel::Alojamiento de la aplicación y analítica de uso agregada y anónima.\nMapbox::Renderizado de los mapas dentro de la app. Al cargar un mapa, Mapbox puede recibir tu dirección IP y la información técnica necesaria para mostrarlo.\nGoogle Places::Fuente de datos públicos (nombre, valoración, reseñas y fotos) de clubs, festivales y servicios esenciales que mostramos en sus fichas. No enviamos tus datos personales a Google a través de esta integración.\nOpen-Meteo::Datos del tiempo que se muestran en la cabecera. Tu navegador los pide directamente a su servidor con las coordenadas de la ciudad elegida (no las tuyas); por eso Open-Meteo recibe tu dirección IP.",
@@ -690,7 +690,7 @@
     "time_late_desc": "Después de las 3",
     "time_allnight": "Toda la noche",
     "time_allnight_desc": "Sin prisas",
-    "dresscode": "Dresscode",
+    "dresscode": "Vestimenta",
     "dressAny": "Me da igual",
     "dressElegant": "Elegante",
     "mature": "Prefiero ambiente +30",
@@ -902,7 +902,7 @@
     "insiderTip": "Consejo de Noc",
     "insiderPeak": "Hora punta",
     "insiderAudience": "Para quién es",
-    "fDresscode": "Dresscode",
+    "fDresscode": "Vestimenta",
     "fLgtbi": "Ambiente LGTBI+",
     "fSmoking": "Zona de fumadores",
     "fTerrace": "Terraza",
@@ -1030,7 +1030,8 @@
     "ticketsAdvance": "Entradas anticipadas",
     "fCapacityLabel": "Aforo",
     "reviewsGoogleFallback": "Mientras tanto, mira qué dicen en Google Maps",
-    "reviewOtherLang": "En otro idioma"
+    "reviewOtherLang": "En otro idioma",
+    "relatedTonight": "Parecidos abiertos esta noche"
   },
   "eventPage": {
     "dateTbc": "Fecha por confirmar",
@@ -1117,7 +1118,7 @@
   },
   "cookieBanner": {
     "title": "Cookies",
-    "text": "Para que la web funcione solo usamos lo imprescindible (tu sesión y tu idioma). Si aceptas, además guardamos en tu dispositivo una marca para recordar qué votaste en la encuesta del día y no repetírtela. Si rechazas, la web funciona igual; solo que sin cuenta no verás la encuesta del día.",
+    "text": "Para que la web funcione solo usamos lo imprescindible (tu sesión y tu idioma). Si aceptas, además guardamos en tu dispositivo una marca para no repetirte la encuesta del día y un código aleatorio que nos dice si vuelves otro día (no sabemos quién eres). Si rechazas, la web funciona igual; solo que sin cuenta no verás la encuesta del día.",
     "more": "Más información",
     "accept": "Aceptar",
     "reject": "Rechazar"
@@ -1209,7 +1210,17 @@
       "other": "Otros"
     },
     "call": "Llamar",
-    "website": "Web"
+    "website": "Web",
+    "openLabelOne": "abierto ahora",
+    "openLabelMany": "abiertos ahora",
+    "placesLabelOne": "sitio",
+    "placesLabelMany": "sitios",
+    "noneOpen": "Ahora no hay ninguno abierto",
+    "openShort": "{n} abiertos",
+    "nearCtaTitle": "¿Qué tienes a la vuelta de la esquina?",
+    "nearCtaText": "Activa la ubicación y te enseñamos en el radar lo más cercano: farmacia, cajero, comida, súper y más, con los minutos a pie.",
+    "nearCtaButton": "Activar ubicación",
+    "openShortOne": "{n} abierto"
   },
   "areas": {
     "titleBarrio": "Discotecas en {name}",
@@ -2364,5 +2375,29 @@
     "cta": "Verlo",
     "hide": "Ocultar mensajes",
     "next": "Siguiente"
+  },
+  "dress": {
+    "casual": "Informal",
+    "smart": "Arreglado",
+    "elegant": "Elegante",
+    "dark": "Ropa oscura",
+    "casualHint": "Vaqueros y zapatillas, sin problema",
+    "smartHint": "Nada de chándal ni chanclas; mejor algo arreglado",
+    "elegantHint": "Camisa o vestido y zapato; sin deportivas",
+    "darkHint": "Negro u oscuro, estilo techno"
+  },
+  "tonightPass": {
+    "openUntil": "Abierto hasta las {time}",
+    "closesIn": "Cierra en {d}",
+    "opensAt": "Abre a las {time}",
+    "opensIn": "Abre en {d}",
+    "until": "hasta las {time}",
+    "entry": "Entrada",
+    "tickets": "Entradas",
+    "seeWeek": "Mira qué días abre en el horario",
+    "noHours": "Horario por confirmar",
+    "durH": "{h} h",
+    "durM": "{m} min",
+    "durHM": "{h} h {m} min"
   }
 }

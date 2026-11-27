@@ -7,7 +7,7 @@ import { touchCache } from "../../../lib/touchCache"
 import { useLanguage } from "../../../context/LanguageContext"
 import { toast } from "../../ui/Toast"
 import { EXTRA_FEATURES } from "../../../lib/extraFeatures"
-import { dressCodeLabel, dressCodeOf } from "../../../lib/dressCode"
+import { dressCodeHint, dressCodeLabel, dressCodeOf } from "../../../lib/dressCode"
 
 // Características del club (terraza, billar, VIP...). Dos arreglos (24/10/2026):
 //   1. El futbolín/billar se podía marcar en /admin pero la ficha nunca lo enseñaba.
@@ -62,9 +62,9 @@ export default function ClubFeatures({ club, capacity, isAdmin }: { club: Club; 
   const active = TOGGLES.filter((f) => values[f.field])
   // Datos con valor (dresscode, aforo): fichas con etiqueta pequeña y el dato grande. Los servicios (sí/no) son píldoras.
   const facts = [
-    dressCodeOf(club) && { key: "dresscode", label: t("clubPage.fDresscode"), value: dressCodeLabel(dressCodeOf(club), t) },
+    dressCodeOf(club) && { key: "dresscode", label: t("clubPage.fDresscode"), value: dressCodeLabel(dressCodeOf(club), t), hint: dressCodeHint(dressCodeOf(club), t) },
     capacity && { key: "capacity", label: t("clubPage.fCapacityLabel"), value: String(capacity) },
-  ].filter(Boolean) as { key: string; label: string; value: string }[]
+  ].filter(Boolean) as { key: string; label: string; value: string; hint?: string }[]
 
   return (
     <>
@@ -74,6 +74,7 @@ export default function ClubFeatures({ club, capacity, isAdmin }: { club: Club; 
             <div key={f.key} className="min-w-0 rounded-2xl border border-white/10 bg-[#14111c] px-4 py-3">
               <dt className="text-[11px] font-semibold text-zinc-400">{f.label}</dt>
               <dd className="mt-0.5 break-words text-[17px] font-extrabold leading-snug text-white">{f.value}</dd>
+              {f.hint && <dd className="mt-0.5 text-xs leading-snug text-zinc-400">{f.hint}</dd>}
             </div>
           ))}
         </dl>

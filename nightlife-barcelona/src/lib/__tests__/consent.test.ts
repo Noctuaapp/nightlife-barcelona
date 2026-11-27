@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { CONSENT_KEY, POLL_VOTES_KEY, parseConsent, readConsent, saveConsent, hasOptionalConsent, type KeyValueStore } from "../consent"
+import { CONSENT_KEY, POLL_VOTES_KEY, RETURN_ID_KEY, parseConsent, readConsent, returnId, saveConsent, hasOptionalConsent, type KeyValueStore } from "../consent"
 import { parseLocalVotes, readLocalVotes, recordLocalVote, votedOnDay } from "../partyPollLocal"
 
 function fakeStore(initial: Record<string, string> = {}): KeyValueStore & { data: Record<string, string> } {
@@ -18,15 +18,19 @@ function fakeStore(initial: Record<string, string> = {}): KeyValueStore & { data
 
 describe("parseConsent", () => {
   it("lee una decisión válida", () => {
-    expect(parseConsent('{"v":1,"optional":true,"at":"2026-10-30T10:00:00.000Z"}')).toEqual({ v: 1, optional: true, at: "2026-10-30T10:00:00.000Z" })
-    expect(parseConsent('{"v":1,"optional":false}')).toEqual({ v: 1, optional: false, at: "" })
+    expect(parseConsent('{"v":2,"optional":true,"at":"2026-10-30T10:00:00.000Z"}')).toEqual({ v: 2, optional: true, at: "2026-10-30T10:00:00.000Z" })
+    expect(parseConsent('{"v":2,"optional":false}')).toEqual({ v: 2, optional: false, at: "" })
+  })
+  it("versión 1: el rechazo se respeta; la aceptación se vuelve a preguntar (ahora incluye el código de vuelta)", () => {
+    expect(parseConsent('{"v":1,"optional":false,"at":"2026-10-30T10:00:00.000Z"}')).toEqual({ v: 2, optional: false, at: "2026-10-30T10:00:00.000Z" })
+    expect(parseConsent('{"v":1,"optional":true}')).toBeNull()
   })
   it("texto roto, vacío o de otra versión = sin decidir", () => {
     expect(parseConsent(null)).toBeNull()
     expect(parseConsent("")).toBeNull()
     expect(parseConsent("no es json")).toBeNull()
-    expect(parseConsent('{"v":2,"optional":true}')).toBeNull()
-    expect(parseConsent('{"v":1,"optional":"si"}')).toBeNull()
+    expect(parseConsent('{"v":3,"optional":true}')).toBeNull()
+    expect(parseConsent('{"v":2,"optional":"si"}')).toBeNull()
     expect(parseConsent("[]")).toBeNull()
   })
 })
@@ -117,5 +121,38 @@ describe("partyPollLocal", () => {
   it("sin almacenamiento no hace nada ni falla", () => {
     recordLocalVote(null, "zapatos", 20000)
     expect(readLocalVotes(null)).toEqual({})
+  })
+})
+
+describe("returnId (código de vuelta)", () => {
+  it("sin permiso no hay código ni se guarda nada", () => {
+    const s = fakeStore()
+    expect(returnId(s)).toBeNull()
+    saveConsent(false, s)
+    expect(returnId(s)).toBeNull()
+    expect(s.data[RETURN_ID_KEY]).toBeUndefined()
+  })
+  it("con permiso se crea una vez y luego es siempre el mismo", () => {
+    const s = fakeStore()
+    saveConsent(true, s)
+    const a = returnId(s)
+    expect(a).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+    expect(returnId(s)).toBe(a)
+  })
+  it("retirar el permiso lo borra; volver a aceptar crea uno nuevo", () => {
+    const s = fakeStore()
+    saveConsent(true, s)
+    const a = returnId(s)
+    saveConsent(false, s)
+    expect(s.data[RETURN_ID_KEY]).toBeUndefined()
+    saveConsent(true, s)
+    const b = returnId(s)
+    expect(b).not.toBeNull()
+    expect(b).not.toBe(a)
+  })
+  it("un valor guardado que no es un código válido se sustituye", () => {
+    const s = fakeStore({ [RETURN_ID_KEY]: "hola" })
+    saveConsent(true, s)
+    expect(returnId(s)).toMatch(/^[0-9a-f-]{36}$/)
   })
 })

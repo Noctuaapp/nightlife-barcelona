@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     siteName: "Noctua",
     locale: "es_ES",
     type: "article",
-    images: [{ url: `${SITE}/hero/skyline_barcelona.jpeg`, alt: META.title }],
+    images: [{ url: `${SITE}/og/barcelona.jpg`, width: 1200, height: 630, alt: META.title }],
   },
 }
 

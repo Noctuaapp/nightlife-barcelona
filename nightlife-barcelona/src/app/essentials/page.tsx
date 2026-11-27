@@ -9,7 +9,8 @@ import BottomNav from "../../components/layout/BottomNav"
 import ExploreSwitch from "../../components/nightlife/ExploreSwitch"
 import SectionHero from "../../components/ui/SectionHero"
 import EssentialPhoto from "../../components/essentials/EssentialPhoto"
-import CategoryTile from "../../components/essentials/CategoryTile"
+import HomeGetHome from "../../components/home/HomeGetHome"
+import { LiveNowGrid, NearRadar, CategoryDirectory, CategoryChips, type LiveCard, type DirGroup } from "../../components/essentials/EssentialsSections"
 import EmergencyBar from "../../components/essentials/EmergencyBar"
 import { supabase } from "../../lib/supabase"
 import { fetchEssentialsList } from "../../lib/essentialsFetch"
@@ -21,14 +22,12 @@ import { useCityT } from "../../lib/useCityT"
 import { useLanguage } from "../../context/LanguageContext"
 import { distanceInMeters, formatDistance, walkingMinutes } from "../../lib/geo"
 import { availabilityOf, availabilityClass } from "../../lib/availability"
-import { getMetroTonight } from "../../lib/transitHours"
-import { categoryInfo, categoryRank, categoryNameKey, categoryDescKey, groupNameKey, usesOwnPhoto, essentialEntryHref, ESSENTIAL_GROUPS, GROUP_ACCENT } from "../../lib/essentialCategories"
+import { categoryInfo, categoryRank, categoryNameKey, categoryDescKey, groupNameKey, usesOwnPhoto, essentialEntryHref, ESSENTIAL_GROUPS } from "../../lib/essentialCategories"
 
-// Portada de Esenciales. Rehecha tras la auditoría de octubre 2026: antes eran cuatro bloques con
-// doce colores (uno por categoría), emojis como iconos, contadores de relleno ("12 categorías",
-// "9 barrios") y un mosaico de fotos de Google de farmacias y cajeros. Ahora: buscador, lo más
-// útil de madrugada con cuántos sitios hay abiertos, el transporte de esta noche y la lista de
-// categorías.
+// Portada de Esenciales. Rediseñada el 27/11/2026 (la anterior, de tarjetas iguales con un icono de marca de agua, parecía
+// una versión beta): buscador; «Ahora mismo» con el rótulo de la calle de farmacia, cajero, comida y súper y cuántos hay
+// abiertos; «Cerca de ti» con un radar; «Cómo volver a casa» (el mismo bloque del plano de metro de la portada de la web) y
+// un directorio por grupos con lo abierto ahora. Las piezas están en components/essentials/EssentialsSections.tsx.
 
 export default function EssentialsPage() {
   const [essentials, setEssentials] = useState<any[]>([])
@@ -41,9 +40,7 @@ export default function EssentialsPage() {
   const [nearMeCategory, setNearMeCategory] = useState("All")
   const [locating, setLocating] = useState(false)
   const [locationDenied, setLocationDenied] = useState(false)
-  // Depende de la hora: se calcula tras montar para que el HTML del servidor y el del navegador coincidan.
-  const [metroLabel, setMetroLabel] = useState("")
-  const { t, locale } = useLanguage()
+  const { t } = useLanguage()
   // Madrid (vista previa del admin, 14/11/2026): sus esenciales se piden por su rectángulo, ocultos incluidos, y los textos que
   // nombran la ciudad cambian (lib/cityText.ts). En Barcelona todo sigue igual que antes.
   const city = useSelectedCity()
@@ -82,14 +79,6 @@ export default function EssentialsPage() {
         .catch(() => {})
     }
   }, [])
-
-  useEffect(() => {
-    const m = getMetroTonight(city)
-    setMetroLabel(
-      m.state === "closed" ? tc("clubPage.metroClosed") : m.closes === "all-night" ? t("clubPage.metroAllNight") : t("clubPage.metroUntil").replace("{time}", m.closes)
-    )
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locale, city])
 
   // Solo las categorías del catálogo (lib/essentialCategories.ts): Hotel y Transport ya no salen aunque
   // queden filas en la base, y de Taxi se descartan las oficinas de Uber/Cabify (isShownEssential).
@@ -177,20 +166,82 @@ export default function EssentialsPage() {
   for (const e of essentials) countsByCategory[e.category] = (countsByCategory[e.category] || 0) + 1
   const listedCategories = categories.filter((c) => (countsByCategory[c] || 0) >= categoryInfo(c).minPlaces)
 
-  // «Volver a casa». En Barcelona, Metro y Nitbus llevan a su categoría de Esenciales. En Madrid (16/11/2026) esas categorías no
-  // existen: el metro y los búhos tienen sus propias páginas (/metro y /buhos, que CityLink lleva a /madrid/...), así que las fichas
-  // apuntan allí y la de los búhos se llama «Búhos». Antes Madrid se quedaba sin estas dos fichas.
-  type TransportTile = { cat: string; line: string; name?: string; href?: string }
-  const transportTiles: TransportTile[] = [
-    ...(city === "barcelona"
-      ? [{ cat: "Metro", line: metroLabel }, { cat: "Nitbus", line: t("essentialsPage.nitbusLine") }]
-      : [
-          { cat: "Metro", line: metroLabel, href: "/metro" },
-          { cat: "Nitbus", line: t("essentialsPage.nitbusLine"), name: tc("home.doorNitbus"), href: "/buhos" },
-        ]),
-    // El taxi vuelve cuando hay paradas de verdad publicadas (mínimo en essentialCategories.ts).
-    ...((countsByCategory.Taxi || 0) >= categoryInfo("Taxi").minPlaces ? [{ cat: "Taxi", line: t("essentialsPage.taxiLine") }] : []),
-  ]
+  // Pide la ubicación sin pasar a la lista de resultados (botón del radar «Cerca de ti»).
+  const locate = () => {
+    setLocationDenied(false)
+    if (!navigator.geolocation) {
+      setLocationDenied(true)
+      return
+    }
+    setLocating(true)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude })
+        setLocating(false)
+      },
+      () => {
+        setLocationDenied(true)
+        setLocating(false)
+      },
+      { timeout: 8000 }
+    )
+  }
+
+  // «Ahora mismo»: las cuatro que más se buscan de noche, con cuántos hay abiertos y, con ubicación, el más cercano.
+  // Hasta `n` sitios abiertos de una categoría: con ubicación, los más cercanos; sin ella, unos cuantos que cambian cada día.
+  const openPicks = (cat: string, n: number): any[] => {
+    const open = itemsByCategory(cat).filter((e) => availabilityOf(e).counts)
+    if (userLocation) {
+      return open
+        .filter((e) => e.latitude && e.longitude)
+        .map((e) => ({ ...e, _dist: distanceInMeters(userLocation.lat, userLocation.lng, Number(e.latitude), Number(e.longitude)) }))
+        .sort((a, b) => a._dist - b._dist)
+        .slice(0, n)
+    }
+    const day = new Date().toISOString().slice(0, 10)
+    const hash = (x: string) => [...x].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7)
+    return [...open].sort((a, b) => hash(day + a.id) - hash(day + b.id)).slice(0, n)
+  }
+
+  // El súper es la pieza grande (27/11/2026, a petición de Jordi) y enseña hasta tres abiertos: los más cercanos si hay
+  // ubicación y, si no, tres al azar del día (siempre los mismos durante el día, para que no bailen al recargar).
+  const liveCards: LiveCard[] = (["Supermarket", "Pharmacy", "ATM", "Food"] as const)
+    .filter((cat) => itemsByCategory(cat).length > 0)
+    .map((cat) => {
+      const info = categoryInfo(cat)
+      const close = closestOf(cat)
+      return {
+        cat,
+        title: t(categoryNameKey(cat)),
+        href: close ? `/essentials/${info.slug}?id=${close.id}` : `/essentials/${info.slug}`,
+        open: openCount(cat),
+        total: itemsByCategory(cat).length,
+        nearest: close ? { name: close.name, dist: close._dist, open: close._open } : null,
+        picks: cat === "Supermarket" ? openPicks(cat, 3).map((e) => ({ id: e.id, name: e.name, sub: e._dist != null ? `${formatDistance(e._dist)} · ${t("essentialsPage.walkMin").replace("{n}", String(walkingMinutes(e._dist)))}` : e.neighborhood || "", href: `/essentials/${info.slug}?id=${e.id}` })) : undefined,
+      }
+    })
+
+  // Directorio por grupos. «Abiertos ahora» solo en las categorías con horario (en las de siempre abiertas, como parkings o
+  // Bicing, sería el total y no diría nada).
+  const NO_OPEN_COUNT = new Set(["Metro", "Nitbus"])
+  const dirGroups: DirGroup[] = ESSENTIAL_GROUPS.map((g) => ({
+    group: g,
+    name: t(groupNameKey(g)),
+    rows: listedCategories
+      .filter((c) => categoryInfo(c).group === g)
+      .map((cat) => {
+        const info = categoryInfo(cat)
+        return {
+          cat,
+          name: t(categoryNameKey(cat)),
+          desc: tc(categoryDescKey(cat)),
+          href: essentialEntryHref(info.slug, city),
+          total: itemsByCategory(cat).length,
+          // Metro y Nitbus son estaciones y paradas: «1 abierto» no dice nada (27/11/2026). Se enseña cuántas hay.
+          open: info.availability === "schedule" && !NO_OPEN_COUNT.has(cat) ? openCount(cat) : null,
+        }
+      }),
+  })).filter((g) => g.rows.length > 0)
 
   const sectionTitle = "mb-4 text-lg font-semibold text-ink"
 
@@ -233,6 +284,12 @@ export default function EssentialsPage() {
               <LocateFixed size={16} /> {t("explorer.near")}
             </button>
           </div>
+          {/* Atajos a cada categoría (27/11/2026) */}
+          {!loading && (
+            <div className="max-w-4xl">
+              <CategoryChips items={listedCategories.map((cat) => ({ cat, name: t(categoryNameKey(cat)), href: essentialEntryHref(categoryInfo(cat).slug, city) }))} />
+            </div>
+          )}
         </SectionHero>
 
         {showResults ? (
@@ -304,141 +361,83 @@ export default function EssentialsPage() {
           </section>
         ) : (
           <>
-            {!loading && essentials.length > 0 && (
-              <section className="mx-auto mt-10 max-w-7xl px-4">
-                <h2 className={sectionTitle}>{t("essentialsPage.nowTitle")}</h2>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {["Pharmacy", "ATM", "Food", "Supermarket"].map((cat) => {
-                    const items = itemsByCategory(cat)
-                    if (items.length === 0) return null
-                    const info = categoryInfo(cat)
-                    const open = openCount(cat)
-                    const close = closestOf(cat)
-                    return (
-                      <CategoryTile
-                        key={cat}
-                        href={close ? `/essentials/${info.slug}?id=${close.id}` : `/essentials/${info.slug}`}
-                        icon={info.icon}
-                        accent={GROUP_ACCENT[info.group]}
-                        title={t(categoryNameKey(cat))}
-                      >
-                        {close ? (
-                          <>
-                            <span className="mt-1 block truncate text-xs text-zinc-300">{close.name}</span>
-                            <span className={`mt-0.5 block text-xs font-semibold ${close._open ? "text-open" : "text-zinc-400"}`}>
-                              {formatDistance(close._dist)} · {t("essentialsPage.walkMin").replace("{n}", String(walkingMinutes(close._dist)))}
-                            </span>
-                          </>
-                        ) : (
-                          <span className={`mt-1 block text-xs font-semibold ${open > 0 ? "text-open" : "text-zinc-400"}`}>
-                            {open > 0
-                              ? (open === 1 ? t("essentialsPage.openNowOne") : t("essentialsPage.openNowCount")).replace("{n}", String(open))
-                              : (items.length === 1 ? t("essentialsPage.placesOne") : t("essentialsPage.placesCount")).replace("{n}", String(items.length))}
-                          </span>
-                        )}
-                      </CategoryTile>
-                    )
-                  })}
-                </div>
-              </section>
-            )}
-
-            {transportTiles.length > 0 && (
-            <section className="mx-auto mt-10 max-w-7xl px-4">
-              <h2 className={sectionTitle}>{t("essentialsPage.transportTitle")}</h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {transportTiles.map(({ cat, line, name, href }) => {
-                  const info = categoryInfo(cat)
-                  return (
-                    <CategoryTile key={cat} layout="row" href={href ?? essentialEntryHref(info.slug, city)} icon={info.icon} accent={GROUP_ACCENT[info.group]} title={name ?? t(categoryNameKey(cat))}>
-                      <span className="mt-1 block text-sm text-zinc-300">{line}</span>
-                    </CategoryTile>
-                  )
-                })}
-              </div>
-            </section>
-            )}
-
-            {nearby.length > 0 && (
-              <section className="mt-10">
-                <h2 className={`${sectionTitle} mx-auto max-w-7xl px-4`}>{t("essentialsPage.nearTitle")}</h2>
-                <div className="mx-auto flex max-w-7xl gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
-                  {nearby.map((item) => {
-                    const info = categoryInfo(item.category)
-                    const CatIcon = info.icon
-                    return (
-                      <Link key={item.id} href={`/essentials/${info.slug}?id=${item.id}`} className="w-56 shrink-0 rounded-card border border-white/10 bg-surface p-4 transition hover:border-white/25">
-                        <span className="flex items-center gap-2 text-xs font-semibold text-brand-soft">
-                          <CatIcon size={14} /> {formatDistance(item._dist)}
-                          {item._dist <= 2500 ? ` · ${t("essentialsPage.walkMin").replace("{n}", String(walkingMinutes(item._dist)))}` : ""}
-                        </span>
-                        <span className="mt-2 block truncate text-sm font-semibold text-ink">{item.name}</span>
-                        {item.neighborhood && <span className="block truncate text-xs text-zinc-400">{item.neighborhood}</span>}
-                      </Link>
-                    )
-                  })}
-                </div>
-              </section>
-            )}
-
-            {/* «¿Nos faltan esenciales? ¡Ayúdanos!» (31/10/2026): formulario para proponer uno nuevo.
-                Si se comprueba y es correcto, da XP (supabase/62). */}
-            <section className="mx-auto mt-10 max-w-7xl px-4">
-              <Link
-                href={suggestHref(city)}
-                className="flex items-center gap-4 rounded-card border border-white/10 bg-surface p-5 transition hover:border-white/25"
-              >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#0a0910]">
+            {/* «¿Nos faltan esenciales? ¡Ayúdanos!» (31/10/2026; arriba del todo desde el 27/11/2026): formulario para proponer
+                uno nuevo. Si se comprueba y es correcto, da XP (supabase/62). */}
+            <section className="mx-auto mt-8 max-w-7xl px-4">
+              <Link href={suggestHref(city)} className="ess-suggest group">
+                <span className="ess-suggest-plus">
                   <Plus size={22} aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-base font-semibold text-ink">{t("essentialsSuggest.boxTitle")}</span>
+                  <span className="block text-[15px] font-semibold leading-snug text-ink sm:text-base">{t("essentialsSuggest.boxTitle")}</span>
                   <span className="mt-0.5 block text-sm leading-snug text-zinc-300">
                     {t("essentialsSuggest.boxBody").replace("{xp}", String(ESSENTIAL_SUGGESTION_XP))}
                   </span>
                 </span>
-                <span className="btn-pill btn-primary hidden shrink-0 px-4 py-2.5 text-sm sm:block">
-                  {t("essentialsSuggest.boxButton")}
-                </span>
+                <span className="ess-suggest-xp" aria-hidden="true">+{ESSENTIAL_SUGGESTION_XP} XP</span>
+                <span className="btn-pill btn-primary hidden shrink-0 px-4 py-2.5 text-sm sm:block">{t("essentialsSuggest.boxButton")}</span>
               </Link>
             </section>
+
+            {/* AHORA MISMO: rótulos de la calle y lo abierto en este momento */}
+            <section className="mx-auto mt-8 max-w-7xl px-4">
+              <h2 className={sectionTitle}>{t("essentialsPage.nowTitle")}</h2>
+              {loading ? (
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <div key={i} className="h-52 animate-pulse rounded-card bg-surface" />
+                  ))}
+                </div>
+              ) : (
+                <LiveNowGrid cards={liveCards} t={t} />
+              )}
+            </section>
+
+            {/* CERCA DE TI: radar con lo que hay alrededor (o la invitación a activar la ubicación) */}
+            {!loading && essentials.length > 0 && (!userLocation || nearby.length > 0) && (
+              <section className="mx-auto mt-10 max-w-7xl px-4">
+                <h2 className={sectionTitle}>{t("essentialsPage.nearTitle")}</h2>
+                <NearRadar
+                  center={userLocation}
+                  items={nearby.map((e) => {
+                    const st = availabilityOf(e, t)
+                    return {
+                      id: e.id,
+                      name: e.name,
+                      category: e.category,
+                      neighborhood: e.neighborhood,
+                      latitude: Number(e.latitude),
+                      longitude: Number(e.longitude),
+                      _dist: e._dist,
+                      href: `/essentials/${categoryInfo(e.category).slug}?id=${e.id}`,
+                      status: st.label ? { label: st.label, cls: availabilityClass(st) } : undefined,
+                    }
+                  })}
+                  t={t}
+                  catName={(c) => t(categoryNameKey(c))}
+                  onLocate={locate}
+                  locating={locating}
+                  denied={locationDenied}
+                />
+              </section>
+            )}
+
+            {/* CÓMO VOLVER A CASA: el mismo bloque de la portada de la web (plano de metro, NitBus y taxi) */}
+            <HomeGetHome />
+
 
             <section className="mx-auto mt-10 max-w-7xl px-4 pb-24">
               <h2 className={sectionTitle}>{t("essentialsPage.allTitle")}</h2>
               {loading ? (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {Array.from({ length: 6 }).map((_, i) => (
-                    <div key={i} className="h-20 animate-pulse rounded-card bg-surface" />
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <div key={i} className="h-64 animate-pulse rounded-card bg-surface" />
                   ))}
                 </div>
-              ) : listedCategories.length === 0 ? (
+              ) : dirGroups.length === 0 ? (
                 <p className="py-12 text-center text-zinc-400">{t("essentialsPage.empty")}</p>
               ) : (
-                <div className="flex flex-col gap-7">
-                  {ESSENTIAL_GROUPS.map((g) => {
-                    const cats = listedCategories.filter((c) => categoryInfo(c).group === g)
-                    if (cats.length === 0) return null
-                    return (
-                      <div key={g}>
-                        <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-zinc-200">
-                          <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: GROUP_ACCENT[g] }} />
-                          {t(groupNameKey(g))}
-                        </h3>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                          {cats.map((cat) => {
-                            const info = categoryInfo(cat)
-                            const count = itemsByCategory(cat).length
-                            return (
-                              <CategoryTile key={cat} href={essentialEntryHref(info.slug, city)} icon={info.icon} accent={GROUP_ACCENT[info.group]} title={t(categoryNameKey(cat))} badge={count}>
-                                <span className="mt-1 line-clamp-2 block text-xs leading-snug text-zinc-300">{tc(categoryDescKey(cat))}</span>
-                              </CategoryTile>
-                            )
-                          })}
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
+                <CategoryDirectory groups={dirGroups} t={t} />
               )}
             </section>
           </>

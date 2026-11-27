@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { createPortal } from "react-dom"
-import { ChevronDown, ChevronLeft, Clock, Dices, Disc3, Heart, MapPin, MessageCircle, Mic2, Moon, Music2, SlidersHorizontal, Sparkles, Sun, Ticket, Users, X } from "lucide-react"
+import { ChevronDown, ChevronLeft, Clock, Disc3, Heart, MapPin, MessageCircle, Mic2, Moon, Music2, SlidersHorizontal, Sparkles, Sun, Ticket, Users, X } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import NocOwl from "../mascot/NocOwl"
 import SurpriseRoulette from "./SurpriseRoulette"
 import CasinoFelt from "./CasinoFelt"
+import RouletteArt from "./RouletteArt"
 import SharePlanButton from "../plan/SharePlanButton"
 import NocSays, { useOwnLevelColor } from "../mascot/NocSays"
 import { useLanguage } from "../../context/LanguageContext"
@@ -400,9 +401,12 @@ export default function SurpriseMe({ clubs }: { clubs: Club[] }) {
 
   return (
     <>
-      <div className="surprise-card flex flex-col gap-4 rounded-card p-5 sm:flex-row sm:items-center sm:justify-between">
-        <NocSays />
-        <div className="flex shrink-0 flex-col items-stretch gap-2 sm:items-center">
+      {/* Tarjeta rediseñada (26-27/11/2026): Noc y su frase sin globo, la ruleta de Noctua (RouletteArt) asomando por la derecha
+          —es lo que se abre al pulsar— y su versión pequeña en el botón. Estilos en globals.css (.surprise-card, .surprise-wheel). */}
+      <div className="surprise-card group relative flex flex-col gap-4 overflow-hidden rounded-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <RouletteArt className="surprise-wheel" />
+        <NocSays owlSize={52} plain className="relative min-w-0 pr-24 sm:pr-0" />
+        <div className="relative flex shrink-0 flex-col items-stretch gap-2 sm:mr-60 sm:items-center">
           <button
             ref={triggerRef}
             onClick={() => {
@@ -411,7 +415,7 @@ export default function SurpriseMe({ clubs }: { clubs: Club[] }) {
             }}
             className="btn-pill btn-primary surprise-cta inline-flex items-center justify-center gap-2 px-8 py-4 text-base active:scale-95 motion-reduce:transition-none"
           >
-            <Dices size={18} aria-hidden="true" /> {t("surprise.cta")}
+            <RouletteArt icon size={26} className="surprise-cta-wheel shrink-0" /> {t("surprise.cta")}
           </button>
           {openCount > 0 && (
             <p className="flex items-center justify-center gap-1.5 text-xs font-semibold text-zinc-300">
@@ -702,7 +706,7 @@ export default function SurpriseMe({ clubs }: { clubs: Club[] }) {
                     onClick={() => draw()}
                     className="btn-pill btn-secondary flex h-12 flex-1 items-center justify-center gap-2 px-3 text-sm active:scale-95 motion-reduce:transition-none"
                   >
-                    <Dices size={17} aria-hidden="true" /> {t("surprise.another")}
+                    <RouletteArt icon size={20} className="shrink-0" /> {t("surprise.another")}
                   </button>
                   <Link
                     href={href}

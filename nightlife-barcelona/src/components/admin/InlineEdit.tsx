@@ -6,7 +6,7 @@ import { supabase } from "../../lib/supabase"
 import { useCanEdit } from "./EditAccess"
 import { toast } from "../ui/Toast"
 import { touchCache } from "../../lib/touchCache"
-import { ownerFolder, prepareImageForUpload, uploadFileName } from "../../lib/compressImage"
+import { ownerFolder, prepareImageForUpload, uploadFileName, COVER_IMAGE } from "../../lib/compressImage"
 
 // Edición in situ: para el admin, cualquier texto envuelto aquí se puede tocar y editar sin salir
 // de la ficha pública (antes había que ir al formulario de /admin). Para cualquier otra persona es
@@ -215,7 +215,8 @@ export function InlineEditImage({ table, id, field, bucket, label = "Cambiar ima
     // error normal) sin try/catch alrededor, "uploading" se quedaba en true para siempre y el
     // overlay quedaba inservible sin ningún aviso — exactamente "le doy y no pasa nada".
     try {
-      const prepared = await prepareImageForUpload(file)
+      // La portada (hero) se deja ligera y en JPEG para que salga en la vista previa de WhatsApp (26/11/2026).
+      const prepared = await prepareImageForUpload(file, kind === "hero" ? COVER_IMAGE : undefined)
       const fileName = `${ownerFolder(table, id)}/${uploadFileName("inline", prepared.ext)}`
       const { error: uploadError } = await supabase.storage
         .from(bucket)

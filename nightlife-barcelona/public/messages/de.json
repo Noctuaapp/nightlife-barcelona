@@ -362,7 +362,7 @@
   "privacy": {
     "title": "Datenschutzerklärung",
     "subtitle": "Wie Noctua deine Informationen erhebt, nutzt und schützt.",
-    "last_updated": "Zuletzt aktualisiert: 11. November 2026",
+    "last_updated": "Zuletzt aktualisiert: 26. November 2026",
     "s1_title": "Wer wir sind",
     "s1_body": "Noctua (\"wir\", \"unser\") ist eine Plattform zur Entdeckung des Nachtlebens mit Schwerpunkt Barcelona. Wir betreiben die Website und App unter noctuaapp.com. Bei Fragen zum Datenschutz kontaktiere uns unter {email}.",
     "s2_title": "Daten, die wir erheben",
@@ -382,7 +382,7 @@
     "s7_items": "Zugriff auf die personenbezogenen Daten, die wir über dich gespeichert haben.\nBerichtigung ungenauer Daten.\nLöschung deiner Daten ('Recht auf Vergessenwerden').\nWiderspruch gegen oder Einschränkung der Verarbeitung deiner Daten.\nErhalt einer Kopie deiner Daten in einem übertragbaren Format.\nEinreichung einer Beschwerde bei deiner örtlichen Datenschutzbehörde.",
     "s7_closing": "Um eines dieser Rechte auszuüben, kontaktiere uns unter {email}.",
     "s8_title": "Cookies und Analyse",
-    "s8_body": "Wir verwenden essenzielle Cookies, die für die Authentifizierung und Sitzungsverwaltung notwendig sind, sowie lokalen Browserspeicher (localStorage), um Einstellungen wie bereits gelesene Hinweise zu speichern. Wir nutzen außerdem Vercel Analytics, ein Analysetool, das keine Tracking-Cookies verwendet und Nutzer nicht individuell identifiziert, um die Nutzung der Plattform aggregiert zu verstehen. Wir verwenden keine Werbe- oder seitenübergreifenden Tracking-Cookies. Außerdem erfasst Noctua eine eigene Nutzungsanalyse mit einer zufälligen Sitzungskennung, die nur im Arbeitsspeicher der Seite existiert, solange sie geöffnet ist: Für diese Analyse wird nichts auf deinem Gerät gespeichert. Um zu erkennen, ob mehrere Besuche am selben Tag von derselben Person stammen, berechnet der Server einen anonymen Code aus deiner IP-Adresse und deinem Browser, gemischt mit einem geheimen Schlüssel, der sich täglich ändert und am nächsten Tag gelöscht wird; deine IP-Adresse wird in der Analyse nicht gespeichert, der Code ist nicht umkehrbar und erlaubt es nicht, dich von einem Tag zum anderen wiederzuerkennen. Aus derselben Verbindung leitet der Server ausschließlich das Land ab (ein zweistelliger Code, etwa „ES“) und speichert es zusammen mit den übrigen Nutzungsdetails; weder deine IP-Adresse noch deine Stadt noch ein anderer Standort werden gespeichert. Kein Werbenetzwerk Dritter hat Zugriff auf deine Daten. Mit deiner Erlaubnis (Cookie-Banner) speichern wir zusätzlich eine Markierung auf deinem Gerät, die sich merkt, was du bei der Tagesumfrage gewählt hast, damit sie dir nicht erneut angezeigt wird. Lehnst du ab, wird nichts gespeichert und ohne Konto wird dir die Umfrage nicht angezeigt. Die Markierung identifiziert dich nicht und verlässt dein Gerät nicht; Stimmen ohne Konto sind anonym. Du kannst deine Entscheidung jederzeit unter „Cookie-Einstellungen“ im Seitenfuß ändern.",
+    "s8_body": "Wir verwenden essenzielle Cookies, die für die Authentifizierung und Sitzungsverwaltung notwendig sind, sowie lokalen Browserspeicher (localStorage), um Einstellungen wie bereits gelesene Hinweise zu speichern. Wir nutzen außerdem Vercel Analytics, ein Analysetool, das keine Tracking-Cookies verwendet und Nutzer nicht individuell identifiziert, um die Nutzung der Plattform aggregiert zu verstehen. Wir verwenden keine Werbe- oder seitenübergreifenden Tracking-Cookies. Außerdem erfasst Noctua eine eigene Nutzungsanalyse mit einer zufälligen Sitzungskennung, die nur im Arbeitsspeicher der Seite existiert, solange sie geöffnet ist: Für diese Analyse wird nichts auf deinem Gerät gespeichert. Um zu erkennen, ob mehrere Besuche am selben Tag von derselben Person stammen, berechnet der Server einen anonymen Code aus deiner IP-Adresse und deinem Browser, gemischt mit einem geheimen Schlüssel, der sich täglich ändert und am nächsten Tag gelöscht wird; deine IP-Adresse wird in der Analyse nicht gespeichert, der Code ist nicht umkehrbar und erlaubt es nicht, dich von einem Tag zum anderen wiederzuerkennen. Aus derselben Verbindung leitet der Server ausschließlich das Land ab (ein zweistelliger Code, etwa „ES“) und speichert es zusammen mit den übrigen Nutzungsdetails; weder deine IP-Adresse noch deine Stadt noch ein anderer Standort werden gespeichert. Kein Werbenetzwerk Dritter hat Zugriff auf deine Daten. Mit deiner Erlaubnis (Cookie-Banner) speichern wir zusätzlich eine Markierung auf deinem Gerät, die sich merkt, was du bei der Tagesumfrage gewählt hast, damit sie dir nicht erneut angezeigt wird. Lehnst du ab, wird nichts gespeichert und ohne Konto wird dir die Umfrage nicht angezeigt. Die Markierung identifiziert dich nicht und verlässt dein Gerät nicht; Stimmen ohne Konto sind anonym. Mit derselben Einwilligung speichert dein Browser außerdem einen zufälligen Code, der mit der Analyse von Noctua gesendet wird, damit wir sehen, ob jemand an einem anderen Tag wiederkommt (zum Beispiel „30 % kommen innerhalb von 7 Tagen wieder“). Er wird nicht aus deiner IP, deiner E-Mail oder anderen Daten gebildet, verrät nicht, wer du bist, und wird von deinem Gerät gelöscht, wenn du ablehnst oder die Einwilligung widerrufst. Du kannst deine Entscheidung jederzeit unter „Cookie-Einstellungen“ im Seitenfuß ändern.",
     "s9_title": "Dienste von Drittanbietern",
     "s9_intro": "Wir arbeiten mit folgenden Anbietern zusammen, um die Plattform zu betreiben, wobei jeder Daten nur in dem für seinen Dienst erforderlichen Umfang verarbeitet:",
     "s9_items": "Supabase::Authentifizierung, Datenbank, Bildspeicher und Versand der Zugangs-E-Mails (Kontobestätigung und Passwort-Wiederherstellung). Verarbeitet Daten gemäß der DSGVO.\nVercel::Hosting der Anwendung und aggregierte, anonyme Nutzungsanalyse.\nMapbox::Darstellung der Karten in der App. Beim Laden einer Karte kann Mapbox deine IP-Adresse sowie die für die Anzeige notwendigen technischen Informationen erhalten.\nGoogle Places::Quelle öffentlicher Daten (Name, Bewertung, Rezensionen und Fotos) von Clubs, Festivals und essenziellen Diensten, die auf deren Einträgen angezeigt werden. Wir senden deine personenbezogenen Daten nicht über diese Integration an Google.\nOpen-Meteo::Wetterdaten, die in der Kopfzeile angezeigt werden. Dein Browser ruft sie direkt von deren Server ab, mit den Koordinaten der gewählten Stadt (nicht deinen); deshalb erhält Open-Meteo deine IP-Adresse.",
@@ -687,7 +687,7 @@
     "time_late_desc": "Nach 3 Uhr",
     "time_allnight": "Die ganze Nacht",
     "time_allnight_desc": "Ganz ohne Eile",
-    "dresscode": "Dresscode",
+    "dresscode": "Kleidung",
     "dressAny": "Egal",
     "dressElegant": "Elegant",
     "mature": "Ich bevorzuge ein Publikum 30+",
@@ -902,7 +902,7 @@
     "insiderTip": "Nocs Tipp",
     "insiderPeak": "Stoßzeit",
     "insiderAudience": "Für wen",
-    "fDresscode": "Dresscode",
+    "fDresscode": "Kleidung",
     "fLgtbi": "LGBTQI+-freundlich",
     "fSmoking": "Raucherbereich",
     "fTerrace": "Terrasse",
@@ -1030,7 +1030,8 @@
     "fAccessible": "Rollstuhlgerecht",
     "stopAt": "Haltestelle {name}",
     "reviewsGoogleFallback": "Schau dir in der Zwischenzeit die Meinungen auf Google Maps an",
-    "reviewOtherLang": "In einer anderen Sprache"
+    "reviewOtherLang": "In einer anderen Sprache",
+    "relatedTonight": "Ähnliche Locations, heute Nacht geöffnet"
   },
   "eventPage": {
     "dateTbc": "Datum folgt",
@@ -1117,7 +1118,7 @@
   },
   "cookieBanner": {
     "title": "Cookies",
-    "text": "Damit die Website funktioniert, verwenden wir nur das Notwendige (deine Sitzung und deine Sprache). Wenn du zustimmst, speichern wir zusätzlich eine Markierung auf deinem Gerät, damit wir uns deine Stimme bei der Tagesumfrage merken und sie dir nicht erneut zeigen. Wenn du ablehnst, funktioniert die Website genauso; ohne Konto siehst du nur die Tagesumfrage nicht.",
+    "text": "Damit die Website funktioniert, nutzen wir nur das Nötigste (deine Sitzung und deine Sprache). Wenn du zustimmst, speichern wir außerdem auf deinem Gerät eine Markierung, damit dir die Tagesumfrage nicht erneut angezeigt wird, und einen zufälligen Code, der uns zeigt, ob du an einem anderen Tag wiederkommst (wir wissen nicht, wer du bist). Wenn du ablehnst, funktioniert die Website genauso; nur siehst du ohne Konto die Tagesumfrage nicht.",
     "more": "Mehr erfahren",
     "accept": "Akzeptieren",
     "reject": "Ablehnen"
@@ -1209,7 +1210,17 @@
     "website": "Website",
     "nitbusStops": "Haltestellen",
     "nitbusAllLines": "Alle Linien und ihre Ziele ansehen",
-    "nitbusSearchPlaceholder": "Haltestelle suchen (z. B. Pl. Catalunya)"
+    "nitbusSearchPlaceholder": "Haltestelle suchen (z. B. Pl. Catalunya)",
+    "openLabelOne": "jetzt geöffnet",
+    "openLabelMany": "jetzt geöffnet",
+    "placesLabelOne": "Ort",
+    "placesLabelMany": "Orte",
+    "noneOpen": "Gerade hat keiner geöffnet",
+    "openShort": "{n} geöffnet",
+    "nearCtaTitle": "Was ist gleich um die Ecke?",
+    "nearCtaText": "Aktiviere deinen Standort und der Radar zeigt dir das Nächste: Apotheke, Geldautomat, Essen, Supermarkt und mehr, mit Gehminuten.",
+    "nearCtaButton": "Standort aktivieren",
+    "openShortOne": "{n} geöffnet"
   },
   "areas": {
     "titleBarrio": "Clubs in {name}",
@@ -2364,5 +2375,29 @@
     "cta": "Ansehen",
     "hide": "Hinweise ausblenden",
     "next": "Weiter"
+  },
+  "dress": {
+    "casual": "Leger",
+    "smart": "Gepflegt leger",
+    "elegant": "Elegant",
+    "dark": "Dunkle Kleidung",
+    "casualHint": "Jeans und Sneaker sind okay",
+    "smartHint": "Keine Jogginghose oder Flip-Flops; etwas gepflegter",
+    "elegantHint": "Hemd oder Kleid und Schuhe; keine Sneaker",
+    "darkHint": "Schwarz oder dunkel, Techno-Stil"
+  },
+  "tonightPass": {
+    "openUntil": "Geöffnet bis {time}",
+    "closesIn": "Schließt in {d}",
+    "opensAt": "Öffnet um {time}",
+    "opensIn": "Öffnet in {d}",
+    "until": "bis {time}",
+    "entry": "Eintritt",
+    "tickets": "Tickets",
+    "seeWeek": "Die Öffnungstage stehen unten",
+    "noHours": "Öffnungszeiten noch offen",
+    "durH": "{h} h",
+    "durM": "{m} min",
+    "durHM": "{h} h {m} min"
   }
 }

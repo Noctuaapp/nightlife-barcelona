@@ -32,7 +32,6 @@ import NextStepsRow from "./NextStepsRow"
 import ClubTile from "./ClubTile"
 import { ClubsNudgeRow } from "./ClubsNudge"
 import SocialLinks, { socialUrl } from "./club/SocialLinks"
-import CallCard from "./club/CallCard"
 import ClubFeatures, { activeFeatureCount } from "./club/ClubFeatures"
 import Stars from "./club/Stars"
 import Icon from "../ui/Icon"
@@ -48,7 +47,8 @@ import ClubNotices from "./club/ClubNotices"
 import { toDateLocale } from "../../lib/dateLocale"
 import { clubSummary } from "../../lib/clubSummary"
 import { safeUrl } from "../../lib/safeUrl"
-import { factCellClass, factsGridClass } from "../../lib/factsGrid"
+import TonightPass from "./club/TonightPass"
+import { tonightStatus, type Tonight } from "../../lib/tonightStatus"
 import ClubHoursWeek from "./ClubHoursWeek"
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
@@ -99,7 +99,30 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
     if (wanted === "reviews") setActiveTab(wanted)
   }, [])
   // Vienen ya del servidor (enlaces en el HTML para Google); si no, se piden aquí como antes.
-  const [related, setRelated] = useState<any[]>(() => (initialRelated || []).slice(0, 4))
+  // Parecidos (27/11/2026): hasta 12 candidatos del servidor; se enseñan 4 y, ya en el navegador, primero los que están
+  // abiertos o abren esta noche (con su hora en la tarjeta). El HTML del servidor lleva los 4 mejores para Google.
+  const [relatedPool, setRelatedPool] = useState<any[]>(() => initialRelated || [])
+  const [related, setRelated] = useState<any[]>(() => (initialRelated || []).filter((r: any) => r.temporarily_closed !== true).slice(0, 4))
+  const [relatedHints, setRelatedHints] = useState<Record<number, string>>({})
+  const [relatedTonight, setRelatedTonight] = useState(false)
+  useEffect(() => {
+    const pool = relatedPool.filter((r: any) => r.temporarily_closed !== true)
+    if (pool.length === 0) return
+    const dow = madridClock().dow
+    const rank = (r: any) => {
+      const open = effectiveOpenNow(r)
+      const tn = tonightStatus(r, { openNow: open, opensTonight: !!r.hours && clubOpensOn(r.hours, r.open_days, dow) === true })
+      return { r, tn, k: tn.kind === "open" ? 0 : tn.kind === "opens" ? 1 : 2 }
+    }
+    const ranked = pool.map(rank).sort((a, b) => a.k - b.k)
+    const pick = ranked.slice(0, 4)
+    const hints: Record<number, string> = {}
+    for (const x of pick) if (x.tn.kind === "opens" && x.tn.at) hints[x.r.id] = t("tonightPass.opensAt").replace("{time}", x.tn.at)
+    setRelated(pick.map((x) => x.r))
+    setRelatedHints(hints)
+    setRelatedTonight(pick.filter((x) => x.k < 2).length >= 2)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [relatedPool])
   const [openFaq, setOpenFaq] = useState<number | null>(null)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [liveCheckins, setLiveCheckins] = useState(0)
@@ -121,7 +144,8 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
   const instagram: string | null = club.instagram || club.instagram_url || null
   const displayRating: number | null = club.google_rating || club.rating || null
   const reviewCount: number | null = club.google_review_count || club.review_count || club.reviews_count || null
-  const capacity = club.capacity || club.aforo || null
+  // El aforo ya no se enseña (26/11/2026): casi ningún local lo tenía y no ayudaba a decidir.
+  const capacity: number | null = null
   const minAge = club.min_age || club.edad_minima || club.age_min || null
   const hasCoords = !!club.latitude && !!club.longitude
 
@@ -135,14 +159,18 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
   // «Hoy cerramos» (aviso del dueño, supabase/60) también cuenta como que esta noche no abre.
   const opensTonight = !tempClosed && !isClosedTonight(club.schedule_notices) && clubOpensOn(club.hours, club.open_days, madridClock().dow) !== false
 
+  // Pase de esta noche (27/11/2026): abierto / abre a las… con cuenta atrás / hoy no abre. Se recalcula cada minuto.
+  const [tonight, setTonight] = useState<Tonight | null>(null)
   useEffect(() => {
     const calc = () => (tempClosed ? false : effectiveOpenNow(club))
-    setOpenNow(calc())
-    setNow(Date.now())
-    const id = setInterval(() => {
-      setOpenNow(calc())
+    const refresh = () => {
+      const open = calc()
+      setOpenNow(open)
       setNow(Date.now())
-    }, 60000)
+      setTonight(tonightStatus(club, { openNow: open, opensTonight }))
+    }
+    refresh()
+    const id = setInterval(refresh, 60000)
     return () => clearInterval(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [club.hours, club.open_days, club.schedule_notices, tempClosed])
@@ -152,7 +180,7 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
 
     // Parecidos: mismo barrio y mismo estilo, con buena nota (antes, 3 al azar de la tabla).
     const loadRelated = async () => {
-      const fields = "id, name, slug, image, neighborhood, music, rating, google_rating, temporarily_closed, city, latitude, longitude"
+      const fields = "id, name, slug, image, neighborhood, music, rating, google_rating, temporarily_closed, city, latitude, longitude, hours, open_days"
       // Página a página: entre Barcelona y Madrid hay más de 1.000 locales y una sola consulta se cortaría sin avisar.
       const ask = (cols: string) => selectAllPages((from, to) => supabase.from("clubs").select(cols).eq("hidden", false).neq("id", club.id).order("id").range(from, to))
       let { data, error } = await ask(fields)
@@ -171,8 +199,8 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
         if (r.image) points += 1
         return points
       }
-      const best = [...data].filter((r: any) => r.temporarily_closed !== true).sort((a, b) => score(b) - score(a)).slice(0, 6)
-      setRelated(best.sort(() => Math.random() - 0.5).slice(0, 4))
+      const best = [...data].filter((r: any) => r.temporarily_closed !== true).sort((a, b) => score(b) - score(a)).slice(0, 12)
+      setRelatedPool(best)
     }
 
     // Notas de check-in de las últimas 6 h: lo único realmente "en directo" de la ficha.
@@ -354,12 +382,6 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
     club.free_entry_info && { q: t("clubPage.faqFreeQ"), a: tr.free_entry_info ?? club.free_entry_info },
   ].filter(Boolean) as { q: string; a: string }[]
 
-  const quickFacts = [
-    club.music && { key: "music", field: "music", icon: "music", label: t("club.music"), value: isAdmin ? club.music : ct.music(club.music) },
-    club.price && { key: "price", field: "price", icon: "ticket", label: t("club.price"), value: isAdmin ? club.price : priceT.translated ? priceT.text : tr.price ?? club.price },
-    minAge && { key: "age", field: "age_min", icon: "id", label: t("clubPage.minAge"), value: String(minAge) },
-  ].filter(Boolean) as { key: string; field: string | null; icon: string; label: string; value: string }[]
-
   const galleryImages: string[] = (
     Array.isArray(club.gallery) ? club.gallery : Array.isArray(club.images) ? club.images : [club.image_2, club.image_3, club.image_4]
   ).filter((src: unknown): src is string => typeof src === "string" && src.length > 0)
@@ -444,7 +466,7 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
               )}
 
               <p className="text-[13px] font-semibold text-brand-soft empty:hidden sm:text-sm">
-                <InlineEditText table="clubs" id={club.id} field="music" value={club.music} emptyLabel="añadir estilo musical" />
+                <InlineEditText table="clubs" id={club.id} field="music" value={isAdmin ? club.music : ct.music(club.music)} emptyLabel="añadir estilo musical" />
               </p>
               <h1 className="font-display mt-0.5 break-words text-[2rem] leading-[1.04] text-ink [text-shadow:0_2px_24px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
                 <InlineEditText table="clubs" id={club.id} field="name" value={club.name} />
@@ -468,12 +490,7 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
                     {reviewCount ? <span className="text-zinc-400">({reviewCount.toLocaleString("es-ES")})</span> : null}
                   </button>
                 )}
-                {tempClosed ? null : openNow !== null && (
-                  <span className={`flex items-center gap-1.5 font-semibold ${openNow ? "text-open" : "text-zinc-300"}`}>
-                    <span className={`h-2 w-2 rounded-full ${openNow ? "live-dot bg-open" : "bg-off"}`} />
-                    {openNow ? t("clubPage.openNow") : t("clubPage.closedNow")}
-                  </span>
-                )}
+                {/* «Abierto ahora / Cerrado ahora» se ha ido al pase de esta noche, justo debajo (27/11/2026). */}
               </div>
             </div>
           </div>
@@ -496,31 +513,36 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
         {!tempClosed && <ClubNotices notices={club.schedule_notices} />}
       </div>
 
-      {/* DATOS PRÁCTICOS */}
-      {quickFacts.length > 0 && (
-        <section className="mx-auto mt-4 max-w-6xl px-4 sm:px-6">
-          <dl className={factsGridClass(quickFacts.length)}>
-            {quickFacts.map((f, i) => (
-              <div key={f.key} className={`flex items-start gap-2.5 bg-surface p-3 sm:gap-3 sm:p-4 ${factCellClass(i, quickFacts.length)}`}>
-                <Icon name={f.icon} className="mt-0.5 h-4 w-4 shrink-0 text-brand-soft" />
-                <div className="min-w-0">
-                  <dt className="text-[11px] text-zinc-400 sm:text-xs">{f.label}</dt>
-                  <dd className="mt-0.5 break-words text-[13px] font-semibold leading-snug text-ink sm:text-sm">
-                    {f.field ? (
-                      <>
-                        {f.key === "age" && "+"}
-                        <InlineEditText table="clubs" id={club.id} field={f.field} value={f.value} />
-                      </>
-                    ) : (
-                      f.value
-                    )}
-                  </dd>
-                </div>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
+      {/* PASE DE ESTA NOCHE (27/11/2026): sustituye a la tarjeta Música / Precio / Edad mínima (la música ya sale encima del
+          nombre) y a la línea «Abierto / Cerrado ahora» de la portada. Precio y edad se siguen editando aquí con el lápiz. */}
+      {/* 27/11/2026: ocupa todo el ancho, alineado con el horario de debajo; en PC los botones van en columna a la derecha. */}
+      <section className="mx-auto mt-4 max-w-6xl px-4 sm:px-6">
+        <div className="tp-wrap">
+          <TonightPass
+            tonight={tonight}
+            price={
+              club.price || isAdmin
+                ? isAdmin
+                  ? <InlineEditText table="clubs" id={club.id} field="price" value={club.price} emptyLabel="añadir precio" />
+                  : priceT.translated ? priceT.text : tr.price ?? club.price
+                : null
+            }
+            minAge={
+              minAge || isAdmin
+                ? isAdmin
+                  ? <>+<InlineEditText table="clubs" id={club.id} field="age_min" value={minAge ? String(minAge) : ""} emptyLabel="edad" /></>
+                  : `+${minAge}`
+                : null
+            }
+            phone={club.phone}
+            directionsUrl={directionsUrl}
+            ticketUrl={ticketUrl}
+            onCall={() => trackClick("phone_click")}
+            onRoute={() => trackClick("directions_click")}
+            onTicket={() => ticketUrl && trackClick("tickets_click", { host: outboundHost(ticketUrl) })}
+          />
+        </div>
+      </section>
 
       {/* HORARIO (12/11/2026): bolitas con los días que abre y, debajo, las horas. Antes era una celda más de los datos prácticos. */}
       {typeof club.hours === "string" && club.hours.trim() && <ClubHoursWeek clubId={club.id} hours={club.hours} openDays={club.open_days} isAdmin={isAdmin} />}
@@ -654,8 +676,7 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
                 <AttendanceButton itemType="club" itemId={club.id} title={club.name} variant="tile" disabled={!opensTonight} />
                 <CheckInButton clubId={club.id} latitude={club.latitude} longitude={club.longitude} variant="tile" />
               </div>
-              {/* Llamar (26/11/2026): en el mismo recuadro que Favoritos y Asistiré. Se anota como «phone_click» (Admin › Datos, «Llamar»). */}
-              <CallCard phone={club.phone} name={club.name} onClick={() => trackClick("phone_click")} className="mt-3" />
+              {/* El botón Llamar de aquí se quitó el 27/11/2026: ya está en el pase de esta noche. */}
             </div>
 
             <div className="order-3 rounded-card border border-white/10 bg-surface p-4">
@@ -924,7 +945,7 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
           {/* 12/11/2026: cuatro locales y «Ver todos». En PC, cuatro columnas y el botón arriba; en móvil, una fila que se
               desliza y que termina en una pieza «Ver todos los clubs». */}
           <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold text-ink sm:text-xl">{t("clubPage.related")}</h2>
+            <h2 className="text-lg font-semibold text-ink sm:text-xl">{relatedTonight ? t("clubPage.relatedTonight") : t("clubPage.related")}</h2>
             <Link
               href="/clubs"
               onClick={() => track("related_click", { itemType: "club", itemId: club.id, itemName: club.name, meta: { to: "all" } })}
@@ -949,6 +970,9 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
                   image={r.image}
                   rating={r.google_rating || r.rating || null}
                   temporarilyClosed={r.temporarily_closed === true}
+                  hours={r.hours ?? null}
+                  openDays={r.open_days ?? null}
+                  tonightHint={relatedHints[r.id] ?? null}
                   ratio="aspect-[4/5] sm:aspect-[16/10] lg:aspect-[4/5]"
                 />
               </li>

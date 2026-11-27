@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { DRESS_CODES, dressCodeLabel, dressCodeOf } from "../dressCode"
+import { DRESS_CODES, dressCodeHint, dressCodeLabel, dressCodeOf } from "../dressCode"
 
 describe("dressCodeOf", () => {
   it("lee la columna real de clubs (dress_code)", () => {
@@ -25,10 +25,19 @@ describe("DRESS_CODES y dressCodeLabel", () => {
     expect([...DRESS_CODES]).toEqual(["Casual", "Smart casual", "Elegante", "Dark casual"])
   })
 
-  it("solo Elegante se traduce; el resto se muestra tal cual", () => {
-    const t = (key: string) => (key === "planPage.dressElegant" ? "Elegant" : key)
-    expect(dressCodeLabel("Elegante", t)).toBe("Elegant")
-    expect(dressCodeLabel("Smart casual", t)).toBe("Smart casual")
-    expect(dressCodeLabel("Casual", t)).toBe("Casual")
+  it("enseña un nombre claro en el idioma de la página (dress.*), con el español de reserva", () => {
+    const en = (key: string) => ({ "dress.elegant": "Dressy", "dress.dark": "Dark clothes", "dress.darkHint": "Black or dark clothes" } as Record<string, string>)[key] ?? key
+    expect(dressCodeLabel("Elegante", en)).toBe("Dressy")
+    expect(dressCodeLabel("Dark casual", en)).toBe("Dark clothes")
+    expect(dressCodeHint("Dark casual", en)).toBe("Black or dark clothes")
+    // Sin traducción (t devuelve la clave): el texto en español.
+    expect(dressCodeLabel("Smart casual", en)).toBe("Arreglado")
+    expect(dressCodeHint("Casual", en)).toBe("Vaqueros y zapatillas, sin problema")
+  })
+
+  it("un valor antiguo fuera de la lista se enseña tal cual y sin frase", () => {
+    const t = (key: string) => key
+    expect(dressCodeLabel("Smart-casual", t)).toBe("Smart-casual")
+    expect(dressCodeHint("Smart-casual", t)).toBe("")
   })
 })

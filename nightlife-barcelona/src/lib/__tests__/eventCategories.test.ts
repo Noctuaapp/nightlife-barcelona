@@ -21,6 +21,7 @@ describe("classifyEvent", () => {
     expect(classifyEvent({ title: "Primavera Sound" }).category).toBe("festival")
     expect(classifyEvent({ title: "Cruïlla Festival" }).category).toBe("festival")
     expect(classifyEvent({ title: "Concierto de Rosalía" }).category).toBe("concert")
+    expect(classifyEvent({ title: "Horrorland 2027" }).category).toBe("festival")
   })
   it("fiestas de Madrid: agosto en Centro, San Isidro y el Orgullo", () => {
     expect(classifyEvent({ title: "Fiestas de San Cayetano 2027" })).toEqual({ category: "neighborhood", barrio: "San Cayetano (Embajadores)", hidden: false })

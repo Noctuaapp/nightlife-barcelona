@@ -5,7 +5,8 @@
 // guarda nada en el dispositivo (ver lib/track.ts).
 //
 // Qué solo se guarda CON permiso: la marca que recuerda qué se votó en la encuesta del día
-// («¿Qué prefieres?») cuando no hay cuenta, para no repetirla (lib/partyPollLocal.ts). Si hay que
+// («¿Qué prefieres?») cuando no hay cuenta, para no repetirla (lib/partyPollLocal.ts), y el código de vuelta
+// (RETURN_ID_KEY, abajo) para saber si la gente vuelve otro día. Si hay que
 // añadir otra cosa opcional en el futuro, su clave va en OPTIONAL_KEYS: al rechazar o retirar el
 // permiso se borran todas.
 //
@@ -14,16 +15,21 @@
 
 export const CONSENT_KEY = "noctua_consent"
 export const POLL_VOTES_KEY = "noctua_poll_votes"
-export const OPTIONAL_KEYS: string[] = [POLL_VOTES_KEY]
+// Código de vuelta (26/11/2026): un código aleatorio que, solo con permiso, se manda con la analítica para saber si alguien
+// sin cuenta vuelve otro día (Admin › Retención, supabase/134_vuelven_en_7_dias.sql). No dice quién es nadie.
+export const RETURN_ID_KEY = "noctua_return_id"
+export const OPTIONAL_KEYS: string[] = [POLL_VOTES_KEY, RETURN_ID_KEY]
 
 // Se emite al guardar una decisión (para que banner y encuesta se enteren) y, la segunda, para que
 // el enlace del pie de página vuelva a abrir el banner.
 export const CONSENT_CHANGE_EVENT = "noctua-consent-change"
 export const OPEN_CONSENT_EVENT = "noctua-open-consent"
 
-const CONSENT_VERSION = 1
+// Versión 2 (26/11/2026): el permiso ahora también cubre el código de vuelta. Quien había ACEPTADO la versión 1 no sabía
+// nada de él, así que se le vuelve a preguntar. Quien había RECHAZADO sigue rechazado (no se le molesta otra vez).
+const CONSENT_VERSION = 2
 
-export type Consent = { v: 1; optional: boolean; at: string }
+export type Consent = { v: 2; optional: boolean; at: string }
 export type KeyValueStore = Pick<Storage, "getItem" | "setItem" | "removeItem">
 
 export function parseConsent(raw: string | null | undefined): Consent | null {
@@ -32,6 +38,9 @@ export function parseConsent(raw: string | null | undefined): Consent | null {
     const o = JSON.parse(raw)
     if (o && typeof o === "object" && o.v === CONSENT_VERSION && typeof o.optional === "boolean") {
       return { v: CONSENT_VERSION, optional: o.optional, at: typeof o.at === "string" ? o.at : "" }
+    }
+    if (o && typeof o === "object" && o.v === 1 && o.optional === false) {
+      return { v: CONSENT_VERSION, optional: false, at: typeof o.at === "string" ? o.at : "" }
     }
   } catch {
     /* texto roto: se trata como "sin decidir" */
@@ -87,4 +96,36 @@ export function saveConsent(optional: boolean, store?: KeyValueStore | null, now
   }
   if (!store && typeof window !== "undefined") window.dispatchEvent(new Event(CONSENT_CHANGE_EVENT))
   return consent
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function randomUuid(): string {
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID()
+  } catch {
+    /* navegador antiguo: abajo */
+  }
+  const b = Array.from({ length: 16 }, () => Math.floor(Math.random() * 256))
+  b[6] = (b[6] & 0x0f) | 0x40
+  b[8] = (b[8] & 0x3f) | 0x80
+  const h = b.map((x) => x.toString(16).padStart(2, "0")).join("")
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}
+
+// Código de vuelta: solo existe con permiso. Sin permiso devuelve null y no guarda nada. Con permiso, lo crea la primera vez
+// y luego devuelve siempre el mismo. Si no se puede guardar (modo privado), null: sin código no se mide, no pasa nada.
+export function returnId(store?: KeyValueStore | null): string | null {
+  if (!hasOptionalConsent(store)) return null
+  const s = store ?? defaultStore()
+  if (!s) return null
+  try {
+    const cur = s.getItem(RETURN_ID_KEY)
+    if (cur && UUID_RE.test(cur)) return cur.toLowerCase()
+    const id = randomUuid()
+    s.setItem(RETURN_ID_KEY, id)
+    return s.getItem(RETURN_ID_KEY) === id ? id : null
+  } catch {
+    return null
+  }
 }

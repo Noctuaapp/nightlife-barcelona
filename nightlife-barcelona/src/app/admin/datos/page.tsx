@@ -20,6 +20,8 @@ import { CountryPanel, FunnelPanel, LanguagePanel, SourcePanel } from "../../../
 import { NeedSql } from "../../../components/admin/insights"
 import SurprisePanel from "../../../components/admin/SurprisePanel"
 import LocalBreakdown from "../../../components/admin/LocalBreakdown"
+import { SearchBox } from "../../../components/admin/editor"
+import { normalize } from "../../../lib/visitOutcome"
 import {
   actionIndex, actionsPer100, compareValues, fillDays, hoursSeries, isDeadItem, previousRange, rangeLength, searchRows, totalActions, weekdaySeries,
   DEAD_MIN_VIEWS, type ClubActionRow, type CountryRow, type FunnelRow, type HourRow, type LanguageRow, type SearchDetailTerm, type SignupErrorRow, type SourceQualityRow, type WeekdayRow,
@@ -180,6 +182,9 @@ export default function AdminDatosPage() {
   const insightsSeq = useRef(0)
   const [onlyDead, setOnlyDead] = useState(false)
   const [moreCols, setMoreCols] = useState(false)
+  // Buscadores (26/11/2026): tabla de clubs/eventos y locales de esenciales.
+  const [q, setQ] = useState("")
+  const [essQ, setEssQ] = useState("")
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -365,7 +370,10 @@ export default function AdminDatosPage() {
   // Al cambiar de ciudad se cierra el detalle abierto (era de un club o evento de la otra).
   useEffect(() => { setSelected(null) }, [city])
 
-  const shownRows = (tab === "clubs" ? clubRows : eventRows).filter((r) => !onlyDead || r.dead)
+  const needle = normalize(q.trim())
+  const shownRows = (tab === "clubs" ? clubRows : eventRows).filter(
+    (r) => (!onlyDead || r.dead) && (!needle || normalize(`${r.name || ""} ${r.zone || ""} ${r.venue_type || ""}`).includes(needle))
+  )
   const deadCount = (tab === "clubs" ? clubRows : eventRows).filter((r) => r.dead).length
 
   // Comparación con el periodo anterior de la misma duración (solo las cifras de Resumen que existen en los dos).
@@ -490,6 +498,13 @@ export default function AdminDatosPage() {
 
   const sel = selected && selected.type === "club" ? clubRows.find((c) => c.id === selected.id) : null
   const bench = sel ? benchmark(sel.zone, sel.venue_type, sel.id) : null
+  // Informe de un club o evento (26/11/2026): su fila de la tabla, también para eventos, y el detalle de cada clic.
+  const selRow = selected ? (selected.type === "club" ? sel : eventRows.find((e) => e.id === selected.id) || null) : null
+  const selExtra = selected ? (selected.type === "club" ? clubActionIdx : eventActionIdx).get(String(selected.id)) : undefined
+  const essNeedle = normalize(essQ.trim())
+  const essItemsShown = (essStats?.items || []).filter(
+    (i: any) => !essNeedle || normalize(`${i.name || ""} ${essentialSlugLabelEs(i.category)}`).includes(essNeedle)
+  )
 
   return (
     <AdminShell title="Datos de negocio" subtitle="Métricas agregadas para clubs, managers y compradores de datos.">
@@ -633,6 +648,13 @@ export default function AdminDatosPage() {
               )}
               <FilterChip active={moreCols} onClick={() => setMoreCols((v) => !v)}>Más columnas</FilterChip>
             </div>
+            <SearchBox
+              value={q}
+              onChange={setQ}
+              placeholder={tab === "clubs" ? "Buscar un club, una zona o un tipo de local" : "Buscar un evento"}
+              label={tab === "clubs" ? "Buscar en los clubs" : "Buscar en los eventos"}
+              className="mx-2 mb-3 max-w-md"
+            />
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
@@ -692,7 +714,7 @@ export default function AdminDatosPage() {
                     </tr>
                   ))}
                   {shownRows.length === 0 && (
-                    <tr><td colSpan={17} className="px-3 py-8 text-center text-zinc-400">{onlyDead ? `Ninguna ficha con ${DEAD_MIN_VIEWS} o más visitas se queda sin acciones.` : "Todavía no hay datos en este periodo."}</td></tr>
+                    <tr><td colSpan={17} className="px-3 py-8 text-center text-zinc-400">{needle ? `Nada coincide con «${q.trim()}».` : onlyDead ? `Ninguna ficha con ${DEAD_MIN_VIEWS} o más visitas se queda sin acciones.` : "Todavía no hay datos en este periodo."}</td></tr>
                   )}
                 </tbody>
               </table>
@@ -718,6 +740,31 @@ export default function AdminDatosPage() {
                 <Stat label="Asistiré" icon={CalendarCheck} accent="cyan" value={sel.attendances} />
                 <Stat label="Check-ins" icon={CheckCircle2} accent="coral" value={sel.checkins} sub={sel.attendances ? `Cumplimiento ${sel.fulfil}%` : undefined} />
               </div>
+            )}
+
+            {selRow && (
+              <Panel accent="cyan">
+                <SectionTitle icon={Ticket} accent="cyan" className="mb-1">Qué hacen en la ficha</SectionTitle>
+                <p className="mb-4 text-xs text-zinc-400">
+                  {selRow.visitors ?? 0} visitantes distintos · {selRow.actions} acciones
+                  {Number(selRow.views) > 0 ? ` · ${String(selRow.apv).replace(".", ",")} por cada 100 visitas` : ""}
+                </p>
+                <ListBars
+                  rows={[
+                    { label: "Entradas", n: Number(selRow.tickets) || 0 },
+                    { label: "Llamar", n: hasActionExtras ? Number(selExtra?.phone) || 0 : null },
+                    { label: "Cómo llegar", n: Number(selRow.directions) || 0 },
+                    { label: "Taxi / VTC", n: hasActionExtras ? (Number(selExtra?.rides) || 0) + (Number(selExtra?.taxi_calls) || 0) : null },
+                    { label: "Web", n: Number(selRow.website) || 0 },
+                    { label: "Instagram", n: hasActionExtras ? Number(selExtra?.instagram) || 0 : null },
+                    { label: "TikTok", n: hasActionExtras ? Number(selExtra?.tiktok) || 0 : null },
+                    { label: "Favoritos", n: Number(selRow.favorites) || 0 },
+                    { label: "Compartir", n: Number(selRow.shares) || 0 },
+                    { label: "Asistiré", n: Number(selRow.attendances) || 0 },
+                  ].filter((r) => r.n !== null).sort((a, b) => (b.n ?? 0) - (a.n ?? 0))}
+                />
+                {!hasActionExtras && !insightsLoading && <p className="mt-3 text-xs text-amber-200">Para ver llamadas, taxi, Instagram y TikTok, ejecuta el SQL 88 (88_datos_comparativas.sql).</p>}
+              </Panel>
             )}
 
             {sel && bench && (bench.zone || bench.type) && (
@@ -843,6 +890,7 @@ export default function AdminDatosPage() {
                     <SectionTitle icon={MapPin} accent="cyan">Locales más abiertos</SectionTitle>
                     <button onClick={exportEssItemsCsv} className={BTN_GHOST_SM}>Descargar CSV</button>
                   </div>
+                  <SearchBox value={essQ} onChange={setEssQ} placeholder="Buscar un local o una categoría" label="Buscar en los esenciales" className="mb-3 max-w-md" />
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
@@ -857,7 +905,7 @@ export default function AdminDatosPage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {(essStats.items || []).map((i: any) => (
+                        {essItemsShown.map((i: any) => (
                           <tr key={i.item_id} className="border-b border-white/5">
                             <td className="max-w-[240px] truncate px-3 py-2 font-semibold text-white">{i.name || `#${i.item_id}`}</td>
                             <td className="whitespace-nowrap px-3 py-2 text-zinc-400">{essentialSlugLabelEs(i.category)}</td>
@@ -868,8 +916,8 @@ export default function AdminDatosPage() {
                             <td className="px-3 py-2 text-right text-purple-300">{i.opens > 0 ? pct(i.directions, i.opens) : "—"}</td>
                           </tr>
                         ))}
-                        {(essStats.items || []).length === 0 && (
-                          <tr><td colSpan={7} className="px-3 py-8 text-center text-zinc-400">Todavía no hay locales abiertos en este periodo.</td></tr>
+                        {essItemsShown.length === 0 && (
+                          <tr><td colSpan={7} className="px-3 py-8 text-center text-zinc-400">{essQ.trim() ? `Nada coincide con «${essQ.trim()}».` : "Todavía no hay locales abiertos en este periodo."}</td></tr>
                         )}
                       </tbody>
                     </table>

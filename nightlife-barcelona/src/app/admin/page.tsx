@@ -14,12 +14,13 @@ import CoordsField from "../../components/admin/CoordsField"
 import { coordsPayload, coordToInput } from "../../lib/coords"
 import { touchCache, clubPaths } from "../../lib/touchCache"
 import { createSlug } from "../../lib/slug"
-import { DRESS_CODES } from "../../lib/dressCode"
+import { DRESS_CODES, DRESS_ES } from "../../lib/dressCode"
 import ClubHoursEditor from "../../components/admin/ClubHoursEditor"
 import { useAdminCity } from "../../components/admin/AdminCity"
 import { rowsOfCity, cityNameForNewRow } from "../../lib/adminCity"
 import { selectAllPages } from "../../lib/fetchAll"
 import { CITIES, cityOfClub } from "../../lib/cities"
+import { prepareImageForUpload, uploadFileName, COVER_IMAGE } from "../../lib/compressImage"
 
 type Club = {
   id: number
@@ -477,9 +478,11 @@ export default function AdminPage() {
     // siguientes de esa visita) y nunca se veía ningún mensaje. Ahora cualquier fallo, sea el
     // que sea, se muestra y el botón siempre se reactiva.
     try {
-      const fileExt = file.name.split(".").pop()
-      const fileName = `club-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`
-      const { error: uploadError } = await supabase.storage.from("club-images").upload(fileName, file)
+      // Se reduce antes de subirla (lib/compressImage, COVER_IMAGE): una portada pesada no sale
+      // en la vista previa de WhatsApp y hace lenta la ficha (26/11/2026).
+      const prepared = await prepareImageForUpload(file, COVER_IMAGE)
+      const fileName = uploadFileName("club", prepared.ext)
+      const { error: uploadError } = await supabase.storage.from("club-images").upload(fileName, prepared.blob, { contentType: prepared.contentType })
       if (uploadError) {
         toast("Error al subir la imagen: " + uploadError.message, 6000)
         return
@@ -770,9 +773,7 @@ export default function AdminPage() {
             <Field label="Valoración (rating)">
               <input value={form.rating} onChange={(e) => set("rating", e.target.value)} placeholder="4.5" inputMode="decimal" className={inputClass} />
             </Field>
-            <Field label="Aforo / gente">
-              <input value={form.people} onChange={(e) => set("people", e.target.value)} placeholder="Ej. 500 personas" className={inputClass} />
-            </Field>
+            {/* «Aforo / gente» quitado (26/11/2026): no se enseñaba en ningún sitio. El dato que hubiera se conserva al guardar. */}
             <Field label="Público (edad del ambiente)">
               <select value={form.audience} onChange={(e) => set("audience", e.target.value)} className={inputClass}>
                 <option value="">Mixto / sin especificar</option>
@@ -781,11 +782,11 @@ export default function AdminPage() {
                 <option value="+40">+40</option>
               </select>
             </Field>
-            <Field label="Dress code">
+            <Field label="Vestimenta" hint={form.dresscode && DRESS_ES[form.dresscode] ? DRESS_ES[form.dresscode].hint : "Qué ropa hace falta para entrar. Así sale en la ficha."}>
               <select value={form.dresscode} onChange={(e) => set("dresscode", e.target.value)} className={inputClass}>
                 <option value="">Sin especificar</option>
                 {DRESS_CODES.map((d) => (
-                  <option key={d} value={d}>{d}</option>
+                  <option key={d} value={d}>{DRESS_ES[d] ? `${DRESS_ES[d].label} — ${DRESS_ES[d].hint}` : d}</option>
                 ))}
                 {/* Un valor antiguo fuera de la lista se conserva hasta que se cambie, para no borrarlo sin querer. */}
                 {form.dresscode && !(DRESS_CODES as readonly string[]).includes(form.dresscode) && <option value={form.dresscode}>{form.dresscode}</option>}

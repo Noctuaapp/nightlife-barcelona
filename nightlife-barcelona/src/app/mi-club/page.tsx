@@ -14,7 +14,8 @@ import { EXTRA_FEATURES, CLOSED_FIELD, extrasFromRow } from "../../lib/extraFeat
 import { useLanguage } from "../../context/LanguageContext"
 import { toast } from "../../components/ui/Toast"
 import { createSlug } from "../../lib/slug"
-import { DRESS_CODES, dressCodeLabel } from "../../lib/dressCode"
+import { prepareImageForUpload, uploadFileName, COVER_IMAGE } from "../../lib/compressImage"
+import { DRESS_CODES, dressCodeLabel, dressCodeHint } from "../../lib/dressCode"
 import ClubHoursEditor from "../../components/admin/ClubHoursEditor"
 import { madridToday } from "../../lib/madridDay"
 import { addDays } from "../../lib/scheduleNotices"
@@ -547,9 +548,10 @@ export default function MiClubPage() {
     // ningún aviso — "como si no reaccionase" en todos los intentos siguientes. Ahora cualquier
     // fallo se muestra y el botón siempre se reactiva.
     try {
-      const fileExt = file.name.split(".").pop()
-      const fileName = `club/${club?.id}/club-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`
-      const { error: uploadError } = await supabase.storage.from("club-images").upload(fileName, file)
+      // Igual que en el admin: la portada se reduce antes de subirla (lib/compressImage, 26/11/2026).
+      const prepared = await prepareImageForUpload(file, COVER_IMAGE)
+      const fileName = `club/${club?.id}/${uploadFileName("club", prepared.ext)}`
+      const { error: uploadError } = await supabase.storage.from("club-images").upload(fileName, prepared.blob, { contentType: prepared.contentType })
       if (uploadError) {
         fail("ownerPortal.errUpload", uploadError.message)
         return
@@ -974,17 +976,14 @@ export default function MiClubPage() {
                   <label className={labelClass}>{t("event.price")}</label>
                   <input value={form.price} onChange={(e) => set("price", e.target.value)} placeholder="15–20 €" className={inputClass} />
                 </div>
-                <div>
-                  <label className={labelClass}>{t("ownerPortal.capacity")}</label>
-                  <input value={form.people} onChange={(e) => set("people", e.target.value)} placeholder={t("ownerPortal.capacityPh")} className={inputClass} />
-                </div>
+                {/* Aforo quitado (26/11/2026): no se enseñaba en ningún sitio. El dato que hubiera se conserva al guardar. */}
                 <div className="md:col-span-2">
                   <label className={labelClass}>{t("planPage.dresscode")}</label>
                   <select value={form.dresscode} onChange={(e) => set("dresscode", e.target.value)} style={{ colorScheme: "dark" }} className={inputClass}>
                     <option value="">—</option>
                     {DRESS_CODES.map((d) => (
                       <option key={d} value={d}>
-                        {dressCodeLabel(d, t)}
+                        {dressCodeLabel(d, t)} — {dressCodeHint(d, t)}
                       </option>
                     ))}
                     {/* Un valor antiguo fuera de la lista se conserva hasta que se cambie, para no borrarlo sin querer. */}

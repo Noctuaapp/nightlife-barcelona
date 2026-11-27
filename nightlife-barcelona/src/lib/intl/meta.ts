@@ -2,7 +2,8 @@ import type { Metadata } from "next"
 import { OG_LOCALE, type IntlLang } from "./lang"
 import { intlAlternates, langUrl } from "./site"
 
-const DEFAULT_IMAGE = "https://www.noctuaapp.com/hero/skyline_barcelona.jpeg"
+// Imagen ligera para compartir (26/11/2026): la del hero pesa más de 300 KB y WhatsApp no la enseñaba.
+const DEFAULT_IMAGE = "https://www.noctuaapp.com/og/barcelona.jpg"
 
 // Palabras clave de cada idioma (las de la web en español se heredarían si no se declararan).
 const KEYWORDS: Record<IntlLang, string[]> = {
