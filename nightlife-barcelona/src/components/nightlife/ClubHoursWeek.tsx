@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react"
 import Icon from "../ui/Icon"
+import { Pencil } from "lucide-react"
 import { InlineEditText } from "../admin/InlineEdit"
 import { useLanguage } from "../../context/LanguageContext"
 import { useClubText } from "../../lib/useClubText"
@@ -48,6 +49,7 @@ export default function ClubHoursWeek({
 
   // La noche de hoy (hasta las 06:00 todavía es la de ayer). Solo tras montar: depende de la hora.
   const [tonight, setTonight] = useState<number | null>(null)
+  const [editOpen, setEditOpen] = useState(false)
   useEffect(() => {
     const { dow, minutes } = madridClock()
     setTonight(((dow + (minutes < 6 * 60 ? 5 : 6)) % 7 + 7) % 7)
@@ -112,10 +114,20 @@ export default function ClubHoursWeek({
               ))}
             </dl>
           )}
+          {/* Solo admin (27/11/2026): antes salía siempre la línea «Texto guardado: …» en letra pequeña, que quedaba mal en la
+              ficha. Ahora es un botón discreto «Editar horario» que despliega el texto para cambiarlo. */}
           {isAdmin && (
-            <p className="mt-2 break-words text-xs text-zinc-400">
-              Texto guardado: <InlineEditText table="clubs" id={clubId} field="hours" value={hours} />
-            </p>
+            <div className="mt-2.5">
+              {editOpen ? (
+                <p className="break-words rounded-ctl bg-white/[0.05] px-3 py-2 text-xs text-zinc-300">
+                  <InlineEditText table="clubs" id={clubId} field="hours" value={hours} />
+                </p>
+              ) : (
+                <button type="button" onClick={() => setEditOpen(true)} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:bg-white/10 hover:text-white">
+                  <Pencil size={12} aria-hidden="true" /> Editar horario
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>

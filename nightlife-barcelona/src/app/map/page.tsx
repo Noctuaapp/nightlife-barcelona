@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type TouchEvent } from "react"
 import mapboxgl from "mapbox-gl"
 import "mapbox-gl/dist/mapbox-gl.css"
 import Link from "../../components/system/CityLink"
@@ -18,7 +18,7 @@ import { availabilityOf } from "../../lib/availability"
 import { isShownEssential } from "../../lib/essentials"
 import { limitEssentialsForMap, PER_CATEGORY } from "../../lib/essentialsMapLimit"
 import { distanceInMeters, formatDistance } from "../../lib/geo"
-import { MapPin, Footprints, X, List, LocateFixed, Search, Phone, Martini, PartyPopper, type LucideIcon } from "lucide-react"
+import { MapPin, Footprints, X, List, LocateFixed, Search, Phone, Martini, PartyPopper, Navigation, Bus, ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react"
 import { SECTION_ICONS } from "../../lib/sectionIcons"
 import { logError } from "../../lib/log"
 import { clubOpenNow, clubHoursStatus, madridClock } from "../../lib/clubHours"
@@ -47,6 +47,7 @@ type Club = {
   longitude: number | null
   address: string | null
   image: string | null
+  night_buses?: string | null
 }
 
 type Event = {
@@ -107,6 +108,12 @@ const pinStateOf = (item: Club | Event | Essential): PinState | null => {
     return st && st.open && minutesUntil(st.at) <= 60 ? "soon" : "open"
   }
   return null
+}
+
+// Abierto (o cierra pronto) ahora: lo que enseña el filtro «Abierto ahora».
+const isOpenItem = (item: Club | Event | Essential) => {
+  const st = pinStateOf(item)
+  return st === "open" || st === "soon"
 }
 
 // «Eventos» está oculto de momento (lib/featureFlags.ts): tampoco se ofrece en el mapa, que salía vacío.
@@ -253,7 +260,7 @@ const getMeta = (item: Club | Event | Essential, filter: Filter): string | null 
 // más un badge de categoría arriba — el mismo lenguaje editorial que ya usan las cards de eventos
 // de la home, en vez de una imagen-banner seguida de texto plano.
 const DetailCard = ({
-  item, filter, walkingTime, onClose, showHandle, t,
+  item, filter, walkingTime, onClose, showHandle, t, onPrev, onNext, nearInfo,
 }: {
   item: Club | Event | Essential
   filter: Filter
@@ -261,6 +268,10 @@ const DetailCard = ({
   onClose?: () => void
   showHandle?: boolean
   t: (key: string) => string
+  // Pasar al sitio cercano anterior / siguiente (27/11/2026). También deslizando la ficha en el móvil.
+  onPrev?: () => void
+  onNext?: () => void
+  nearInfo?: string | null
 }) => {
   const color = COLORS[filter]
   const name = getName(item)
@@ -345,6 +356,24 @@ const DetailCard = ({
         </div>
       )}
 
+      {/* «Llévame» (27/11/2026): ruta andando en Google Maps desde donde estés; y, en los clubs, el Nitbus para volver. */}
+      {item.latitude && item.longitude ? (
+        <a
+          href={`https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${item.latitude},${item.longitude}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => track(filter === "essentials" ? "essential_directions" : "filter_used", { itemType: filter === "essentials" ? "essential" : "map", itemName: filter === "essentials" ? name : `llevame:${name}` })}
+          style={{ marginTop: "12px", display: "flex", alignItems: "center", justifyContent: "center", gap: "7px", borderRadius: "999px", background: "#fff", color: "#0a0910", fontSize: "14px", fontWeight: 800, padding: "11px 16px", textDecoration: "none" }}
+        >
+          <Navigation size={15} aria-hidden="true" /> {t("map.takeMe")}
+        </a>
+      ) : null}
+      {"night_buses" in item && item.night_buses ? (
+        <p style={{ marginTop: "9px", display: "flex", alignItems: "center", gap: "6px", fontSize: "12.5px", fontWeight: 600, color: "#7dd3fc" }}>
+          <Bus size={13} aria-hidden="true" /> {t("map.backHome").replace("{lines}", item.night_buses)}
+        </p>
+      ) : null}
+
       {filter === "clubs" && (
         <Link href={`/clubs/${("slug" in item && item.slug) || createSlug(name)}`} style={viewButtonStyle}>
           {t("map.viewClub")}
@@ -357,8 +386,25 @@ const DetailCard = ({
           <span style={arrowCircleStyle}><ArrowIcon className="h-3.5 w-3.5" /></span>
         </Link>
       )}
+
+      {(onPrev || onNext) && (
+        <div style={{ marginTop: "12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+          <button type="button" onClick={onPrev} aria-label={t("map.nearPrev")} style={nearBtnStyle}>
+            <ChevronLeft size={18} />
+          </button>
+          <span style={{ flex: 1, textAlign: "center", fontSize: "12px", fontWeight: 600, color: "#a19fad" }}>{nearInfo}</span>
+          <button type="button" onClick={onNext} aria-label={t("map.nearNext")} style={nearBtnStyle}>
+            <ChevronRight size={18} />
+          </button>
+        </div>
+      )}
     </>
   )
+}
+
+const nearBtnStyle: CSSProperties = {
+  width: "40px", height: "40px", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "50%",
+  color: "#fff", background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.14)", cursor: "pointer",
 }
 
 export default function MapPage() {
@@ -414,6 +460,11 @@ export default function MapPage() {
   const [userLocation, setUserLocation] = useState<[number, number] | null>(null)
   const [trackingActive, setTrackingActive] = useState(false)
   const [walkingTime, setWalkingTime] = useState<string | null>(null)
+  // «Abierto ahora» (27/11/2026): por defecto solo se ven los sitios abiertos, si hay unos cuantos abiertos (de noche).
+  // null = aún sin decidir (se decide al cargar los datos).
+  const [openOnly, setOpenOnly] = useState<boolean | null>(null)
+  // Sitio desde el que se cuentan «los de al lado» al pasar con ‹ › por la ficha.
+  const [anchor, setAnchor] = useState<Club | Event | Essential | null>(null)
 
   // Analítica de búsquedas: guarda lo que la gente busca en el mapa (con un pequeño debounce
   // para no insertar una fila por cada letra) para poder verlo luego en el admin.
@@ -487,7 +538,7 @@ export default function MapPage() {
       // Otra ciudad: sus locales (los ocultos también, si está en vista previa) y sus esenciales. Los eventos son de Barcelona y no se mezclan.
       if (city !== "barcelona") {
         const [rows, { data: essentialsData }] = await Promise.all([
-          fetchCityClubsFor(city, "id, name, slug, neighborhood, music, hours, open_days, price, latitude, longitude, address, image, city"),
+          fetchCityClubsFor(city, "id, name, slug, neighborhood, music, hours, open_days, price, latitude, longitude, address, image, city, night_buses"),
           scopeToCity(supabase.from("essentials").select(ESSENTIAL_FIELDS), city).neq("category", "Nitbus").limit(5000),
         ])
         setClubs(rows as unknown as Club[])
@@ -497,7 +548,7 @@ export default function MapPage() {
       }
       const [{ data: clubsData }, { data: eventsData }, { data: essentialsData }] = await Promise.all([
         // Los de Barcelona solos: con Madrid abierta, sus locales no se cuelan en este mapa.
-        fetchCityClubsFor("barcelona", "id, name, slug, neighborhood, music, hours, open_days, price, latitude, longitude, address, image, city").then((data) => ({ data: data as unknown as Club[] })),
+        fetchCityClubsFor("barcelona", "id, name, slug, neighborhood, music, hours, open_days, price, latitude, longitude, address, image, city, night_buses").then((data) => ({ data: data as unknown as Club[] })),
         // Eventos oculto (lib/featureFlags.ts): no salen en el mapa.
         EVENTS_HIDDEN ? Promise.resolve({ data: [] as any[] }) : supabase.from("events").select("id, title, slug, date, price, image, latitude, longitude, address").eq("hidden", false),
         supabase.from("essentials").select(ESSENTIAL_FIELDS).eq("hidden", false).neq("category", "Nitbus").limit(5000),
@@ -508,6 +559,12 @@ export default function MapPage() {
     }
     fetchData()
   }, [city])
+
+  // «Abierto ahora» arranca encendido si hay al menos 5 clubs abiertos (de noche); de día, apagado.
+  useEffect(() => {
+    if (openOnly !== null || clubs.length === 0) return
+    setOpenOnly(clubs.filter((c) => c.latitude && c.longitude && isOpenItem(c)).length >= 5)
+  }, [clubs, openOnly])
 
   // Con otra ciudad en vista previa, el mapa se va a su centro (y vuelve a Barcelona al dejarla). Para el público la
   // ciudad nunca cambia, así que esto no hace nada.
@@ -539,8 +596,14 @@ export default function MapPage() {
       let ring = "#fff"
       const state = pinStateOf(item)
       if (state) { pinColor = STATUS_COLORS[state]; ring = pinColor }
+      // Semáforo más visible (27/11/2026): lo abierto, más grande y con halo; lo cerrado, más pequeño y apagado, para que de
+      // un vistazo se vea dónde hay algo abierto. Antes todos los pines eran iguales y de día el mapa era un mar de rojo.
+      const lit = state === "open" || state === "soon"
+      const dim = state === "closed"
+      const size = lit ? 40 : dim ? 28 : 32
+      const halo = lit ? `0 0 0 4px ${pinColor}40, 0 0 18px ${pinColor}99,` : ""
       const el = document.createElement("div")
-      el.style.cssText = `width: 34px; height: 34px; border-radius: 50%; border: ${image ? 3.5 : 2.5}px solid ${image ? ring : "#fff"}; box-shadow: 0 2px 10px rgba(0,0,0,0.5); cursor: pointer; overflow: hidden; display: flex; align-items: center; justify-content: center; background: ${pinColor}; font-size: 11px; font-weight: 800; color: #fff; font-family: inherit;`
+      el.style.cssText = `width: ${size}px; height: ${size}px; border-radius: 50%; border: ${image ? (lit ? 3.5 : 2.5) : 2.5}px solid ${image ? ring : "#fff"}; box-shadow: ${halo} 0 2px 10px rgba(0,0,0,0.5); cursor: pointer; overflow: hidden; display: flex; align-items: center; justify-content: center; background: ${pinColor}; font-size: 11px; font-weight: 800; color: #fff; font-family: inherit; opacity: ${dim ? 0.6 : 1}; filter: ${dim ? "saturate(0.5)" : "none"}; z-index: ${lit ? 3 : dim ? 1 : 2};`
       // Icono del pin sin foto: esencial → el de su categoría; club → copa; evento → confeti.
       const fillIcon = () => {
         const Icon = isEssential ? categoryInfo((item as Essential).category).icon : filter === "events" ? PartyPopper : Martini
@@ -574,13 +637,16 @@ export default function MapPage() {
       }
 
       const marker = new mapboxgl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map.current!)
+      // El z-index del pin no sirve si no lo lleva el contenedor del marcador (Mapbox lo envuelve).
+      marker.getElement().style.zIndex = lit ? "3" : dim ? "1" : "2"
       el.addEventListener("click", () => {
         setSelected(item)
+        setAnchor(item)
         map.current?.flyTo({ center: [lng, lat], zoom: 15, duration: 800 })
       })
       markersRef.current.push(marker)
     }
-    const inZone = (i: { neighborhood?: string | null; address?: string | null }) => (!zone || areaOf(i, city) === zone) && (filter !== "clubs" || !barrio || barrioOf(i) === barrio)
+    const inZone = (i: Club | Event | Essential) => (!zone || areaOf(i, city) === zone) && (filter !== "clubs" || !barrio || barrioOf(i) === barrio) && (!openOnly || filter === "events" || isOpenItem(i))
     if (filter === "clubs") clubs.filter((c) => c.latitude && c.longitude && inZone(c)).forEach((c) => addMarker(c.latitude!, c.longitude!, c))
     else if (filter === "events") events.filter((e) => e.latitude && e.longitude && inZone(e)).forEach((e) => addMarker(e.latitude!, e.longitude!, e))
     else if (filter === "essentials") {
@@ -597,7 +663,7 @@ export default function MapPage() {
       markersRef.current.forEach((m) => bounds.extend(m.getLngLat()))
       map.current.fitBounds(bounds, { padding: 70, maxZoom: 15, duration: 700 })
     }
-  }, [filter, mapReady, clubs, events, essentials, zone, barrio, category, city])
+  }, [filter, mapReady, clubs, events, essentials, zone, barrio, category, city, openOnly])
 
   useEffect(() => {
     if (urlHandledRef.current || !mapReady) return
@@ -613,6 +679,7 @@ export default function MapPage() {
     if (!match) { urlHandledRef.current = true; return }
     urlHandledRef.current = true
     setSelected(match)
+    setAnchor(match)
     if (match.latitude && match.longitude) {
       map.current?.flyTo({ center: [match.longitude, match.latitude], zoom: 15, duration: 800 })
     }
@@ -702,6 +769,40 @@ export default function MapPage() {
   }
 
   const rawList = filter === "clubs" ? clubs : filter === "events" ? events : essentials
+
+  // ‹ › en la ficha: los sitios visibles más cercanos al que se tocó primero (anchor), en orden de distancia.
+  const nearList = (() => {
+    const a = anchor || selected
+    if (!a || !a.latitude || !a.longitude) return [] as (Club | Event | Essential)[]
+    const pool = (rawList as (Club | Event | Essential)[]).filter(
+      (i) => i.latitude && i.longitude && (!openOnly || filter === "events" || isOpenItem(i)) && (filter !== "essentials" || !category || (i as Essential).category === category),
+    )
+    return pool
+      .map((i) => ({ i, d: distanceInMeters(a.latitude!, a.longitude!, i.latitude!, i.longitude!) }))
+      .sort((x, y) => x.d - y.d)
+      .slice(0, 12)
+      .map((x) => x.i)
+  })()
+  const nearIdx = selected ? nearList.findIndex((i) => i.id === selected.id) : -1
+  const goNear = (dir: 1 | -1) => {
+    if (nearList.length < 2) return
+    const next = nearList[((nearIdx < 0 ? 0 : nearIdx) + dir + nearList.length) % nearList.length]
+    setSelected(next)
+    if (next.latitude && next.longitude) map.current?.flyTo({ center: [next.longitude, next.latitude], zoom: 15, duration: 700 })
+  }
+  const nearInfo = nearList.length > 1 && nearIdx >= 0 ? t("map.nearCount").replace("{n}", String(nearIdx + 1)).replace("{total}", String(nearList.length)) : null
+  // Deslizar la ficha en el móvil: a la izquierda, siguiente; a la derecha, anterior.
+  const touchX = useRef<number | null>(null)
+  const swipeHandlers = {
+    onTouchStart: (e: TouchEvent<HTMLDivElement>) => { touchX.current = e.touches[0].clientX },
+    onTouchEnd: (e: TouchEvent<HTMLDivElement>) => {
+      if (touchX.current === null) return
+      const dx = e.changedTouches[0].clientX - touchX.current
+      touchX.current = null
+      if (Math.abs(dx) > 50) goNear(dx < 0 ? 1 : -1)
+    },
+  }
+  const openCount = (rawList as (Club | Event | Essential)[]).filter((i) => i.latitude && i.longitude && isOpenItem(i)).length
   // Área del selector: en Barcelona, el municipio; en Madrid (donde todo es «Madrid»), el barrio, con cuántos sitios tiene (lib/zones.ts).
   const areaList = areasPresent(rawList as { neighborhood?: string | null; address?: string | null }[], city)
   const zonesAvail = areaList.map((a) => a.name)
@@ -823,6 +924,7 @@ export default function MapPage() {
   }
 
   const currentList = rawList.filter((item) => {
+    if (openOnly && filter !== "events" && !isOpenItem(item)) return false
     if (zone && areaOf(item as { neighborhood?: string | null; address?: string | null }, city) !== zone) return false
     if (filter === "clubs" && barrio && barrioOf(item as Club) !== barrio) return false
     if (filter === "essentials" && category && (item as Essential).category !== category) return false
@@ -873,6 +975,7 @@ export default function MapPage() {
 
   const pickFromMapSearch = (item: Club | Event | Essential) => {
     setSelected(item)
+    setAnchor(item)
     setMapQuery("")
     setMapSearchOpen(false)
     setShowList(false)
@@ -951,7 +1054,7 @@ export default function MapPage() {
                 const isSelected = !!(selected && "id" in selected && selected.id === item.id)
                 return (
                   <button key={item.id}
-                    onClick={() => { setSelected(item); map.current?.flyTo({ center: [item.longitude!, item.latitude!], zoom: 15, duration: 800 }) }}
+                    onClick={() => { setSelected(item); setAnchor(item); map.current?.flyTo({ center: [item.longitude!, item.latitude!], zoom: 15, duration: 800 }) }}
                     style={{ display: "flex", alignItems: "center", gap: "11px", textAlign: "left", borderRadius: "16px", border: isSelected ? `1px solid ${COLORS[filter]}88` : "1px solid rgba(255,255,255,0.08)", background: isSelected ? `linear-gradient(135deg, ${COLORS[filter]}22, ${COLORS[filter]}08)` : "rgba(255,255,255,0.03)", boxShadow: isSelected ? `0 0 14px ${COLORS[filter]}25` : "none", padding: "10px 13px", cursor: "pointer", width: "100%", transition: "all 0.2s" }}>
                     {renderAvatar(item, 38)}
                     <div style={{ minWidth: 0 }}>
@@ -1001,6 +1104,15 @@ export default function MapPage() {
             style={{ pointerEvents: "auto", flexShrink: 0, borderRadius: "999px", background: "rgba(0,0,0,0.75)", border: "1px solid rgba(255,255,255,0.2)", padding: "6px 10px", fontSize: "13px", fontWeight: 700, color: "#fff", cursor: "pointer", backdropFilter: "blur(12px)", width: "36px", height: "36px", alignItems: "center", justifyContent: "center" }}>
             {showList === false ? <List size={16} /> : <X size={16} />}
           </button>
+          {filter !== "events" && (
+            <button type="button" onClick={() => setOpenOnly((v) => !v)} aria-pressed={!!openOnly}
+              style={{ pointerEvents: "auto", flexShrink: 0, whiteSpace: "nowrap", borderRadius: "999px", background: openOnly ? "rgba(22,163,74,0.92)" : "rgba(0,0,0,0.75)", border: openOnly ? "1px solid #22c55e" : "1px solid rgba(255,255,255,0.2)", padding: "9px 14px", fontSize: "13px", fontWeight: 700, color: "#fff", cursor: "pointer", backdropFilter: "blur(12px)", boxShadow: openOnly ? "0 8px 22px -10px #16a34a" : "none" }}>
+              <span style={{ display: "flex", alignItems: "center", gap: "7px" }}>
+                <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: openOnly ? "#fff" : STATUS_COLORS.open }} />
+                {t("map.openNowChip")} · {openCount}
+              </span>
+            </button>
+          )}
           <button onClick={startTracking}
             style={{ pointerEvents: "auto", flexShrink: 0, whiteSpace: "nowrap", marginLeft: "auto", borderRadius: "999px", background: trackingActive ? "rgba(59,130,246,0.9)" : "rgba(0,0,0,0.75)", border: trackingActive ? "1px solid #3b82f6" : "1px solid rgba(255,255,255,0.2)", padding: "9px 16px", fontSize: "13px", fontWeight: 700, color: "#fff", cursor: "pointer", backdropFilter: "blur(12px)" }}>
             <span style={{ display: "flex", alignItems: "center", gap: "6px" }}><LocateFixed size={14} /> {trackingActive ? t("map.following") : t("map.myLocation")}</span>
@@ -1070,7 +1182,7 @@ export default function MapPage() {
                 <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                   {(currentList as (Club | Event | Essential)[]).filter((item) => item.latitude && item.longitude).map((item) => (
                     <button key={item.id}
-                      onClick={() => { setSelected(item); setShowMobileList(false); map.current?.flyTo({ center: [item.longitude!, item.latitude!], zoom: 15, duration: 800 }) }}
+                      onClick={() => { setSelected(item); setAnchor(item); setShowMobileList(false); map.current?.flyTo({ center: [item.longitude!, item.latitude!], zoom: 15, duration: 800 }) }}
                       style={{ display: "flex", alignItems: "center", gap: "11px", textAlign: "left", borderRadius: "16px", border: "1px solid rgba(255,255,255,0.08)", background: "rgba(255,255,255,0.03)", padding: "10px 13px", cursor: "pointer", width: "100%" }}>
                       {renderAvatar(item, 38)}
                       <div style={{ minWidth: 0 }}>
@@ -1094,7 +1206,7 @@ export default function MapPage() {
               escritorio la ficha vive flotando sobre el mapa, en la esquina inferior derecha, con
               el mismo tamaño compacto que antes tenía dentro de la barra lateral (justo debajo). */}
           {selected && (
-            <div className="lg:hidden" style={{ position: "absolute", bottom: "80px", left: "16px", right: "16px", zIndex: 10, borderRadius: "26px", border: `1px solid ${COLORS[filter]}35`, background: "linear-gradient(180deg, rgba(15,12,20,0.97), rgba(0,0,0,0.96))", padding: "14px 16px 16px", backdropFilter: "blur(20px)", boxShadow: `0 24px 60px -20px rgba(0,0,0,0.7), 0 0 40px -12px ${COLORS[filter]}35` }}>
+            <div className="lg:hidden" {...swipeHandlers} style={{ position: "absolute", bottom: "80px", left: "16px", right: "16px", zIndex: 10, borderRadius: "26px", border: `1px solid ${COLORS[filter]}35`, background: "linear-gradient(180deg, rgba(15,12,20,0.97), rgba(0,0,0,0.96))", padding: "14px 16px 16px", backdropFilter: "blur(20px)", boxShadow: `0 24px 60px -20px rgba(0,0,0,0.7), 0 0 40px -12px ${COLORS[filter]}35` }}>
               <DetailCard
                 item={selected}
                 filter={filter}
@@ -1102,6 +1214,9 @@ export default function MapPage() {
                 onClose={() => { setSelected(null); setWalkingTime(null) }}
                 showHandle
                 t={t}
+                onPrev={nearList.length > 1 ? () => goNear(-1) : undefined}
+                onNext={nearList.length > 1 ? () => goNear(1) : undefined}
+                nearInfo={nearInfo}
               />
             </div>
           )}
@@ -1114,6 +1229,9 @@ export default function MapPage() {
                 walkingTime={walkingTime}
                 onClose={() => { setSelected(null); setWalkingTime(null) }}
                 t={t}
+                onPrev={nearList.length > 1 ? () => goNear(-1) : undefined}
+                onNext={nearList.length > 1 ? () => goNear(1) : undefined}
+                nearInfo={nearInfo}
               />
             </div>
           )}

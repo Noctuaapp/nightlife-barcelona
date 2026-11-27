@@ -44,6 +44,8 @@ export type EssentialCategory = {
   trust: "directory" | "strict"
   expiryDays: number
   minPlaces: number
+  // Siempre abierto (24 h) aunque no haya horario guardado ni verificado: máquinas expendedoras.
+  always24h?: boolean
 }
 
 export const ESSENTIAL_GROUPS: EssentialGroup[] = ["health", "move", "food", "personal", "other"]
@@ -66,7 +68,9 @@ export const ESSENTIAL_CATEGORIES: EssentialCategory[] = [
   // Comer y comprar
   { key: "Food", slug: "food", icon: UtensilsCrossed, group: "food", availability: "schedule", trust: "directory", expiryDays: 365, minPlaces: 1 },
   { key: "Supermarket", slug: "supermarket", icon: ShoppingCart, group: "food", availability: "schedule", trust: "directory", expiryDays: 365, minPlaces: 1 },
-  { key: "Vending", slug: "vending", icon: CupSoda, group: "food", availability: "schedule", trust: "strict", expiryDays: 180, minPlaces: 3 },
+  // Máquinas expendedoras (27/11/2026): están siempre abiertas (24 h). Antes, con trust «strict» y sin horario verificado,
+  // salían como «Horario sin confirmar».
+  { key: "Vending", slug: "vending", icon: CupSoda, group: "food", availability: "schedule", trust: "strict", expiryDays: 180, minPlaces: 3, always24h: true },
   // Estancos (15/11/2026): solo Madrid. Entran los abiertos las 24 h o hasta la 1:00 o más tarde, como las farmacias y los supermercados.
   { key: "Tobacco", slug: "tobacco", icon: Cigarette, group: "food", availability: "schedule", trust: "directory", expiryDays: 180, minPlaces: 1 },
   { key: "ATM", slug: "atm", icon: Banknote, group: "food", availability: "schedule", trust: "directory", expiryDays: 365, minPlaces: 1 },

@@ -86,6 +86,12 @@ export function availabilityOf(input: AvailabilityInput, tr?: Translate, now: Da
     return { state: "always", label: "", tone: "neutral", soon: false, counts: true, verified }
   }
 
+  // Categorías que están siempre abiertas (máquinas expendedoras, 27/11/2026): «Abierto 24 h», cuente o no con horario.
+  if (info.always24h) {
+    const r24 = getOpenStatus("Open 24 hours", tr)
+    return { state: "always", label: r24.label, tone: "open", soon: false, counts: true, verified }
+  }
+
   const raw = getOpenStatus(input.is_24h ? "Open 24 hours" : input.open_hours, tr)
 
   if (raw.state === "closed") {

@@ -230,7 +230,9 @@ export default function HomeClient({
 
     const open = ranked.filter((c) => isOpen(c) === true)
     const anyOpen = open.length >= 3
-    const pool = anyOpen ? weighted(open) : ranked
+    // 27/11/2026: de día (sin abiertos) también se baraja TODO con pesos; antes salían solo los 24 mejor puntuados
+    // y la portada enseñaba casi siempre los mismos.
+    const pool = anyOpen ? weighted(open) : weighted(ranked)
     return { anyOpen, list: byDistance(pool).slice(0, 10) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ranked, openMap, geo.pos, seed, zone, zoneName])

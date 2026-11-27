@@ -1074,3 +1074,67 @@ a.ess-pin:hover, a.ess-pin:focus-visible { transform: translate(-50%, -50%) scal
 .hs-burst { transform-box: fill-box; transform-origin: center; animation: hs-burst 4.2s ease-out infinite both; }
 @keyframes hs-burst { 0% { scale: 0.2; opacity: 0; } 8% { opacity: 1; } 60% { scale: 1; opacity: 0.85; } 100% { scale: 1.12; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .hs-sweep, .hs-twinkle, .hs-fall, .hs-route, .hs-ping, .hs-spin, .hs-laser { animation: none; } .hs-burst { animation: none; opacity: 0.8; } }
+
+/* =====================================================================
+   PLANIFICA TU NOCHE (rediseño del 27/11/2026, app/plan/page.tsx)
+   ===================================================================== */
+/* Planes de un toque */
+.pl-presets { display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 6px; scrollbar-width: none; }
+.pl-presets::-webkit-scrollbar { display: none; }
+@media (min-width: 640px) { .pl-presets { margin: 0; padding: 2px 0 6px; } }
+.pl-preset { --acc: #c4b5fd; position: relative; display: flex; flex: 0 0 auto; flex-direction: column; gap: 14px; width: 168px; min-height: 118px; border-radius: 20px; padding: 14px; text-align: left; background: #14172c; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); transition: background-color 0.15s ease, box-shadow 0.15s ease; }
+.pl-preset:hover { background: #1a1e38; }
+.pl-preset.is-on { background: #1c2040; box-shadow: inset 0 0 0 1.5px var(--acc); }
+.pl-preset:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.pl-preset-ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; color: var(--acc); background: color-mix(in srgb, var(--acc) 13%, transparent); }
+/* La mesa de mezclas */
+.pl-mixer { border-radius: 22px; padding: 16px; background: linear-gradient(170deg, #161a33, #0f1124); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 30px 60px -40px #000; }
+.pl-row + .pl-row { margin-top: 16px; }
+.pl-lab { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 12px; font-weight: 700; color: #aaa6c4; }
+.pl-chips { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: none; }
+.pl-chips::-webkit-scrollbar { display: none; }
+.pl-chips.pl-wrap { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
+@media (min-width: 1024px) { .pl-chips { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; } }
+.pl-chip { flex-shrink: 0; border-radius: 999px; padding: 8px 13px; font-size: 13px; font-weight: 650; white-space: nowrap; color: #ece9f7; background: #1f2342; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07); transition: background-color 0.15s ease, color 0.15s ease; }
+.pl-chip:hover { background: #282d54; }
+.pl-chip.is-on { color: #0a0910; background: #fff; box-shadow: none; }
+.pl-chip:focus-visible, .pl-seg button:focus-visible, .pl-tune:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pl-seg { display: grid; gap: 4px; padding: 4px; border-radius: 14px; background: #1f2342; }
+.pl-seg-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pl-seg button { border-radius: 10px; padding: 9px 2px; font-size: 12.5px; font-weight: 700; color: #cfcbe3; transition: background-color 0.15s ease; }
+.pl-seg button:hover { background: rgb(255 255 255 / 0.05); }
+.pl-seg button.is-on { color: #fff; background: #7c5cff; box-shadow: 0 8px 20px -10px #7c5cff; }
+.pl-tune { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 16px; border-radius: 14px; padding: 11px 14px; font-size: 13px; font-weight: 650; color: #dcd8ee; background: #1a1d38; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07); }
+.pl-count { display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 999px; padding: 0 6px; font-size: 11px; font-weight: 800; color: #fff; background: #7c5cff; }
+.pl-toggle { display: flex; cursor: pointer; align-items: center; gap: 10px; border-radius: 12px; padding: 10px 12px; font-size: 13px; font-weight: 600; background: #1a1d38; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07); }
+/* La ruta: una línea de metro */
+.pl-route { position: relative; padding-left: 34px; }
+.pl-route::before { content: ""; position: absolute; left: 11px; top: 12px; bottom: 34px; width: 6px; border-radius: 6px; background: linear-gradient(180deg, #a08bff, #7c5cff 45%, #e879f9 78%, #38bdf8); }
+.pl-stop { position: relative; }
+.pl-stop + .pl-stop { margin-top: 6px; }
+.pl-dot { position: absolute; left: -31px; top: 1px; width: 22px; height: 22px; border-radius: 999px; background: #0a0910; border: 5px solid #fff; box-shadow: 0 0 0 4px rgb(124 92 255 / 0.35); }
+.pl-dot.is-last { border-color: #e879f9; box-shadow: 0 0 0 4px rgb(232 121 249 / 0.3); }
+.pl-dot.is-event { border-color: #fbbf24; box-shadow: 0 0 0 4px rgb(251 191 36 / 0.3); }
+.pl-dot.is-home { border-color: #38bdf8; box-shadow: 0 0 0 4px rgb(56 189 248 / 0.3); }
+.pl-time { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; color: #c4b5fd; line-height: 22px; }
+.pl-kind { border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 800; line-height: 18px; color: #0a0910; background: #c4b5fd; }
+.pl-kind.is-home { background: #7dd3fc; }
+.pl-card { display: grid; grid-template-columns: 112px minmax(0, 1fr); margin-top: 8px; overflow: hidden; border-radius: 20px; background: #15131f; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09); }
+@media (min-width: 640px) { .pl-card { grid-template-columns: 150px minmax(0, 1fr); } }
+.pl-photo { position: relative; display: block; min-height: 124px; background: #1f1c2b; }
+.pl-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pl-swap { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; border-radius: 999px; padding: 6px 11px; font-size: 12.5px; font-weight: 700; color: #fff; background: #262234; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); transition: background-color 0.15s ease; }
+.pl-swap:hover { background: #312c44; }
+.pl-swap:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.pl-walk { display: flex; width: fit-content; align-items: center; gap: 6px; margin: 10px 0 10px -26px; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 650; color: #b4b0c8; background: #17152a; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07); }
+.pl-home { display: flex; align-items: center; gap: 12px; margin-top: 8px; border-radius: 18px; padding: 12px 14px; background: linear-gradient(170deg, #0f2233, #101521); box-shadow: inset 0 0 0 1px rgb(56 189 248 / 0.35); transition: box-shadow 0.15s ease; }
+.pl-home:hover { box-shadow: inset 0 0 0 1px rgb(56 189 248 / 0.7); }
+.pl-n { display: grid; place-items: center; min-width: 36px; height: 30px; border-radius: 8px; padding: 0 6px; font-size: 14px; font-weight: 800; color: #ffd166; background: #1d4ed8; }
+/* Al lado: croquis y acciones */
+.pl-sketch { overflow: hidden; margin: 0; border-radius: 20px; background: #071016; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }
+.pl-side-btn { display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 999px; padding: 12px; font-size: 13.5px; font-weight: 700; color: #fff; background: #1a1d38; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); transition: background-color 0.15s ease; }
+.pl-side-btn:hover { background: #232748; }
+.pl-share { border-radius: 999px; padding: 14px 8px; font-size: 14px; font-weight: 800; color: #05210f; background: #25d366; transition: filter 0.15s ease; }
+.pl-share:hover { filter: brightness(1.06); }
+.pl-share:disabled { opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) { .pl-preset, .pl-chip, .pl-seg button, .pl-swap, .pl-home { transition: none; } }
