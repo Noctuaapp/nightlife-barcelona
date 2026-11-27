@@ -646,7 +646,7 @@ export default function MapPage() {
       })
       markersRef.current.push(marker)
     }
-    const inZone = (i: Club | Event | Essential) => (!zone || areaOf(i, city) === zone) && (filter !== "clubs" || !barrio || barrioOf(i) === barrio) && (!openOnly || filter === "events" || isOpenItem(i))
+    const inZone = (i: Club | Event | Essential) => (!zone || areaOf(i, city) === zone) && (filter !== "clubs" || !barrio || barrioOf(i as { neighborhood?: string | null }) === barrio) && (!openOnly || filter === "events" || isOpenItem(i))
     if (filter === "clubs") clubs.filter((c) => c.latitude && c.longitude && inZone(c)).forEach((c) => addMarker(c.latitude!, c.longitude!, c))
     else if (filter === "events") events.filter((e) => e.latitude && e.longitude && inZone(e)).forEach((e) => addMarker(e.latitude!, e.longitude!, e))
     else if (filter === "essentials") {
