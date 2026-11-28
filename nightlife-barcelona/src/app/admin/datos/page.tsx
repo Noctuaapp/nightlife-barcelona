@@ -730,7 +730,13 @@ export default function AdminDatosPage() {
                 <h2 className="mt-1 text-2xl font-black">{selected.name}</h2>
                 <p className="text-xs text-zinc-400">{from} → {to}</p>
               </div>
-              <button onClick={exportDetailCsv} className={BTN_PRIMARY}>Descargar informe (CSV)</button>
+              <div className="flex flex-wrap gap-2">
+                {/* La hoja para enseñar o mandar al local (27/11/2026). Solo para clubs: los festivales aún no tienen plan. */}
+                {selected.type === "club" && (
+                  <a href={`/admin/informe?club=${selected.id}&dias=30`} className={BTN_GHOST_SM}>Informe para el local</a>
+                )}
+                <button onClick={exportDetailCsv} className={BTN_PRIMARY}>Descargar informe (CSV)</button>
+              </div>
             </div>
 
             {sel && (

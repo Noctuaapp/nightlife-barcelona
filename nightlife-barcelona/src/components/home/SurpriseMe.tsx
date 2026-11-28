@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { createPortal } from "react-dom"
-import { ChevronDown, ChevronLeft, Clock, Disc3, Heart, MapPin, MessageCircle, Mic2, Moon, Music2, SlidersHorizontal, Sparkles, Sun, Ticket, Users, X } from "lucide-react"
+import { ChevronDown, ChevronLeft, Clock, Disc3, Heart, MapPin, MessageCircle, Mic2, Moon, Music2, Navigation, SlidersHorizontal, Sparkles, Sun, Ticket, Users, X } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import NocOwl from "../mascot/NocOwl"
 import SurpriseRoulette from "./SurpriseRoulette"
@@ -107,6 +107,9 @@ export default function SurpriseMe({ clubs }: { clubs: Club[] }) {
   const [open, setOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const [phase, setPhase] = useState<"spin" | "result" | "empty">("spin")
+  // Al salir el primer resultado se esconden el rollo de estados y los filtros (28/11/2026): así la ficha del sitio se ve entera,
+  // sin nada encima. Vuelven con el botón «Filtros» de arriba. Se queda escondido en las siguientes tiradas, para que no salte.
+  const [rollHidden, setRollHidden] = useState(false)
   const [mood, setMood] = useState<Mood>("any")
   const [extras, setExtras] = useState<Extras>(NO_EXTRAS)
   const [zone, setZone] = useState("")
@@ -207,6 +210,7 @@ export default function SurpriseMe({ clubs }: { clubs: Club[] }) {
         setSeen((s) => (fresh ? [chosen.id] : [...s, chosen.id]))
         setTrail((tr) => (fresh ? { items: [chosen], at: 0 } : { items: [...tr.items.slice(0, tr.at + 1), chosen], at: tr.at + 1 }))
         setPhase("result")
+        setRollHidden(true)
         const filterCount = (f.extras.free ? 1 : 0) + (f.extras.terrace ? 1 : 0) + (f.extras.lgtbi ? 1 : 0) + (f.near ? 1 : 0) + (f.zone ? 1 : 0)
         track("surprise_result", { itemType: "surprise", itemName: String(chosen.name).slice(0, 120), meta: { club_id: chosen.id, mood: f.mood, filters: filterCount, again: !fresh } })
         try {
@@ -325,6 +329,7 @@ export default function SurpriseMe({ clubs }: { clubs: Club[] }) {
     setSeen([])
     setNote("")
     setFiltersOpen(false)
+    setRollHidden(false)
     setZoneOpen(false)
     setTimeout(() => triggerRef.current?.focus(), 0)
   }
@@ -476,7 +481,8 @@ export default function SurpriseMe({ clubs }: { clubs: Club[] }) {
                 </button>
               </div>
 
-              {/* Rollo: siempre a la vista, un toque y vuelve a tirar */}
+              {/* Rollo: un toque y vuelve a tirar. Tras el primer resultado se esconde hasta que se pulsa «Filtros». */}
+              {(!rollHidden || filtersOpen) && (
               <div role="radiogroup" aria-label={t("surprise.question")} className="grid grid-cols-5 gap-1.5 px-5">
                 {MOOD_IDS.map((id) => {
                   const MoodIcon = MOOD_ICON[id]
@@ -494,6 +500,7 @@ export default function SurpriseMe({ clubs }: { clubs: Club[] }) {
                   )
                 })}
               </div>
+              )}
 
               {/* Filtros: debajo del rollo, solo cuando se piden. Se pliegan en varias filas (06/11/2026): la fila con scroll
                   horizontal no se podía deslizar con el ratón ni se veía que había más a la derecha. */}
@@ -601,12 +608,14 @@ export default function SurpriseMe({ clubs }: { clubs: Club[] }) {
 
                 {phase === "result" && card && (
                   <div className={`transition duration-300 motion-reduce:transition-none ${revealed ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}>
-                    <div className="relative overflow-hidden rounded-2xl">
+                    {/* Resultado rediseñado (28/11/2026): foto mucho más grande (4:3 en vez de 2:1), el nombre más grande con el barrio
+                        y la distancia debajo, y los motivos en un solo bloque ordenado, para que se lea de un vistazo qué es y por qué. */}
+                    <div className="relative overflow-hidden rounded-2xl ring-1 ring-white/10">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={card.image || FALLBACK_IMAGE}
                         alt={card.name}
-                        className="aspect-[2/1] w-full object-cover"
+                        className="aspect-[16/11] w-full object-cover"
                         onError={(e) => {
                           ;(e.currentTarget as HTMLImageElement).src = FALLBACK_IMAGE
                         }}
@@ -620,22 +629,25 @@ export default function SurpriseMe({ clubs }: { clubs: Club[] }) {
                       )}
                     </div>
 
-                    <h3 className="mt-4 line-clamp-2 font-display text-xl leading-tight text-white">{card.name}</h3>
-                    <p className="mt-1 text-sm text-zinc-400">
-                      {card.neighborhood || otherCityName(card) || "Barcelona"}
-                      {dist !== null && ` · ${t("surprise.walkDist").replace("{d}", formatDistance(dist)).replace("{n}", String(walkingMinutes(dist)))}`}
+                    <h3 className="mt-4 line-clamp-2 font-display text-[26px] leading-[1.08] text-white">{card.name}</h3>
+                    <p className="mt-1.5 flex items-center gap-1.5 text-sm text-zinc-300">
+                      <MapPin size={14} aria-hidden="true" className="shrink-0 text-brand-soft" />
+                      <span className="min-w-0">
+                        {card.neighborhood || otherCityName(card) || "Barcelona"}
+                        {dist !== null && ` · ${t("surprise.walkDist").replace("{d}", formatDistance(dist)).replace("{n}", String(walkingMinutes(dist)))}`}
+                      </span>
                     </p>
 
                     {facts.length > 0 && (
-                      <ul className="mt-4 space-y-2.5" aria-label={t("surprise.reasonsTitle")}>
+                      <ul className="mt-4 divide-y divide-white/[0.07] rounded-2xl bg-white/[0.04] px-3.5 py-1 ring-1 ring-white/[0.08]" aria-label={t("surprise.reasonsTitle")}>
                         {facts.map(({ key, Icon, text, sub, tone }) => (
-                          <li key={key} className="flex items-start gap-3">
+                          <li key={key} className="flex items-start gap-3 py-2.5">
                             <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#23202d] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]">
                               <Icon size={14} aria-hidden="true" className={tone === "good" ? "text-open" : "text-zinc-300"} />
                             </span>
                             <span className="min-w-0 flex-1 pt-0.5">
                               <span className={`block text-[15px] font-semibold leading-snug ${tone === "good" ? "text-white" : "text-zinc-100"}`}>{text}</span>
-                              {sub && <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-zinc-400">{sub}</span>}
+                              {sub && <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-zinc-300">{sub}</span>}
                             </span>
                           </li>
                         ))}
@@ -664,9 +676,9 @@ export default function SurpriseMe({ clubs }: { clubs: Club[] }) {
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => track("surprise_click", { itemType: "surprise", itemName: String(card.name).slice(0, 120), meta: { club_id: card.id, action: "directions" } })}
-                          className="btn-pill btn-secondary inline-flex items-center justify-center px-3 py-3 text-center text-sm"
+                          className="btn-pill btn-secondary inline-flex items-center justify-center gap-2 px-3 py-3 text-center text-sm"
                         >
-                          {t("surprise.directions")}
+                          <Navigation size={15} aria-hidden="true" /> {t("surprise.directions")}
                         </a>
                       ) : (
                         <span />

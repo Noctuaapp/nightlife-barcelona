@@ -1026,7 +1026,7 @@ export default function MapPage() {
                 border: filter === f ? `1px solid ${COLORS[f]}` : "1px solid rgba(255,255,255,0.1)",
                 background: filter === f ? `linear-gradient(135deg, ${COLORS[f]}33, ${COLORS[f]}11)` : "rgba(255,255,255,0.03)",
                 boxShadow: filter === f ? `0 0 18px ${COLORS[f]}40` : "none",
-                color: filter === f ? "#fff" : "rgba(255,255,255,0.5)",
+                color: filter === f ? "#fff" : "rgba(255,255,255,0.78)",
                 fontSize: "13px", fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: "6px",
                 whiteSpace: "nowrap", flexShrink: 0, transition: "all 0.2s ease",
               }}>
@@ -1059,7 +1059,7 @@ export default function MapPage() {
                     {renderAvatar(item, 38)}
                     <div style={{ minWidth: 0 }}>
                       <p style={{ fontWeight: 700, color: "#fff", fontSize: "14px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{getName(item)}</p>
-                      <p style={{ marginTop: "2px", fontSize: "12px", color: "rgba(255,255,255,0.4)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{getSub(item, t)}</p>
+                      <p style={{ marginTop: "2px", fontSize: "12px", color: "rgba(255,255,255,0.62)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{getSub(item, t)}</p>
                     </div>
                   </button>
                 )
@@ -1113,9 +1113,11 @@ export default function MapPage() {
               </span>
             </button>
           )}
-          <button onClick={startTracking}
-            style={{ pointerEvents: "auto", flexShrink: 0, whiteSpace: "nowrap", marginLeft: "auto", borderRadius: "999px", background: trackingActive ? "rgba(59,130,246,0.9)" : "rgba(0,0,0,0.75)", border: trackingActive ? "1px solid #3b82f6" : "1px solid rgba(255,255,255,0.2)", padding: "9px 16px", fontSize: "13px", fontWeight: 700, color: "#fff", cursor: "pointer", backdropFilter: "blur(12px)" }}>
-            <span style={{ display: "flex", alignItems: "center", gap: "6px" }}><LocateFixed size={14} /> {trackingActive ? t("map.following") : t("map.myLocation")}</span>
+          {/* En el móvil (28/11/2026) solo el icono: con «Lista», «Abierto ahora» y «Mi ubicación» con texto no cabían los
+              tres en 390 px y el último quedaba cortado fuera de la pantalla. El texto vuelve a partir de 640 px. */}
+          <button onClick={startTracking} aria-label={trackingActive ? t("map.following") : t("map.myLocation")} className="map-locate"
+            style={{ pointerEvents: "auto", flexShrink: 0, whiteSpace: "nowrap", marginLeft: "auto", borderRadius: "999px", background: trackingActive ? "rgba(59,130,246,0.9)" : "rgba(0,0,0,0.75)", border: trackingActive ? "1px solid #3b82f6" : "1px solid rgba(255,255,255,0.2)", fontSize: "13px", fontWeight: 700, color: "#fff", cursor: "pointer", backdropFilter: "blur(12px)" }}>
+            <span style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}><LocateFixed size={15} /> <span className="hidden sm:inline">{trackingActive ? t("map.following") : t("map.myLocation")}</span></span>
           </button>
           </div>
 
@@ -1158,7 +1160,7 @@ export default function MapPage() {
                       {renderAvatar(i, 34)}
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <p style={{ fontWeight: 700, color: "#fff", fontSize: "14px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{getName(i)}</p>
-                        <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.4)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{getSub(i, t)}</p>
+                        <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.62)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{getSub(i, t)}</p>
                       </div>
                       {dist !== null && <span style={{ fontSize: "12px", fontWeight: 700, color: COLORS[filter], flexShrink: 0 }}>{formatDistance(dist)}</span>}
                     </button>
@@ -1187,7 +1189,7 @@ export default function MapPage() {
                       {renderAvatar(item, 38)}
                       <div style={{ minWidth: 0 }}>
                         <p style={{ fontWeight: 700, color: "#fff", fontSize: "14px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{getName(item)}</p>
-                        <p style={{ marginTop: "2px", fontSize: "12px", color: "rgba(255,255,255,0.4)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{getSub(item, t)}</p>
+                        <p style={{ marginTop: "2px", fontSize: "12px", color: "rgba(255,255,255,0.62)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{getSub(item, t)}</p>
                       </div>
                     </button>
                   ))}
@@ -1206,7 +1208,7 @@ export default function MapPage() {
               escritorio la ficha vive flotando sobre el mapa, en la esquina inferior derecha, con
               el mismo tamaño compacto que antes tenía dentro de la barra lateral (justo debajo). */}
           {selected && (
-            <div className="lg:hidden" {...swipeHandlers} style={{ position: "absolute", bottom: "80px", left: "16px", right: "16px", zIndex: 10, borderRadius: "26px", border: `1px solid ${COLORS[filter]}35`, background: "linear-gradient(180deg, rgba(15,12,20,0.97), rgba(0,0,0,0.96))", padding: "14px 16px 16px", backdropFilter: "blur(20px)", boxShadow: `0 24px 60px -20px rgba(0,0,0,0.7), 0 0 40px -12px ${COLORS[filter]}35` }}>
+            <div className="lg:hidden" {...swipeHandlers} style={{ position: "absolute", bottom: "80px", left: "16px", right: "16px", zIndex: 10, maxHeight: "calc(100% - 150px)", overflowY: "auto", overscrollBehavior: "contain", borderRadius: "26px", border: `1px solid ${COLORS[filter]}35`, background: "linear-gradient(180deg, rgba(15,12,20,0.97), rgba(0,0,0,0.96))", padding: "14px 16px 16px", backdropFilter: "blur(20px)", boxShadow: `0 24px 60px -20px rgba(0,0,0,0.7), 0 0 40px -12px ${COLORS[filter]}35` }}>
               <DetailCard
                 item={selected}
                 filter={filter}

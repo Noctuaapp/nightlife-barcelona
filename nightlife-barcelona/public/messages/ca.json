@@ -336,7 +336,8 @@
     "music": "Música",
     "area": "Zona",
     "no_queue": "Sense cua",
-    "atmosphere": "ambient"
+    "atmosphere": "ambient",
+    "hoursVariable": "Segons programació"
   },
   "footer": {
     "tagline": "La plataforma d'oci nocturn de Barcelona. Troba els millors clubs, esdeveniments i serveis nocturns.",
@@ -1072,7 +1073,11 @@
     "fCapacityLabel": "Aforament",
     "reviewsGoogleFallback": "Mentrestant, mira què diuen a Google Maps",
     "reviewOtherLang": "En un altre idioma",
-    "relatedTonight": "Semblants oberts aquesta nit"
+    "relatedTonight": "Semblants oberts aquesta nit",
+    "allPhotos": "Veure les {n} fotos",
+    "fgVibe": "Ambient",
+    "fgFun": "Què fer",
+    "fgServices": "Serveis"
   },
   "eventPage": {
     "dateTbc": "Data per confirmar",
@@ -2439,6 +2444,8 @@
     "noHours": "Horari per confirmar",
     "durH": "{h} h",
     "durM": "{m} min",
-    "durHM": "{h} h {m} min"
+    "durHM": "{h} h {m} min",
+    "variable": "Segons programació",
+    "variableHint": "Aquest dia obre segons sessions o concerts: mira'n l'agenda."
   }
 }

@@ -336,7 +336,8 @@
     "music": "Music",
     "area": "Area",
     "no_queue": "No queue",
-    "atmosphere": "atmosphere"
+    "atmosphere": "atmosphere",
+    "hoursVariable": "Depends on the line-up"
   },
   "footer": {
     "tagline": "Barcelona's nightlife discovery platform. Find the best clubs, events and late-night essentials.",
@@ -1072,7 +1073,11 @@
     "fCapacityLabel": "Capacity",
     "reviewsGoogleFallback": "Meanwhile, see what people say on Google Maps",
     "reviewOtherLang": "In another language",
-    "relatedTonight": "Similar places open tonight"
+    "relatedTonight": "Similar places open tonight",
+    "allPhotos": "See all {n} photos",
+    "fgVibe": "Vibe",
+    "fgFun": "Things to do",
+    "fgServices": "Services"
   },
   "eventPage": {
     "dateTbc": "Date to be confirmed",
@@ -2439,6 +2444,8 @@
     "noHours": "Hours to be confirmed",
     "durH": "{h} h",
     "durM": "{m} min",
-    "durHM": "{h} h {m} min"
+    "durHM": "{h} h {m} min",
+    "variable": "Depends on the line-up",
+    "variableHint": "On this day it opens depending on events: check their agenda."
   }
 }

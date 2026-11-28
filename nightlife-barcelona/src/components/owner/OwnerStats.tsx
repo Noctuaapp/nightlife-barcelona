@@ -36,6 +36,8 @@ const CLICK_LABELS: Record<string, string> = {
   share_click: "Compartir",
   ride_click: "Taxi / VTC",
   favorite_click: "Guardar",
+  phone_click: "Llamar al local",
+  taxi_call: "Llamar a un taxi",
 }
 const SOURCE_LABELS: Record<string, string> = {
   search: "Google y buscadores",
@@ -80,7 +82,8 @@ export default function OwnerStats({ type, id, name }: { type: "club" | "event";
     return { d, n: stats?.daily.find((x) => x.day === d)?.views || 0 }
   })
   const maxDay = Math.max(1, ...series.map((s) => s.n))
-  const clicks = Object.entries(stats?.clicks || {}).sort((a, b) => b[1] - a[1])
+  // Solo lo que el local entiende (27/11/2026): antes salían también nombres internos como «tab_open» o «page_time».
+  const clicks = Object.entries(stats?.clicks || {}).filter(([k]) => k in CLICK_LABELS).sort((a, b) => b[1] - a[1])
   const totalSources = (stats?.sources || []).reduce((a, s) => a + s.n, 0) || 1
   const peak = [...(stats?.hours || [])].sort((a, b) => b.n - a.n)[0]
 

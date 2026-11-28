@@ -4,7 +4,7 @@ import { useDockLift } from "../../lib/useDockLift"
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import Image from "../ui/SafeImage" // <Image> que nunca deja una foto rota
-import HeroImage from "../ui/HeroImage"
+import ClubGallery from "./club/ClubGallery"
 import FavoriteButton from "../favorites/FavoriteButton"
 import AttendanceButton from "../gamification/AttendanceButton"
 import ClubMap from "../map/ClubMap"
@@ -152,21 +152,21 @@ export default function ClubEventPageContent({
   const routeTone = "act-route"
 
   return (
-    <main className="relative min-h-screen bg-night pb-40 text-ink lg:pb-16">
+    <main className="ficha relative min-h-screen bg-night pb-40 text-ink lg:pb-16">
+      {/* PORTADA (28/11/2026): la foto en grande arriba y el título debajo, igual que en las fichas de club y de evento. */}
       <section className="relative">
-        <div className="relative h-[40vh] max-h-[480px] min-h-[280px] w-full overflow-hidden">
-          <HeroImage src={image} alt={clubEvent.title} fallback={FALLBACK_IMAGE} />
-          <div className="absolute inset-0 bg-gradient-to-t from-night via-night/40 to-transparent" />
+        <div className="relative">
+          <ClubGallery hero images={image ? [image] : []} fallback={FALLBACK_IMAGE} name={clubEvent.title} />
           <InlineEditImage table="club_events" id={clubEvent.id} field="image" bucket="event-images" label="Cambiar foto" />
         </div>
 
-        <div className="relative -mt-24 px-4 sm:-mt-32 sm:px-6">
+        <div className="relative px-4 pt-5 sm:px-6 sm:pt-6">
           <div className="mx-auto max-w-6xl">
             {(past || clubEvent.featured || clubEvent.sold_out || clubEvent.age_min) && (
               <div className="mb-3 flex flex-wrap gap-2">
-                {past && <span className="rounded-full border border-white/15 bg-night/70 px-3 py-1.5 text-xs font-semibold text-zinc-300">{t("event.finished")}</span>}
+                {past && <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-zinc-300">{t("event.finished")}</span>}
                 {clubEvent.featured && !past && (
-                  <span className="flex items-center gap-1.5 rounded-full border border-white/15 bg-night/70 px-3 py-1.5 text-xs font-semibold text-ink">
+                  <span className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-ink">
                     <Icon name="star" className="h-3.5 w-3.5 text-warn" /> {t("event.featured")}
                   </span>
                 )}
@@ -176,7 +176,7 @@ export default function ClubEventPageContent({
                   </span>
                 )}
                 {clubEvent.age_min ? (
-                  <span className="rounded-full border border-white/15 bg-night/70 px-3 py-1.5 text-xs font-semibold text-ink">+{clubEvent.age_min}</span>
+                  <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-ink">+{clubEvent.age_min}</span>
                 ) : null}
               </div>
             )}

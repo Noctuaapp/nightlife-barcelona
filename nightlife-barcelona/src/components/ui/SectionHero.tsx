@@ -1,3 +1,4 @@
+import Image from "next/image"
 import HeroScene from "./HeroScenes"
 
 // Portada de Clubs, Eventos y Esenciales (03/11/2026). Los tres listados abrían con un título sobre fondo negro liso.
@@ -7,6 +8,15 @@ import HeroScene from "./HeroScenes"
 // el plano del Eixample. Abajo se funde con el negro de la página, para que el buscador y los filtros queden pegados a la
 // portada sin corte.
 export type HeroSection = "clubs" | "events" | "essentials"
+
+// Fotos de portada (28/11/2026). La de Clubs es una imagen hecha a propósito (pista con la bola de espejos, la Sagrada Família y
+// el público), con la mitad izquierda oscura y vacía para que el título se lea. Las secciones sin foto siguen con su escena
+// dibujada (HeroScenes) hasta que tengan la suya. En el móvil se ve la parte derecha de la foto, que es donde está todo.
+const PHOTO: Partial<Record<HeroSection, string>> = {
+  clubs: "/heroes/clubs.webp",
+  // Eventos: festival de noche con escenario, noria, fuegos artificiales y la Torre Glòries (sin repetir la Sagrada Família de Clubs).
+  events: "/heroes/events.webp",
+}
 
 export default function SectionHero({
   section,
@@ -35,7 +45,11 @@ export default function SectionHero({
   return (
     <section className={`relative isolate overflow-hidden bg-[#0a0910] ${tall ? "min-h-[72vh]" : ""}`}>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <HeroScene section={section} />
+        {PHOTO[section] ? (
+          <Image src={PHOTO[section] as string} alt="" fill priority unoptimized sizes="100vw" className="object-cover object-[82%_center] md:object-right" />
+        ) : (
+          <HeroScene section={section} />
+        )}
         {/* Lectura del texto y fundido con la página */}
         <div
           className="absolute inset-0"

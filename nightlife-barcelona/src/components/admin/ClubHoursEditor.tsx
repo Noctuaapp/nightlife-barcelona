@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { HOURS_DAY_NAMES, compileRows, describeRows, hasEarlyRows, rowIsComplete, rowsFromClub, startsAfterMidnight, type DayRow } from "../../lib/clubHoursEditor"
+import { HOURS_DAY_NAMES, compileRows, describeRows, hasEarlyRows, isVariableRow, rowIsComplete, rowsFromClub, startsAfterMidnight, type DayRow } from "../../lib/clubHoursEditor"
 
 // Horario por días para el admin y «Mi club» (06/11/2026): se marca cada día, se despliegan sus horas de inicio
 // y de fin, y el texto de horario y los días de apertura se componen solos (lib/clubHoursEditor.ts).
@@ -16,6 +16,8 @@ export type ClubHoursEditorLabels = {
   preview?: string // «Se guardará como:» (solo en el admin)
   nights?: string // «Lo que has marcado:» (solo en el admin)
   previewNote?: string // por qué las letras del texto guardado van un día por delante en los horarios de madrugada (solo en el admin)
+  variable?: string // nota de un día marcado sin horas (según programación)
+  variableButton?: string // botón para dejar un día sin hora fija
 }
 
 type Props = {
@@ -59,7 +61,7 @@ export default function ClubHoursEditor({ hours, openDays, onChange, labels, day
   const sameForAll = () => {
     const source = rows.find(rowIsComplete)
     if (!source) return
-    apply(rows.map((r) => (r.on ? { ...r, start: source.start, end: source.end } : r)))
+    apply(rows.map((r) => (r.on && !isVariableRow(r) ? { ...r, start: source.start, end: source.end } : r)))
   }
 
   // Los campos de hora comparten fila con el día: menos relleno lateral para que quepan dos en un móvil.
@@ -107,7 +109,18 @@ export default function ClubHoursEditor({ hours, openDays, onChange, labels, day
                 </>
               )}
             </div>
-            {r.on && !rowIsComplete(r) && <p className="mt-1 pl-[4.5rem] text-xs text-amber-300">{labels.missing}</p>}
+            {r.on && isVariableRow(r) ? (
+              <p className="mt-1 pl-[4.5rem] text-xs text-purple-200">{labels.variable ?? "Sin horas: en la ficha saldrá «según programación» (abre según sesiones o conciertos)."}</p>
+            ) : (
+              r.on && !rowIsComplete(r) && <p className="mt-1 pl-[4.5rem] text-xs text-amber-300">{labels.missing}</p>
+            )}
+            {/* Horario variable (28/11/2026): deja el día marcado sin horas, p. ej. entre semana en un club que abre según
+                conciertos. */}
+            {r.on && !isVariableRow(r) && (
+              <button type="button" onClick={() => setRow(i, { start: "", end: "" })} className="mt-1 pl-[4.5rem] text-xs font-semibold text-zinc-400 underline underline-offset-2 hover:text-white">
+                {labels.variableButton ?? "Sin hora fija (según programación)"}
+              </button>
+            )}
             {r.on && startsAfterMidnight(r.start, r.end) && <p className="mt-1 pl-[4.5rem] text-xs text-zinc-400">{labels.early}</p>}
           </li>
         ))}

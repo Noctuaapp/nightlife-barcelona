@@ -52,6 +52,39 @@ export function parseConsent(raw: string | null | undefined): Consent | null {
 // mientras la pestaña esté abierta; al recargar se vuelve a preguntar.
 let memory: Consent | null = null
 
+// Copia en una cookie propia (28/11/2026). El banner volvía a salir días después de aceptarlo: la decisión solo vivía en el
+// almacenamiento del navegador (localStorage), que es distinto para noctuaapp.com y www.noctuaapp.com, y que Safari borra a
+// veces por su cuenta. Ahora la decisión se guarda también en una cookie de 1 año para todo *.noctuaapp.com, y si una de
+// las dos falta se rellena con la otra. Es la propia decisión del banner (imprescindible), no una cookie opcional.
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 365
+let cookieRefreshed = false
+
+function cookieDomain(): string {
+  if (typeof window === "undefined") return ""
+  const host = window.location.hostname
+  return host === "noctuaapp.com" || host.endsWith(".noctuaapp.com") ? "; domain=.noctuaapp.com" : ""
+}
+
+function readConsentCookie(): string | null {
+  if (typeof document === "undefined") return null
+  try {
+    const hit = document.cookie.split("; ").find((c) => c.startsWith(`${CONSENT_KEY}=`))
+    return hit ? decodeURIComponent(hit.slice(CONSENT_KEY.length + 1)) : null
+  } catch {
+    return null
+  }
+}
+
+function writeConsentCookie(consent: Consent) {
+  if (typeof document === "undefined") return
+  try {
+    const secure = window.location.protocol === "https:" ? "; secure" : ""
+    document.cookie = `${CONSENT_KEY}=${encodeURIComponent(JSON.stringify(consent))}; max-age=${COOKIE_MAX_AGE}; path=/; samesite=lax${cookieDomain()}${secure}`
+  } catch {
+    /* sin cookies: queda el almacenamiento del navegador */
+  }
+}
+
 function defaultStore(): KeyValueStore | null {
   try {
     return typeof window !== "undefined" ? window.localStorage : null
@@ -62,13 +95,28 @@ function defaultStore(): KeyValueStore | null {
 
 // store: solo para pruebas. Sin él se usa el almacenamiento del navegador (con la memoria de respaldo).
 export function readConsent(store?: KeyValueStore | null): Consent | null {
+  let fromStore: Consent | null = null
   try {
-    const c = parseConsent((store ?? defaultStore())?.getItem(CONSENT_KEY))
-    if (c) return c
+    fromStore = parseConsent((store ?? defaultStore())?.getItem(CONSENT_KEY))
   } catch {
     /* sin acceso al almacenamiento */
   }
-  return store ? null : memory
+  if (store) return fromStore
+  const fromCookie = parseConsent(readConsentCookie())
+  const found = fromStore ?? fromCookie ?? memory
+  if (found && !cookieRefreshed) {
+    // Una vez por carga: la que falte se rellena con la otra y la cookie renueva su año (Safari acorta las que no se renuevan).
+    cookieRefreshed = true
+    writeConsentCookie(found)
+    if (!fromStore) {
+      try {
+        defaultStore()?.setItem(CONSENT_KEY, JSON.stringify(found))
+      } catch {
+        /* ídem */
+      }
+    }
+  }
+  return found
 }
 
 export function hasOptionalConsent(store?: KeyValueStore | null): boolean {
@@ -84,6 +132,7 @@ export function saveConsent(optional: boolean, store?: KeyValueStore | null, now
   } catch {
     /* sin acceso al almacenamiento: queda la copia en memoria */
   }
+  if (!store) writeConsentCookie(consent)
   // Sin permiso no se queda nada opcional guardado (tampoco lo que hubiera de antes).
   if (!optional) {
     for (const key of OPTIONAL_KEYS) {

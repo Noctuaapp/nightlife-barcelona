@@ -38,7 +38,7 @@ export function TonightPassView({
 }) {
   const tel = phoneHref(phone)
   const kind = tonight?.kind ?? "unknown"
-  const tone = kind === "open" ? "is-open" : kind === "opens" ? "is-opens" : kind === "unknown" ? "is-unknown" : "is-closed"
+  const tone = kind === "open" ? "is-open" : kind === "opens" ? "is-opens" : kind === "unknown" || kind === "variable" ? "is-unknown" : "is-closed"
 
   let headline: string | null = null
   let detail: string | null = null
@@ -53,6 +53,10 @@ export function TonightPassView({
   } else if (kind === "closedTonight") {
     headline = t("attendance.closedTonight")
     detail = t("tonightPass.seeWeek")
+  } else if (kind === "variable") {
+    // Noche sin horario fijo (28/11/2026): abre según sesiones o conciertos.
+    headline = t("tonightPass.variable")
+    detail = t("tonightPass.variableHint")
   } else if (kind === "tempClosed") {
     headline = t("clubPage.tempClosed")
   } else if (tonight?.range) {

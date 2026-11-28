@@ -1,12 +1,12 @@
 import { clubHoursStatus, madridClock } from "./clubHours"
-import { groupRows, rowsFromClub } from "./clubHoursEditor"
+import { groupRows, isVariableRow, rowsFromClub } from "./clubHoursEditor"
 
 // Qué pasa esta noche en un club, para el «pase de esta noche» de la ficha (27/11/2026): si está abierto y hasta cuándo, si
 // abre esta noche y a qué hora (con cuenta atrás), o si hoy no abre. Usa las mismas piezas que el resto de la web
 // (clubHoursStatus, rowsFromClub) para que nunca diga algo distinto que el horario de abajo. Solo se calcula en el navegador:
 // depende de la hora.
 
-export type TonightKind = "open" | "opens" | "closedTonight" | "tempClosed" | "unknown"
+export type TonightKind = "open" | "opens" | "closedTonight" | "tempClosed" | "variable" | "unknown"
 export type Tonight = {
   kind: TonightKind
   /** Hora de cierre (abierto) o de apertura (abre esta noche), «HH:MM». */
@@ -39,11 +39,14 @@ export function tonightStatus(
 
   // La franja de esta noche (hasta las 06:00 todavía es la de ayer), igual que ClubHoursWeek.
   let range: string | null = null
+  // Esta noche es de las que abre «según programación» (28/11/2026): no hay hora fija que dar.
+  let variableTonight = false
   try {
     const { rows, legacy } = rowsFromClub(club.hours ?? null, club.open_days ?? null)
     const groups = groupRows(rows)
     const night = ((clock.dow + (clock.minutes < 6 * 60 ? 5 : 6)) % 7 + 7) % 7
     if (!legacy && groups.length > 0 && rows[night]?.on) range = groups.find((g) => g.days.includes(night))?.time ?? null
+    if (!legacy && rows[night] && isVariableRow(rows[night])) variableTonight = true
   } catch {
     range = null
   }
@@ -53,6 +56,7 @@ export function tonightStatus(
     const at = st && st.open ? st.at : null
     return { kind: "open", at, minutesTo: at ? minutesUntil(at, clock.minutes) : null, range }
   }
+  if (variableTonight) return { ...base, kind: "variable" }
   if (!opts.opensTonight) return { ...base, kind: "closedTonight", range: null }
   if (st && !st.open) return { kind: "opens", at: st.at, minutesTo: minutesUntil(st.at, clock.minutes), range }
   // Las franjas que empiezan a medianoche o de madrugada («00:00–06:00») clubHoursStatus las cuenta como de mañana; la hora

@@ -16,6 +16,10 @@ export const HOURS_DAY_NAMES = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom
 export type DayRow = { on: boolean; start: string; end: string }
 
 const SEGMENT = /^(?:([LMXJVSD/\-]+)\s+)?(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})$/
+// Días que abren pero sin horario fijo (28/11/2026), p. ej. Razzmatazz: viernes y sábado fijo y entre semana según conciertos y
+// sesiones. Se guardan en el texto como «L-J variable» (letras de NOCHE, nunca se desplazan) y en los días de apertura. El resto
+// de la web (clubOpenNow, clubHoursStatus, clubOpensOn…) se salta este trozo porque no tiene horas: nunca dice «abierto» por él.
+const VARIABLE = /^([LMXJVSD/\-]+)\s+(?:variable|seg[uú]n programaci[oó]n|\?)$/i
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 
 export function emptyRows(): DayRow[] {
@@ -28,6 +32,11 @@ const toMinutes = (hhmm: string) => parseInt(hhmm.slice(0, 2), 10) * 60 + parseI
 export function startsAfterMidnight(start: string, end: string): boolean {
   if (!TIME.test(start) || !TIME.test(end)) return false
   return toMinutes(end) > toMinutes(start) && toMinutes(start) < 6 * 60
+}
+
+/** Día marcado como abierto pero sin horas: «según programación». */
+export function isVariableRow(r: DayRow): boolean {
+  return r.on && !r.start && !r.end
 }
 
 export function rowIsComplete(r: DayRow): boolean {
@@ -56,6 +65,17 @@ export function rowsFromClub(
   for (const raw of text.split(/[,|;]/)) {
     const seg = raw.trim()
     if (!seg) continue
+    const v = seg.match(VARIABLE)
+    if (v) {
+      const nights = expandDays(v[1])
+      if (nights.length === 0) return fail()
+      for (const l of nights) {
+        const idx = HOURS_LETTERS.indexOf(l as (typeof HOURS_LETTERS)[number])
+        if (idx < 0 || parsed[idx].on) return fail()
+        parsed[idx] = { on: true, start: "", end: "" }
+      }
+      continue
+    }
     const m = seg.match(SEGMENT)
     if (!m) return fail()
     const start = `${m[2].padStart(2, "0")}:${m[3]}`
@@ -102,7 +122,8 @@ function runs(indexes: number[]): string {
 }
 
 // Filas → texto de horario ("J-S 23:55-06:00 | D 19:00-01:00") y días de apertura ("Jue", "Vie"…).
-// Los días marcados sin las dos horas no entran en el texto, pero sí en los días de apertura.
+// Los días marcados sin ninguna hora entran como «variable» (según programación); con solo una de las dos horas no entran en el
+// texto, pero sí en los días de apertura.
 export function compileRows(rows: DayRow[]): { hours: string; openDays: string[] } {
   const groups = new Map<string, { early: boolean; days: number[] }>()
   rows.forEach((r, i) => {
@@ -112,9 +133,11 @@ export function compileRows(rows: DayRow[]): { hours: string; openDays: string[]
     g.days.push(i)
     groups.set(key, g)
   })
-  const hours = Array.from(groups.entries())
-    .map(([key, g]) => `${runs(g.early ? g.days.map((i) => (i + 1) % 7) : g.days)} ${key}`)
-    .join(" | ")
+  const variable = rows.flatMap((r, i) => (isVariableRow(r) ? [i] : []))
+  const hours = [
+    ...Array.from(groups.entries()).map(([key, g]) => `${runs(g.early ? g.days.map((i) => (i + 1) % 7) : g.days)} ${key}`),
+    ...(variable.length ? [`${runs(variable)} variable`] : []),
+  ].join(" | ")
   const openDays = rows.flatMap((r, i) => (r.on ? [HOURS_DAY_NAMES[i]] : []))
   return { hours, openDays }
 }
@@ -153,9 +176,11 @@ export function dayRuns(idx: number[], names: readonly string[] = HOURS_DAY_NAME
 // admin lo que se ha marcado, porque el texto que se guarda usa el día de calendario cuando empieza de madrugada
 // ("V 00:30-05:00 | S-D 00:30-06:00") y a simple vista parece que los días se han movido.
 export function describeRows(rows: DayRow[], names: readonly string[] = HOURS_DAY_NAMES): string {
-  return groupRows(rows)
-    .map((g) => `${dayRuns(g.days, names)} ${g.time}`)
-    .join(" · ")
+  const variable = rows.flatMap((r, i) => (isVariableRow(r) ? [i] : []))
+  return [
+    ...groupRows(rows).map((g) => `${dayRuns(g.days, names)} ${g.time}`),
+    ...(variable.length ? [`${dayRuns(variable, names)} según programación`] : []),
+  ].join(" · ")
 }
 
 // ¿Alguna fila empieza de madrugada? Entonces las letras del texto guardado van un día por delante de las filas.

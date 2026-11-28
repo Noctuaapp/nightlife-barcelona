@@ -31,6 +31,9 @@ export default function ClubGallery({
   compact = false,
   dense = false,
   coverAbove = false,
+  hero = false,
+  strip = false,
+  fallback,
 }: {
   images: string[]
   name: string
@@ -40,6 +43,13 @@ export default function ClubGallery({
   // La ficha ya enseña la primera foto (la portada) en grande arriba: el mosaico y el carrusel empiezan en la segunda, para
   // que la portada no salga repetida justo debajo (19/11/2026). La tira de gestión del admin y el visor siguen llevando todas.
   coverAbove?: boolean
+  // hero (28/11/2026): la portada de la ficha, grande, con el botón «Ver las N fotos» y, para el admin, la tira de gestión.
+  // Sustituye a la portada pequeña con fondo desenfocado («que se vean más grandes las imágenes»).
+  hero?: boolean
+  // Foto de relleno si el local no tiene ninguna (solo en modo hero).
+  fallback?: string
+  // strip (28/11/2026): la sección «Fotos» más abajo en la ficha, con las demás fotos en grande.
+  strip?: boolean
 }) {
   const { t } = useLanguage()
   const isAdmin = useCanEdit() // admin, o el dueño de esta ficha
@@ -69,6 +79,7 @@ export default function ClubGallery({
   const tileOffset = coverAbove && displayImages.length > 1 ? 1 : 0
   const tiles = displayImages.slice(tileOffset)
 
+  const stripRef = useRef<HTMLDivElement | null>(null)
   const go = (delta: number) => setOpen((i) => (i === null ? null : (i + delta + displayImages.length) % displayImages.length))
 
   // Visor a pantalla completa: deslizar el dedo a izquierda/derecha cambia de foto (05/11/2026; antes solo
@@ -214,6 +225,166 @@ export default function ClubGallery({
     setOverIndex(null)
   }
 
+  const adminStrip = canManage && (
+        <div className={displayImages.length >= 2 ? "mt-5" : ""}>
+          <p className="mb-2 text-xs font-semibold text-zinc-400">Todas las fotos (solo tú lo ves). Arrastra para reordenar; la primera es la portada. ✕ para quitar.</p>
+          <div className="flex flex-wrap gap-3">
+            {displayImages.map((url, i) => (
+              <div
+                key={url + i}
+                data-photo-index={i}
+                onPointerDown={handlePointerDown(i)}
+                onPointerMove={handlePointerMove}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+                style={{ touchAction: "none" }}
+                className={`group relative h-20 w-20 shrink-0 cursor-move select-none overflow-hidden rounded-xl border transition ${
+                  dragIndex === i ? "border-purple-400 opacity-50" : overIndex === i && dragIndex !== null ? "border-purple-400" : "border-white/10"
+                }`}
+              >
+                <Image src={url} alt="" fill sizes="80px" className="pointer-events-none object-cover" />
+                {i === 0 && (
+                  <span className="absolute bottom-0 left-0 right-0 bg-black/70 py-0.5 text-center text-[10px] font-bold text-white">Portada</span>
+                )}
+                {displayImages.length > 1 && (
+                  <button
+                    onClick={() => removePhoto(url)}
+                    className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/75 text-white transition sm:h-6 sm:w-6 sm:opacity-0 sm:group-hover:opacity-100"
+                    aria-label="Quitar foto"
+                  >
+                    <Icon name="close" className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            ))}
+            <label className="flex h-20 w-20 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-white/20 text-center text-xs font-bold text-zinc-400 transition hover:border-purple-400/50 hover:text-white">
+              {uploading ? "Subiendo…" : "📷 Añadir"}
+              <input type="file" accept="image/*" multiple className="sr-only" disabled={uploading} onChange={addPhotos} />
+            </label>
+          </div>
+        </div>
+      )
+
+  const viewer = open !== null && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setOpen(null)}
+          onTouchStart={onSwipeStart}
+          onTouchEnd={onSwipeEnd}
+          style={{ touchAction: "pan-y" }}
+          className="fixed inset-0 z-[100] flex select-none items-center justify-center overscroll-contain bg-black/95 p-4"
+        >
+          <button onClick={() => setOpen(null)} className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white" aria-label={t("clubPage.close")}>
+            <Icon name="close" className="h-5 w-5" />
+          </button>
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              go(-1)
+            }}
+            className="absolute left-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white sm:left-8"
+            aria-label={t("clubPage.prev")}
+          >
+            <Icon name="arrow" className="h-5 w-5 rotate-180" />
+          </button>
+          <div className="relative h-[80vh] w-full max-w-4xl" onClick={(e) => e.stopPropagation()}>
+            <Image src={displayImages[open]} alt={name} fill sizes="100vw" className="object-contain" />
+          </div>
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              go(1)
+            }}
+            className="absolute right-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white sm:right-8"
+            aria-label={t("clubPage.next")}
+          >
+            <Icon name="arrow" className="h-5 w-5" />
+          </button>
+        </div>
+      )
+
+  if (hero) {
+    const photos = displayImages.length ? displayImages : fallback ? [fallback] : []
+    const real = displayImages.length > 0
+    const cover = photos[0]
+    return (
+      <section aria-label={t("clubPage.gallery")}>
+        {/* Una sola foto, la portada, grande y limpia (28/11/2026, segunda versión): el mosaico con todas las fotos pegadas arriba
+            «parecía un pegote». En el móvil va a todo el ancho; en tablet y ordenador, dentro del ancho de la ficha y con las
+            esquinas redondeadas. Las demás fotos tienen su propia sección más abajo (modo «strip»). */}
+        <div className="relative sm:mx-auto sm:max-w-6xl sm:px-6 sm:pt-5 lg:pt-6">
+          {cover && (
+            <button
+              type="button"
+              onClick={() => real && setOpen(0)}
+              className="group relative block h-[54vh] max-h-[480px] min-h-[320px] w-full overflow-hidden bg-surface sm:h-[420px] sm:max-h-none sm:min-h-0 sm:rounded-[24px] sm:ring-1 sm:ring-white/10 lg:h-[500px]"
+              aria-label={`${t("clubPage.openPhoto")} 1`}
+            >
+              <Image src={cover} alt={name} fill priority sizes="(max-width: 640px) 100vw, 1150px" className="object-cover transition duration-500 group-hover:scale-[1.015]" />
+            </button>
+          )}
+          {real && photos.length > 1 && (
+            <button
+              type="button"
+              onClick={() => setOpen(0)}
+              className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-night/80 px-3.5 py-2 text-xs font-bold text-ink ring-1 ring-white/15 backdrop-blur transition hover:bg-night sm:bottom-4 sm:right-10"
+            >
+              <Icon name="camera" className="h-3.5 w-3.5" />
+              {t("clubPage.allPhotos").replace("{n}", String(photos.length))}
+            </button>
+          )}
+        </div>
+
+        {adminStrip && <div className="mx-auto mt-4 max-w-6xl px-4 sm:px-6">{adminStrip}</div>}
+        {viewer}
+      </section>
+    )
+  }
+
+  // Sección «Fotos» de la ficha (28/11/2026): una tira de fotos grandes y verticales que se pasan con el dedo (en ordenador, tres a
+  // la vez y flechas). Empieza en la segunda foto, porque la primera ya es la portada.
+  if (strip) {
+    if (tiles.length === 0 || displayImages.length < 2) return null
+    const scrollBy = (dir: 1 | -1) => {
+      const el = stripRef.current
+      if (el) el.scrollBy({ left: dir * el.clientWidth * 0.9, behavior: "smooth" })
+    }
+    return (
+      <section aria-label={t("clubPage.gallery")}>
+        <div className="flex items-end justify-between gap-3">
+          <h2 className="text-lg font-bold tracking-tight text-ink sm:text-xl">
+            {t("clubPage.gallery")} <span className="font-semibold text-zinc-400">· {displayImages.length}</span>
+          </h2>
+          {tiles.length > 3 && (
+            <div className="hidden gap-2 sm:flex">
+              <button type="button" onClick={() => scrollBy(-1)} aria-label={t("clubPage.prev")} className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.07] text-white ring-1 ring-white/10 transition hover:bg-white/[0.12]">
+                <Icon name="arrow" className="h-4 w-4 rotate-180" />
+              </button>
+              <button type="button" onClick={() => scrollBy(1)} aria-label={t("clubPage.next")} className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.07] text-white ring-1 ring-white/10 transition hover:bg-white/[0.12]">
+                <Icon name="arrow" className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+        </div>
+        <div ref={stripRef} className="scrollbar-none -mx-4 mt-3 flex snap-x snap-mandatory scroll-pl-4 gap-3 overflow-x-auto px-4 sm:mx-0 sm:scroll-pl-0 sm:px-0">
+          {tiles.map((src, i) => (
+            <button
+              key={src + i}
+              type="button"
+              onClick={() => setOpen(i + tileOffset)}
+              className="group relative aspect-[4/5] w-[62%] shrink-0 snap-start overflow-hidden rounded-2xl bg-surface ring-1 ring-white/10 sm:w-[calc((100%-24px)/3)]"
+              aria-label={`${t("clubPage.openPhoto")} ${i + 1 + tileOffset}`}
+            >
+              <Image src={src} alt={`${name} ${i + 1 + tileOffset}`} fill sizes="(max-width: 640px) 62vw, 380px" className="object-cover transition duration-300 group-hover:scale-[1.03]" />
+            </button>
+          ))}
+        </div>
+        {viewer}
+      </section>
+    )
+  }
+
   return (
     <section className={`mx-auto max-w-6xl px-4 sm:px-6 ${dense ? "mt-5" : compact ? "mt-8" : "mb-16"}`} aria-label={t("clubPage.gallery")}>
       <h2 className={dense ? "mb-2.5 text-base font-semibold text-ink" : "mb-4 text-lg font-semibold text-ink"}>{t("clubPage.gallery")}</h2>
@@ -257,84 +428,8 @@ export default function ClubGallery({
         </>
       )}
 
-      {canManage && (
-        <div className={displayImages.length >= 2 ? "mt-5" : ""}>
-          <p className="mb-2 text-xs font-semibold text-zinc-400">Todas las fotos (solo tú lo ves). Arrastra para reordenar; la primera es la portada. ✕ para quitar.</p>
-          <div className="flex flex-wrap gap-3">
-            {displayImages.map((url, i) => (
-              <div
-                key={url + i}
-                data-photo-index={i}
-                onPointerDown={handlePointerDown(i)}
-                onPointerMove={handlePointerMove}
-                onPointerUp={endDrag}
-                onPointerCancel={endDrag}
-                style={{ touchAction: "none" }}
-                className={`group relative h-20 w-20 shrink-0 cursor-move select-none overflow-hidden rounded-xl border transition ${
-                  dragIndex === i ? "border-purple-400 opacity-50" : overIndex === i && dragIndex !== null ? "border-purple-400" : "border-white/10"
-                }`}
-              >
-                <Image src={url} alt="" fill sizes="80px" className="pointer-events-none object-cover" />
-                {i === 0 && (
-                  <span className="absolute bottom-0 left-0 right-0 bg-black/70 py-0.5 text-center text-[10px] font-bold text-white">Portada</span>
-                )}
-                {displayImages.length > 1 && (
-                  <button
-                    onClick={() => removePhoto(url)}
-                    className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/75 text-white transition sm:h-6 sm:w-6 sm:opacity-0 sm:group-hover:opacity-100"
-                    aria-label="Quitar foto"
-                  >
-                    <Icon name="close" className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            ))}
-            <label className="flex h-20 w-20 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-white/20 text-center text-xs font-bold text-zinc-400 transition hover:border-purple-400/50 hover:text-white">
-              {uploading ? "Subiendo…" : "📷 Añadir"}
-              <input type="file" accept="image/*" multiple className="sr-only" disabled={uploading} onChange={addPhotos} />
-            </label>
-          </div>
-        </div>
-      )}
-
-      {open !== null && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setOpen(null)}
-          onTouchStart={onSwipeStart}
-          onTouchEnd={onSwipeEnd}
-          style={{ touchAction: "pan-y" }}
-          className="fixed inset-0 z-[100] flex select-none items-center justify-center overscroll-contain bg-black/95 p-4"
-        >
-          <button onClick={() => setOpen(null)} className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white" aria-label={t("clubPage.close")}>
-            <Icon name="close" className="h-5 w-5" />
-          </button>
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              go(-1)
-            }}
-            className="absolute left-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white sm:left-8"
-            aria-label={t("clubPage.prev")}
-          >
-            <Icon name="arrow" className="h-5 w-5 rotate-180" />
-          </button>
-          <div className="relative h-[80vh] w-full max-w-4xl" onClick={(e) => e.stopPropagation()}>
-            <Image src={displayImages[open]} alt={name} fill sizes="100vw" className="object-contain" />
-          </div>
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              go(1)
-            }}
-            className="absolute right-3 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white sm:right-8"
-            aria-label={t("clubPage.next")}
-          >
-            <Icon name="arrow" className="h-5 w-5" />
-          </button>
-        </div>
-      )}
+      {adminStrip}
+      {viewer}
     </section>
   )
 }

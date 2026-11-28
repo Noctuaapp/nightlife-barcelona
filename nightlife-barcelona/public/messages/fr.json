@@ -336,7 +336,8 @@
     "music": "Musique",
     "area": "Zone",
     "no_queue": "Pas de file",
-    "atmosphere": "ambiance"
+    "atmosphere": "ambiance",
+    "hoursVariable": "Selon la programmation"
   },
   "footer": {
     "tagline": "La plateforme de vie nocturne de Barcelone. Trouvez les meilleurs clubs, événements et services nocturnes.",
@@ -1072,7 +1073,11 @@
     "stopAt": "Arrêt {name}",
     "reviewsGoogleFallback": "En attendant, voyez ce qu'on en dit sur Google Maps",
     "reviewOtherLang": "Dans une autre langue",
-    "relatedTonight": "Lieux similaires ouverts ce soir"
+    "relatedTonight": "Lieux similaires ouverts ce soir",
+    "allPhotos": "Voir les {n} photos",
+    "fgVibe": "Ambiance",
+    "fgFun": "À faire",
+    "fgServices": "Services"
   },
   "eventPage": {
     "dateTbc": "Date à confirmer",
@@ -2439,6 +2444,8 @@
     "noHours": "Horaires à confirmer",
     "durH": "{h} h",
     "durM": "{m} min",
-    "durHM": "{h} h {m} min"
+    "durHM": "{h} h {m} min",
+    "variable": "Selon la programmation",
+    "variableHint": "Ce jour-là, ça ouvre selon les soirées : consulte leur agenda."
   }
 }

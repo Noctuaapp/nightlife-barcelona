@@ -1,15 +1,22 @@
 // En qué páginas sale el aviso de registro de fuera de las fichas (JoinNoctuaPrompt).
 //
-// Sale en la portada, la lista de clubs y las páginas de barrio, zona y música. Se deja fuera a
-// propósito (06/11/2026): Esenciales, porque quien entra ahí suele necesitar ayuda ya (farmacia,
-// urgencias, taxi, baño…) y la tarjeta le tapaba el botón «Me ha pasado algo» y los accesos rápidos;
-// el mapa (pantalla completa); «Planifica tu noche» (el aviso taparía los botones del asistente: ahí ya
-// hay un aviso propio al guardar el plan); el perfil, el login y el registro.
+// Desde el 28/11/2026 sale en TODAS las páginas a quien entra sin cuenta («que le salga a cualquier usuario que entre en
+// cualquier página»), también en Esenciales, el mapa y Planifica tu noche (antes se dejaban fuera para no tapar botones; el
+// aviso se cierra con la cruz y no vuelve en días). Siguen las mismas reglas de siempre (JoinNoctuaCard): espera unos segundos,
+// sale una sola vez por visita y, si se cierra, descansa 1–3 días.
+//
+// Solo se deja fuera:
+//   · las fichas de club y de evento, porque ya llevan su propio aviso (con el nombre del local, para medir el embudo);
+//   · donde no tiene sentido o molesta: entrar, crear cuenta, recuperar contraseña, la comprobación de edad, la página de
+//     bloqueo, el admin y los paneles de dueños y organizadores (ahí siempre hay sesión).
 
-const EXACT = new Set(["/", "/clubs"])
-const SECTIONS = ["/barrio", "/zona", "/musica"]
+const NEVER = ["/login", "/signup", "/recuperar", "/confirm-age", "/blocked", "/admin", "/mi-club", "/mi-festival", "/profile"]
+// Fichas con aviso propio: /clubs/<local>, /event/<evento>, /club-event/<noche>. La lista /clubs sí lleva el de página.
+const OWN_PROMPT = [/^\/clubs\/[^/]+\/?$/, /^\/event\/.+/, /^\/club-event\/.+/]
 
 export function joinPromptApplies(pathname: string): boolean {
-  if (EXACT.has(pathname)) return true
-  return SECTIONS.some((s) => pathname === s || pathname.startsWith(`${s}/`))
+  if (!pathname) return false
+  if (NEVER.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return false
+  if (OWN_PROMPT.some((re) => re.test(pathname))) return false
+  return true
 }

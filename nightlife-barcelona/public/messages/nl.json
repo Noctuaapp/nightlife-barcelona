@@ -336,7 +336,8 @@
     "music": "Muziek",
     "area": "Gebied",
     "no_queue": "Geen wachtrij",
-    "atmosphere": "sfeer"
+    "atmosphere": "sfeer",
+    "hoursVariable": "Afhankelijk van het programma"
   },
   "footer": {
     "tagline": "Barcelona's nachtleven platform. Vind de beste clubs, evenementen en nachtelijke diensten.",
@@ -1072,7 +1073,11 @@
     "stopAt": "Halte {name}",
     "reviewsGoogleFallback": "Bekijk ondertussen wat men op Google Maps zegt",
     "reviewOtherLang": "In een andere taal",
-    "relatedTonight": "Vergelijkbare plekken die vanavond open zijn"
+    "relatedTonight": "Vergelijkbare plekken die vanavond open zijn",
+    "allPhotos": "Bekijk alle {n} foto's",
+    "fgVibe": "Sfeer",
+    "fgFun": "Wat te doen",
+    "fgServices": "Voorzieningen"
   },
   "eventPage": {
     "dateTbc": "Datum nog niet bekend",
@@ -2439,6 +2444,8 @@
     "noHours": "Openingstijden nog niet bekend",
     "durH": "{h} h",
     "durM": "{m} min",
-    "durHM": "{h} h {m} min"
+    "durHM": "{h} h {m} min",
+    "variable": "Afhankelijk van het programma",
+    "variableHint": "Deze dag gaat het open afhankelijk van events: bekijk hun agenda."
   }
 }

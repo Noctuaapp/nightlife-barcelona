@@ -29,6 +29,18 @@ const TOGGLES: Toggle[] = [
   ...EXTRA_FEATURES.map((f) => ({ field: f.field, labelKey: f.labelKey, icon: f.icon })),
 ]
 
+// Grupos (28/11/2026): antes todas las etiquetas iban en un montón de píldoras iguales (círculo blanco + texto) y no se distinguía
+// el ambiente del local (LGTBI, latino, en directo…) de lo que hay para hacer (shisha, karaoke, dardos…) ni de los servicios
+// (terraza, guardarropa, reservas…). Ahora van por grupos, en una rejilla de fichas con el icono en un cuadrado violeta.
+// Lo que no está en «ambiente» ni en «qué hacer» cae en «servicios» (también las características nuevas que se añadan).
+const VIBE = ["lgtbi_friendly", "swinger_friendly", "hot_shows", "live_music", "latin_music", "dance_floor"]
+const FUN = ["karaoke", "darts", "has_foosball", "games", "shisha", "sports_tv", "cocktails", "food"]
+const GROUPS: { key: string; titleKey: string; fallback: string; pick: (field: string) => boolean }[] = [
+  { key: "vibe", titleKey: "clubPage.fgVibe", fallback: "Ambiente", pick: (f) => VIBE.includes(f) },
+  { key: "fun", titleKey: "clubPage.fgFun", fallback: "Qué hacer", pick: (f) => FUN.includes(f) },
+  { key: "services", titleKey: "clubPage.fgServices", fallback: "Servicios", pick: (f) => !VIBE.includes(f) && !FUN.includes(f) },
+]
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Club = Record<string, any>
 
@@ -60,6 +72,11 @@ export default function ClubFeatures({ club, capacity, isAdmin }: { club: Club; 
   }
 
   const active = TOGGLES.filter((f) => values[f.field])
+  const groups = GROUPS.map((g) => ({ ...g, items: active.filter((f) => g.pick(f.field)) })).filter((g) => g.items.length > 0)
+  const title = (key: string, fallback: string) => {
+    const v = t(key)
+    return v && v !== key ? v : fallback
+  }
   // Datos con valor (dresscode, aforo): fichas con etiqueta pequeña y el dato grande. Los servicios (sí/no) son píldoras.
   const facts = [
     dressCodeOf(club) && { key: "dresscode", label: t("clubPage.fDresscode"), value: dressCodeLabel(dressCodeOf(club), t), hint: dressCodeHint(dressCodeOf(club), t) },
@@ -71,8 +88,8 @@ export default function ClubFeatures({ club, capacity, isAdmin }: { club: Club; 
       {facts.length > 0 && (
         <dl className={`grid gap-2 ${facts.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
           {facts.map((f) => (
-            <div key={f.key} className="min-w-0 rounded-2xl border border-white/10 bg-[#14111c] px-4 py-3">
-              <dt className="text-[11px] font-semibold text-zinc-400">{f.label}</dt>
+            <div key={f.key} className="min-w-0 rounded-2xl bg-white/[0.05] px-4 py-3 ring-1 ring-white/[0.08]">
+              <dt className="text-[12px] font-semibold text-zinc-400">{f.label}</dt>
               <dd className="mt-0.5 break-words text-[17px] font-extrabold leading-snug text-white">{f.value}</dd>
               {f.hint && <dd className="mt-0.5 text-xs leading-snug text-zinc-400">{f.hint}</dd>}
             </div>
@@ -80,20 +97,24 @@ export default function ClubFeatures({ club, capacity, isAdmin }: { club: Club; 
         </dl>
       )}
 
-      {active.length > 0 && (
-        <ul className={`flex flex-wrap gap-2 ${facts.length > 0 ? "mt-3" : ""}`}>
-          {active.map((f) => (
-            <li
-              key={f.field}
-              className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-full bg-[#23202d] py-1.5 pl-1.5 pr-4 text-[13px] font-semibold leading-snug text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] sm:text-sm"
-            >
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white text-[#0a0910]">
-                <Icon name={f.icon} className="h-3.5 w-3.5" />
-              </span>
-              <span className="min-w-0 break-words">{t(f.labelKey)}</span>
-            </li>
+      {groups.length > 0 && (
+        <div className={`space-y-5 ${facts.length > 0 ? "mt-5" : ""}`}>
+          {groups.map((g) => (
+            <div key={g.key}>
+              {groups.length > 1 && <p className="mb-2 text-[12.5px] font-semibold text-zinc-400">{title(g.titleKey, g.fallback)}</p>}
+              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {g.items.map((f) => (
+                  <li key={f.field} className="flex min-w-0 items-center gap-2.5 rounded-xl bg-white/[0.04] px-2.5 py-2 ring-1 ring-white/[0.07]">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand/15 text-brand-soft">
+                      <Icon name={f.icon} className="h-4 w-4" />
+                    </span>
+                    <span className="min-w-0 break-words text-[13px] font-semibold leading-tight text-white sm:text-[13.5px]">{t(f.labelKey)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
 
       {isAdmin && (

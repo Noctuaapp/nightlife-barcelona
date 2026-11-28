@@ -7,7 +7,7 @@ import { InlineEditText } from "../admin/InlineEdit"
 import { useLanguage } from "../../context/LanguageContext"
 import { useClubText } from "../../lib/useClubText"
 import { madridClock } from "../../lib/clubHours"
-import { dayRuns, groupRows, rowsFromClub } from "../../lib/clubHoursEditor"
+import { dayRuns, groupRows, isVariableRow, rowsFromClub } from "../../lib/clubHoursEditor"
 
 // Horario de la ficha como lo lee la gente (12/11/2026): siete bolitas con los días de la semana, encendidas las noches
 // en que abre el local, y debajo las horas. Antes era una celda de la rejilla de datos con el texto tal como se guarda
@@ -56,12 +56,16 @@ export default function ClubHoursWeek({
   }, [])
 
   const groups = groupRows(rows)
+  // Días que abren «según programación» (28/11/2026): sin hora fija, p. ej. entre semana según conciertos o sesiones.
+  const variable = legacy ? [] : rows.flatMap((r, i) => (isVariableRow(r) ? [i] : []))
   const anyDay = rows.some((r) => r.on)
-  const structured = !legacy && groups.length > 0
+  const structured = !legacy && (groups.length > 0 || variable.length > 0)
   // Qué pasa esta noche: la hora de esa noche, o que no abre.
   const tonightRow = tonight !== null && structured ? rows[tonight] : null
   const tonightTime = tonightRow && tonightRow.on ? groups.find((g) => g.days.includes(tonight as number))?.time ?? null : null
   const tonightClosed = tonight !== null && structured && !rows[tonight].on
+  const tonightVariable = tonight !== null && variable.includes(tonight)
+  const variableLabel = t("club.hoursVariable")
 
   return (
     <section className="mx-auto mt-3 max-w-6xl px-4 sm:px-6" aria-labelledby="club-hours-title">
@@ -73,13 +77,13 @@ export default function ClubHoursWeek({
               {t("club.hours")}
             </h2>
           </div>
-          {(tonightTime || tonightClosed) && (
+          {(tonightTime || tonightClosed || tonightVariable) && (
             <p
               className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold leading-none ${
-                tonightTime ? "border-brand/50 bg-brand/15 text-brand-soft" : "border-white/10 bg-white/5 text-zinc-300"
+                tonightTime ? "border-brand/50 bg-brand/15 text-brand-soft" : tonightVariable ? "border-dashed border-brand/60 text-brand-soft" : "border-white/10 bg-white/5 text-zinc-300"
               }`}
             >
-              {tonightTime ? `${t("nav.tonight")} · ${tonightTime}` : t("attendance.closedTonight")}
+              {tonightTime ? `${t("nav.tonight")} · ${tonightTime}` : tonightVariable ? `${t("nav.tonight")} · ${variableLabel}` : t("attendance.closedTonight")}
             </p>
           )}
         </div>
@@ -90,7 +94,11 @@ export default function ClubHoursWeek({
               <li
                 key={i}
                 className={`mx-auto grid aspect-square w-full max-w-11 place-items-center rounded-full text-[13px] font-bold sm:mx-0 sm:h-10 sm:w-10 sm:max-w-none ${
-                  r.on ? "bg-brand text-white shadow-[0_0_18px_-3px_rgba(124,92,255,.85)]" : "border border-white/15 text-zinc-500"
+                  isVariableRow(r) && !legacy
+                    ? "border-2 border-dashed border-brand/70 text-brand-soft"
+                    : r.on
+                      ? "bg-brand text-white shadow-[0_0_18px_-3px_rgba(124,92,255,.85)]"
+                      : "border border-white/15 text-zinc-500"
                 } ${tonight === i ? "ring-2 ring-white/85 ring-offset-2 ring-offset-surface" : ""}`}
               >
                 {initials[i]}
@@ -102,7 +110,7 @@ export default function ClubHoursWeek({
         <div className={`min-w-0 sm:flex-1 ${anyDay ? "mt-3.5 border-t border-white/10 pt-3 sm:mt-0 sm:border-0 sm:pt-0 sm:pl-2" : "mt-3.5 sm:mt-0"}`}>
           {legacy ? (
             <p className="break-words text-[13px] font-semibold leading-snug text-ink sm:text-sm">{ct.hours(legacy, openDays)}</p>
-          ) : groups.length === 1 ? (
+          ) : groups.length === 1 && variable.length === 0 ? (
             <p className="font-display text-base leading-tight text-ink sm:text-lg">{groups[0].time}</p>
           ) : (
             <dl>
@@ -112,6 +120,12 @@ export default function ClubHoursWeek({
                   <dd className="font-display text-sm text-ink sm:text-base">{g.time}</dd>
                 </div>
               ))}
+              {variable.length > 0 && (
+                <div className="flex items-baseline justify-between gap-4 border-t border-white/10 py-1.5 first:border-t-0 first:pt-0 last:pb-0 sm:justify-start sm:gap-6">
+                  <dt className="text-sm text-zinc-300 sm:w-24">{dayRuns(variable, long)}</dt>
+                  <dd className="text-sm font-semibold text-brand-soft">{variableLabel}</dd>
+                </div>
+              )}
             </dl>
           )}
           {/* Solo admin (27/11/2026): antes salía siempre la línea «Texto guardado: …» en letra pequeña, que quedaba mal en la

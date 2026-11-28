@@ -6,7 +6,6 @@ import Link from "../system/CityLink"
 import { cityOfClub, otherCityName } from "../../lib/cities"
 import { selectAllPages } from "../../lib/fetchAll"
 import Image from "../ui/SafeImage" // <Image> que nunca deja una foto rota
-import HeroImage from "../ui/HeroImage"
 import { useLanguage } from "../../context/LanguageContext"
 import { useClubText } from "../../lib/useClubText"
 import { textItems, useTranslatedTexts } from "../../lib/useTranslatedTexts"
@@ -74,8 +73,10 @@ function Panel({ children, className = "" }: { children: React.ReactNode; classN
   return <div className={`rounded-card border border-white/10 bg-surface p-4 sm:p-7 ${className}`}>{children}</div>
 }
 
+// Títulos de sección más marcados (28/11/2026): antes eran casi del mismo tamaño y peso que el texto y todo parecía del mismo
+// nivel.
 function PanelTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="mb-3 text-base font-semibold text-ink sm:mb-5 sm:text-lg">{children}</h2>
+  return <h2 className="mb-3 text-lg font-bold tracking-tight text-ink sm:mb-5 sm:text-xl">{children}</h2>
 }
 
 export default function ClubPageContent({ club, clubEvents, clubSessions = [], initialRelated }: { club: any; clubEvents: any[]; clubSessions?: any[]; initialRelated?: any[] }) {
@@ -428,32 +429,39 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
   const routeTone = "act-route"
 
   return (
-    <main className="relative min-h-screen bg-night pb-28 text-ink lg:pb-16">
-      {/* PORTADA (03/11/2026): más baja, con el nombre, la valoración y si está abierto encima de la foto.
-          Antes el título quedaba debajo, en otro bloque, y entre la foto y los datos había 700 px. */}
+    <main className="ficha relative min-h-screen bg-night pb-28 text-ink lg:pb-16">
+      {/* PORTADA (28/11/2026): las fotos en grande arriba (ClubGallery «hero»: carrusel a todo el ancho en el móvil, mosaico en
+          ordenador) y el nombre DEBAJO, sobre fondo limpio. Antes la foto era pequeña, centrada sobre un fondo desenfocado, con el
+          texto encima y un degradado oscuro; las demás fotos iban en una tira de miniaturas más abajo. */}
       <section className="relative">
-        <div className={`relative h-[40vh] max-h-[500px] min-h-[280px] w-full overflow-hidden lg:h-[46vh] ${tempClosed ? "[&_img]:opacity-60 [&_img]:grayscale" : ""}`}>
-          <HeroImage src={club.image} alt={club.name} fallback={FALLBACK_CLUB_IMAGE} />
-          <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-night from-[3%] via-night/60 via-45% to-night/10" />
-          {/* Cerrado temporalmente (30/10/2026): banda ámbar sobre la foto, a primera vista (no es un popup). */}
-          {tempClosed && (
-            <div className="absolute inset-x-0 top-0 flex items-center justify-center gap-2 bg-warn px-4 py-2.5 text-center text-sm font-bold text-night" role="status">
-              <Icon name="hourglass" className="h-4 w-4 shrink-0" />
-              {t("clubPage.tempClosed")}
-            </div>
-          )}
+        {/* Cerrado temporalmente (30/10/2026): banda ámbar a primera vista (no es un popup). */}
+        {tempClosed && (
+          <div className="flex items-center justify-center gap-2 bg-warn px-4 py-2.5 text-center text-sm font-bold text-night" role="status">
+            <Icon name="hourglass" className="h-4 w-4 shrink-0" />
+            {t("clubPage.tempClosed")}
+          </div>
+        )}
+        <div className={`relative ${tempClosed ? "[&_img]:opacity-60 [&_img]:grayscale" : ""}`}>
+          <ClubGallery
+            hero
+            images={allImages}
+            fallback={FALLBACK_CLUB_IMAGE}
+            name={club.name}
+            edit={{ table: "clubs", id: club.id, bucket: "club-photos", gallery: Array.isArray(club.gallery) ? club.gallery : [] }}
+          />
+          <InlineEditImage table="clubs" id={club.id} field="image" bucket="club-images" label="Cambiar foto" />
+        </div>
 
-          <div className="absolute inset-x-0 bottom-0 pb-5 sm:pb-7">
-            <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="mx-auto max-w-6xl px-4 pt-5 sm:px-6 sm:pt-6">
               {(club.trending || club.sold_out || club.verified) && (
                 <div className="mb-2 flex flex-wrap gap-1.5">
                   {club.verified && (
-                    <span className="flex items-center gap-1.5 rounded-full border border-white/15 bg-night/70 px-2.5 py-1 text-[11px] font-semibold text-ink">
+                    <span className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-ink">
                       <Icon name="check" className="h-3 w-3 text-brand-soft" /> {t("clubPage.verified")}
                     </span>
                   )}
                   {club.trending && (
-                    <span className="flex items-center gap-1.5 rounded-full border border-white/15 bg-night/70 px-2.5 py-1 text-[11px] font-semibold text-ink">
+                    <span className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1 text-[11px] font-semibold text-ink">
                       <Icon name="flame" className="h-3 w-3 text-warn" /> {t("club.trending")}
                     </span>
                   )}
@@ -468,7 +476,7 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
               <p className="text-[13px] font-semibold text-brand-soft empty:hidden sm:text-sm">
                 <InlineEditText table="clubs" id={club.id} field="music" value={isAdmin ? club.music : ct.music(club.music)} emptyLabel="añadir estilo musical" />
               </p>
-              <h1 className="font-display mt-0.5 break-words text-[2rem] leading-[1.04] text-ink [text-shadow:0_2px_24px_rgba(0,0,0,0.55)] sm:text-5xl lg:text-6xl">
+              <h1 className="font-display mt-0.5 break-words text-[2rem] leading-[1.04] text-ink sm:text-5xl lg:text-6xl">
                 <InlineEditText table="clubs" id={club.id} field="name" value={club.name} />
               </h1>
 
@@ -492,10 +500,6 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
                 )}
                 {/* «Abierto ahora / Cerrado ahora» se ha ido al pase de esta noche, justo debajo (27/11/2026). */}
               </div>
-            </div>
-          </div>
-
-          <InlineEditImage table="clubs" id={club.id} field="image" bucket="club-images" label="Cambiar foto" />
         </div>
       </section>
 
@@ -734,18 +738,6 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
 
           {/* COLUMNA PRINCIPAL */}
           <div className="order-2 flex min-w-0 flex-col gap-4 lg:col-span-2 lg:col-start-1 lg:row-start-1 lg:gap-6">
-            {/* FOTOS: tira de miniaturas (ver ClubGallery «dense»). Sin fotos extra no se pinta nada. */}
-            <div className="-mx-4 sm:-mx-6 [&>section]:mt-0">
-              <ClubGallery
-                compact
-                dense
-                images={allImages}
-                coverAbove={!!club.image}
-                name={club.name}
-                edit={{ table: "clubs", id: club.id, bucket: "club-photos", gallery: Array.isArray(club.gallery) ? club.gallery : [] }}
-              />
-            </div>
-
             {/* REGISTRO: solo lo ve quien no tiene sesión (ver JoinNoctuaCard). En su mismo hueco, quien
                 acaba de crear la cuenta ve el primer reto (ver WelcomeChallenge). */}
             <div className="-mx-4 sm:-mx-6 [&>section]:mt-0 empty:hidden">
@@ -782,6 +774,9 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
                 </button>
               )}
             </Panel>
+
+            {/* FOTOS (28/11/2026): su propia sección, con las fotos en grande, debajo de la descripción. La portada va arriba. */}
+            <ClubGallery strip images={allImages} coverAbove name={club.name} />
 
             <div role="tablist" className="scrollbar-none sticky top-[72px] z-20 sm:top-20 -mx-4 flex gap-2 overflow-x-auto bg-night/95 px-4 py-2.5 backdrop-blur sm:mx-0 sm:px-0">
               {tabs.map((tab) => (

@@ -1079,7 +1079,11 @@ a.ess-pin:hover, a.ess-pin:focus-visible { transform: translate(-50%, -50%) scal
    PLANIFICA TU NOCHE (rediseño del 27/11/2026, app/plan/page.tsx)
    ===================================================================== */
 /* Planes de un toque */
-.pl-presets { display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 6px; scrollbar-width: none; }
+/* Móvil (28/11/2026): los planes van en cuadrícula de 2 y los filtros saltan de línea, en vez de filas que se salían por la
+   derecha y parecían cortadas. A partir de 640 px vuelven las filas deslizables. */
+.pl-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pl-presets > .pl-preset:last-child:nth-child(odd) { grid-column: span 2; }
+@media (min-width: 640px) { .pl-presets { display: flex; overflow-x: auto; scrollbar-width: none; } .pl-presets > .pl-preset:last-child:nth-child(odd) { grid-column: auto; } }
 .pl-presets::-webkit-scrollbar { display: none; }
 @media (min-width: 640px) { .pl-presets { margin: 0; padding: 2px 0 6px; } }
 .pl-preset { --acc: #c4b5fd; position: relative; display: flex; flex: 0 0 auto; flex-direction: column; gap: 14px; width: 168px; min-height: 118px; border-radius: 20px; padding: 14px; text-align: left; background: #14172c; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); transition: background-color 0.15s ease, box-shadow 0.15s ease; }
@@ -1090,8 +1094,8 @@ a.ess-pin:hover, a.ess-pin:focus-visible { transform: translate(-50%, -50%) scal
 /* La mesa de mezclas */
 .pl-mixer { border-radius: 22px; padding: 16px; background: linear-gradient(170deg, #161a33, #0f1124); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 30px 60px -40px #000; }
 .pl-row + .pl-row { margin-top: 16px; }
-.pl-lab { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 12px; font-weight: 700; color: #aaa6c4; }
-.pl-chips { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: none; }
+.pl-lab { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 12.5px; font-weight: 700; color: #d2cee6; }
+.pl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .pl-chips::-webkit-scrollbar { display: none; }
 .pl-chips.pl-wrap { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; }
 @media (min-width: 1024px) { .pl-chips { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; } }
@@ -1119,7 +1123,7 @@ a.ess-pin:hover, a.ess-pin:focus-visible { transform: translate(-50%, -50%) scal
 .pl-time { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; color: #c4b5fd; line-height: 22px; }
 .pl-kind { border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 800; line-height: 18px; color: #0a0910; background: #c4b5fd; }
 .pl-kind.is-home { background: #7dd3fc; }
-.pl-card { display: grid; grid-template-columns: 112px minmax(0, 1fr); margin-top: 8px; overflow: hidden; border-radius: 20px; background: #15131f; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09); }
+.pl-card { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 8px; overflow: hidden; border-radius: 20px; background: #15131f; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09); }
 @media (min-width: 640px) { .pl-card { grid-template-columns: 150px minmax(0, 1fr); } }
 .pl-photo { position: relative; display: block; min-height: 124px; background: #1f1c2b; }
 .pl-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -1138,3 +1142,43 @@ a.ess-pin:hover, a.ess-pin:focus-visible { transform: translate(-50%, -50%) scal
 .pl-share:hover { filter: brightness(1.06); }
 .pl-share:disabled { opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) { .pl-preset, .pl-chip, .pl-seg button, .pl-swap, .pl-home { transition: none; } }
+/* Planifica en el móvil (28/11/2026): tarjetas de plan más bajas en la cuadrícula de 2, y en la ruta la foto va arriba y a lo
+   ancho (al lado quitaba media tarjeta y el nombre del local salía cortado). */
+@media (max-width: 639px) {
+  .pl-preset { width: auto; min-height: 0; gap: 10px; padding: 12px; }
+  .pl-photo { min-height: 0; aspect-ratio: 16 / 8; }
+}
+
+/* Informe para el local (27/11/2026, /admin/informe): al imprimir o «Guardar como PDF» solo sale la hoja, en blanco y
+   con sus colores (barras y cajas incluidas). Todo lo demás de la página (barra de trabajo, avisos, franjas) se oculta. */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  body:has(.lr-sheet) * { visibility: hidden !important; }
+  body:has(.lr-sheet) .lr-sheet,
+  body:has(.lr-sheet) .lr-sheet * { visibility: visible !important; }
+  body:has(.lr-sheet) { background: #fff !important; }
+  .lr-page { background: #fff !important; padding: 0 !important; }
+  .lr-sheet {
+    position: absolute; inset: 0 auto auto 0; width: 100%;
+    box-shadow: none !important; border-radius: 0 !important; padding: 0 !important;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+}
+
+/* Mapa en el móvil (28/11/2026): «Mi ubicación» es un botón redondo solo con el icono; con texto no cabía junto a «Lista» y
+   «Abierto ahora» y quedaba cortado. A partir de 640 px vuelve el texto. */
+.map-locate { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; }
+@media (min-width: 640px) { .map-locate { width: auto; height: auto; padding: 9px 16px; } }
+
+/* Fichas de club y de evento (28/11/2026): «algo menos oscuro» y con más contraste. Dentro de .ficha las tarjetas son un
+   punto más claras y los grises de los textos secundarios suben de tono, para que se lea todo sin forzar la vista y los
+   títulos y datos importantes destaquen sobre el resto. Solo afecta a las fichas. */
+.ficha {
+  --color-surface: #1b1926;
+  --color-surface-2: #252232;
+  --color-muted: #b9b6c7;
+  --color-zinc-300: #dcdae4;
+  --color-zinc-400: #b6b3c3;
+  --color-zinc-500: #9895a8;
+}
+.ficha .border-white\/10 { border-color: rgb(255 255 255 / 0.12); }

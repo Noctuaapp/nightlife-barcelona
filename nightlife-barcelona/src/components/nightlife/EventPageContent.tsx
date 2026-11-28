@@ -3,7 +3,6 @@
 import { useDockLift } from "../../lib/useDockLift"
 import { useEffect, useState } from "react"
 import Image from "../ui/SafeImage" // <Image> que nunca deja una foto rota
-import HeroImage from "../ui/HeroImage"
 import { track } from "../../lib/track"
 import { outboundHost } from "../../lib/outbound"
 import FavoriteButton from "../favorites/FavoriteButton"
@@ -145,23 +144,30 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
   const routeTone = "act-route"
 
   return (
-    <main className="relative min-h-screen bg-night pb-40 text-ink lg:pb-16">
+    <main className="ficha relative min-h-screen bg-night pb-40 text-ink lg:pb-16">
+      {/* PORTADA (28/11/2026): todas las fotos en grande arriba (ClubGallery «hero») y el título debajo, sobre fondo limpio,
+          igual que en la ficha de club. Antes: foto pequeña con fondo desenfocado y la galería aparte más abajo. */}
       <section className="relative">
-        <div className="relative h-[46vh] max-h-[560px] min-h-[320px] w-full overflow-hidden">
-          <HeroImage src={event.image} alt={event.title} fallback={FALLBACK_IMAGE} />
-          <div className="absolute inset-0 bg-gradient-to-t from-night via-night/40 to-transparent" />
+        <div className="relative">
+          <ClubGallery
+            hero
+            images={allImages}
+            fallback={FALLBACK_IMAGE}
+            name={event.title}
+            edit={{ table: "events", id: event.id, bucket: "event-photos", gallery: Array.isArray(event.gallery) ? event.gallery : [] }}
+          />
           <InlineEditImage table="events" id={event.id} field="image" bucket="event-images" label="Cambiar foto" />
         </div>
 
-        <div className="relative -mt-28 px-4 sm:-mt-36 sm:px-6">
+        <div className="relative px-4 pt-5 sm:px-6 sm:pt-6">
           <div className="mx-auto max-w-6xl">
             {(past || event.featured || event.sold_out || event.vip_tables) && (
               <div className="mb-3 flex flex-wrap gap-2">
                 {past && (
-                  <span className="rounded-full border border-white/15 bg-night/70 px-3 py-1.5 text-xs font-semibold text-zinc-300">{t("event.finished")}</span>
+                  <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-zinc-300">{t("event.finished")}</span>
                 )}
                 {event.featured && !past && (
-                  <span className="flex items-center gap-1.5 rounded-full border border-white/15 bg-night/70 px-3 py-1.5 text-xs font-semibold text-ink">
+                  <span className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-ink">
                     <Icon name="star" className="h-3.5 w-3.5 text-warn" /> {t("event.featured")}
                   </span>
                 )}
@@ -171,7 +177,7 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
                   </span>
                 )}
                 {event.vip_tables && !past && (
-                  <span className="flex items-center gap-1.5 rounded-full border border-white/15 bg-night/70 px-3 py-1.5 text-xs font-semibold text-ink">
+                  <span className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-ink">
                     <Icon name="sofa" className="h-3.5 w-3.5 text-brand-soft" /> {t("event.vipTable")}
                   </span>
                 )}
@@ -242,14 +248,10 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
         </section>
       )}
 
-      {/* FOTOS (29/10/2026): justo bajo los datos prácticos, no al final de la ficha. */}
-      <ClubGallery
-        compact
-        images={allImages}
-        coverAbove={!!event.image}
-        name={event.title}
-        edit={{ table: "events", id: event.id, bucket: "event-photos", gallery: Array.isArray(event.gallery) ? event.gallery : [] }}
-      />
+      {/* FOTOS (28/11/2026): sección propia con las fotos en grande; la portada va arriba. */}
+      <div className="mx-auto mt-8 max-w-6xl px-4 sm:px-6">
+        <ClubGallery strip images={allImages} coverAbove name={event.title} />
+      </div>
 
       {/* REGISTRO: solo lo ve quien no tiene sesión (ver JoinNoctuaCard). En su mismo hueco, quien
           acaba de crear la cuenta ve el primer reto (ver WelcomeChallenge). */}

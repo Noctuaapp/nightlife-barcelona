@@ -336,7 +336,8 @@
     "music": "Música",
     "area": "Zona",
     "no_queue": "Sin cola",
-    "atmosphere": "ambiente"
+    "atmosphere": "ambiente",
+    "hoursVariable": "Según programación"
   },
   "footer": {
     "tagline": "La plataforma de ocio nocturno de Barcelona. Encuentra los mejores clubs, eventos y servicios nocturnos.",
@@ -1072,7 +1073,11 @@
     "fCapacityLabel": "Aforo",
     "reviewsGoogleFallback": "Mientras tanto, mira qué dicen en Google Maps",
     "reviewOtherLang": "En otro idioma",
-    "relatedTonight": "Parecidos abiertos esta noche"
+    "relatedTonight": "Parecidos abiertos esta noche",
+    "allPhotos": "Ver las {n} fotos",
+    "fgVibe": "Ambiente",
+    "fgFun": "Qué hacer",
+    "fgServices": "Servicios"
   },
   "eventPage": {
     "dateTbc": "Fecha por confirmar",
@@ -2439,6 +2444,8 @@
     "noHours": "Horario por confirmar",
     "durH": "{h} h",
     "durM": "{m} min",
-    "durHM": "{h} h {m} min"
+    "durHM": "{h} h {m} min",
+    "variable": "Según programación",
+    "variableHint": "Este día abre según sesiones o conciertos: mira su agenda."
   }
 }

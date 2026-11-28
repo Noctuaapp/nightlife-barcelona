@@ -1037,10 +1037,10 @@ export default function PlanPage() {
                               <img src={stop.image || FALLBACK_IMAGE} alt="" loading="lazy" onError={(e) => { if (!e.currentTarget.src.startsWith("data:")) e.currentTarget.src = FALLBACK_IMAGE }} />
                             </Link>
                             <div className="min-w-0 p-3.5 sm:p-4">
-                              <Link href={stop.href} className="block truncate text-lg font-bold leading-tight text-ink hover:underline">
+                              <Link href={stop.href} className="line-clamp-2 block text-lg font-bold leading-tight text-ink hover:underline">
                                 {stop.title}
                               </Link>
-                              <p className="mt-0.5 truncate text-sm text-zinc-400">
+                              <p className="mt-1 text-sm text-zinc-300">
                                 {stop.subtitle}
                                 {stop.price ? ` · ${stop.price}` : ""}
                               </p>
@@ -1054,7 +1054,7 @@ export default function PlanPage() {
                                 </div>
                               )}
                               {stop.nearbyEssential && (
-                                <p className="mt-2 flex items-center gap-1.5 text-xs text-zinc-400">
+                                <p className="mt-2 flex items-center gap-1.5 text-xs text-zinc-300">
                                   {stop.nearbyEssential.category === "Supermarket" ? <ShoppingCart size={13} className="text-brand-soft" /> : <UtensilsCrossed size={13} className="text-brand-soft" />}
                                   {stop.nearbyEssential.name} · {stop.nearbyEssential.distance}
                                 </p>
@@ -1149,7 +1149,7 @@ export default function PlanPage() {
                             </div>
                             <div className="p-3">
                               <p className="truncate text-sm font-semibold text-ink">{club.name}</p>
-                              <p className="truncate text-xs text-zinc-400">{club.neighborhood || otherCityName(club) || "Barcelona"}</p>
+                              <p className="truncate text-xs text-zinc-300">{club.neighborhood || otherCityName(club) || "Barcelona"}</p>
                             </div>
                           </Link>
                         ))}

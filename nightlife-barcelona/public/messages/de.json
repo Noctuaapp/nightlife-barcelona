@@ -336,7 +336,8 @@
     "music": "Musik",
     "area": "Bereich",
     "no_queue": "Keine Warteschlange",
-    "atmosphere": "Atmosphäre"
+    "atmosphere": "Atmosphäre",
+    "hoursVariable": "Je nach Programm"
   },
   "footer": {
     "tagline": "Barcelonas Nachtleben-Plattform. Finde die besten Clubs, Events und Nachtservices.",
@@ -1072,7 +1073,11 @@
     "stopAt": "Haltestelle {name}",
     "reviewsGoogleFallback": "Schau dir in der Zwischenzeit die Meinungen auf Google Maps an",
     "reviewOtherLang": "In einer anderen Sprache",
-    "relatedTonight": "Ähnliche Locations, heute Nacht geöffnet"
+    "relatedTonight": "Ähnliche Locations, heute Nacht geöffnet",
+    "allPhotos": "Alle {n} Fotos ansehen",
+    "fgVibe": "Atmosphäre",
+    "fgFun": "Was man machen kann",
+    "fgServices": "Service"
   },
   "eventPage": {
     "dateTbc": "Datum folgt",
@@ -2439,6 +2444,8 @@
     "noHours": "Öffnungszeiten noch offen",
     "durH": "{h} h",
     "durM": "{m} min",
-    "durHM": "{h} h {m} min"
+    "durHM": "{h} h {m} min",
+    "variable": "Je nach Programm",
+    "variableHint": "An diesem Tag öffnet es je nach Events: schau in ihr Programm."
   }
 }

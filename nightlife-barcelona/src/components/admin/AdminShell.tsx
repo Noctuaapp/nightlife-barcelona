@@ -5,7 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   LayoutDashboard, BarChart3, BadgeCheck, Headphones, Users, Vote,
-  MessageSquare, Ban, Wrench, Flag, Star, Activity, Menu, X, ExternalLink, Trophy, History, Bell, Footprints, TrendingUp, Inbox, Lightbulb, Moon, Sunrise, MapPin, type LucideIcon,
+  MessageSquare, Ban, Wrench, Flag, Star, Activity, Menu, X, ExternalLink, Trophy, History, Bell, Footprints, TrendingUp, Inbox, Lightbulb, Moon, Sunrise, MapPin, FileText, type LucideIcon,
 } from "lucide-react"
 import { supabase } from "../../lib/supabase"
 import { SECTION_ICONS } from "../../lib/sectionIcons"
@@ -84,6 +84,8 @@ const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/afluencia", label: "Cuándo sale la gente", icon: Moon, city: true },
       { href: "/admin/encuestas", label: "Encuestas", icon: Vote },
       { href: "/admin/datos", label: "Datos de negocio", icon: BarChart3, city: true },
+      // Informe para el local (27/11/2026): la hoja que se enseña o se envía a un club al proponerle ser local fundador.
+      { href: "/admin/informe", label: "Informe para locales", icon: FileText },
     ],
   },
   {
