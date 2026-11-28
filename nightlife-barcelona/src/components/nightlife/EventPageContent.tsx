@@ -33,6 +33,7 @@ import { FALLBACK_IMAGE } from "../../lib/fallbackImage"
 import { InlineEditText, InlineEditImage, InlineEditTiers } from "../admin/InlineEdit"
 import { useCanEdit } from "../admin/EditAccess"
 import { safeUrl } from "../../lib/safeUrl"
+import { ticketHref } from "../../lib/affiliate"
 import { factCellClass, factsGridClass } from "../../lib/factsGrid"
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
@@ -209,7 +210,7 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
 
             <div className="mt-6 flex flex-wrap gap-3">
               {ticketUrl ? (
-                <a href={ticketUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("tickets_click", { host: outboundHost(ticketUrl) })} className={`${primaryBtn} ${ticketsTone}`}>
+                <a href={ticketHref(ticketUrl)} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("tickets_click", { host: outboundHost(ticketUrl) })} className={`${primaryBtn} ${ticketsTone}`}>
                   <Icon name="ticket" className="h-4 w-4" /> {t("clubPage.tickets")}
                 </a>
               ) : directionsUrl ? (
@@ -362,7 +363,7 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
                         </div>
                         {ticket.external_url && !event.sold_out && !past && (
                           <a
-                            href={safeUrl(ticket.external_url) || undefined}
+                            href={ticketHref(ticket.external_url)}
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => trackClick("tickets_click", { host: outboundHost(safeUrl(ticket.external_url)) })}
@@ -374,7 +375,7 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
                       </div>
                     ))
                   : ticketUrl && (
-                      <a href={ticketUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("tickets_click", { host: outboundHost(ticketUrl) })} className={`${primaryBtn} ${ticketsTone} hidden w-full lg:flex`}>
+                      <a href={ticketHref(ticketUrl)} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("tickets_click", { host: outboundHost(ticketUrl) })} className={`${primaryBtn} ${ticketsTone} hidden w-full lg:flex`}>
                         <Icon name="ticket" className="h-4 w-4" /> {t("clubPage.tickets")}
                       </a>
                     )}
@@ -448,7 +449,7 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
       <div ref={actionBarRef} className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-night/95 px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-md items-center gap-2">
           {ticketUrl ? (
-            <a href={ticketUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("tickets_click", { host: outboundHost(ticketUrl) })} className={`${primaryBtn} ${ticketsTone} flex-1 py-3`}>
+            <a href={ticketHref(ticketUrl)} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("tickets_click", { host: outboundHost(ticketUrl) })} className={`${primaryBtn} ${ticketsTone} flex-1 py-3`}>
               <Icon name="ticket" className="h-4 w-4" /> {t("clubPage.tickets")}
             </a>
           ) : directionsUrl ? (

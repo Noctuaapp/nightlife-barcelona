@@ -70,7 +70,8 @@ type Club = {
 // actualizaron, así que campos como el tipo de local, los días que abre, el metro/bus cercano,
 // el futbolín/billar y los descuentos/entrada gratis nunca tuvieron un sitio desde el que
 // editarse aunque ya se usaran en la web (ficha de club, filtros de "Planifica tu noche", etc.).
-const VENUE_TYPE_OPTIONS = ["Discoteca", "Pub", "Bar musical", "Coctelería", "Karaoke", "Bar de billar"]
+// «Local» (28/11/2026): para los sitios que no son ni discoteca ni bar de un tipo concreto.
+const VENUE_TYPE_OPTIONS = ["Discoteca", "Pub", "Bar musical", "Coctelería", "Karaoke", "Bar de billar", "Local"]
 const DAY_OPTIONS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
 
 // Etiquetas de un club, agrupadas (30/10/2026). Antes eran dos filas sueltas de botones (11 fijos y

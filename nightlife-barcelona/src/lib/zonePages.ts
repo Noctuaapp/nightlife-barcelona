@@ -18,6 +18,7 @@ export const ZONE_SLUGS: Record<string, string> = {
   esplugues: "Esplugues de Llobregat",
   "sant-feliu": "Sant Feliu de Llobregat",
   "sant-boi": "Sant Boi de Llobregat",
+  cerdanyola: "Cerdanyola del Vallès",
 }
 
 export function zoneNameBySlug(slug: string): string | null {

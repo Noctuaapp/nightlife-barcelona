@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, type ChangeEvent, type ReactNode } from "react"
 import Link from "../../components/system/CityLink" // 16/11/2026: el «Volver al inicio» («/») va a la portada de la ciudad en pantalla (lib/cityMemory.ts)
 
-import { Upload, X, Pencil, Trash2, Check, ExternalLink, Copy, BadgeCheck, TrendingUp, Lock, Files } from "lucide-react"
+import { Upload, X, Pencil, Trash2, Check, ExternalLink, Copy, BadgeCheck, TrendingUp, Lock, Files, QrCode, ListChecks } from "lucide-react"
 import Header from "../../components/layout/Header"
 import BottomNav from "../../components/layout/BottomNav"
 import { supabase } from "../../lib/supabase"
@@ -17,6 +17,11 @@ import { createSlug } from "../../lib/slug"
 import { prepareImageForUpload, uploadFileName, COVER_IMAGE } from "../../lib/compressImage"
 import { DRESS_CODES, dressCodeLabel, dressCodeHint } from "../../lib/dressCode"
 import ClubHoursEditor from "../../components/admin/ClubHoursEditor"
+import OwnerPromoList from "../../components/owner/OwnerPromoList"
+import OwnerFlashPromo from "../../components/owner/OwnerFlashPromo"
+import OwnerStories from "../../components/owner/OwnerStories"
+import VenueReviews from "../../components/nightlife/club/VenueReviews"
+import OwnerFaqEditor, { parseOwnerFaq, type OwnerFaq } from "../../components/owner/OwnerFaqEditor"
 import { madridToday } from "../../lib/madridDay"
 import { addDays } from "../../lib/scheduleNotices"
 import { touchCache, clubPaths, clubEventPaths } from "../../lib/touchCache"
@@ -48,6 +53,10 @@ type Club = {
   hours?: string
   image?: string
   rating?: number
+  google_rating?: number | null
+  owner_faq?: unknown
+  flash_promo?: string | null
+  flash_promo_night?: string | null
   people?: string
   dresscode?: string
   dress_code?: string | null
@@ -98,16 +107,21 @@ const VENUE_TYPE_OPTIONS = [
   { value: "Coctelería", key: "planPage.venueCocktail" },
   { value: "Karaoke", key: "planPage.venueKaraoke" },
   { value: "Bar de billar", key: "planPage.venuePool" },
+  { value: "Local", key: "planPage.venueLocal" },
 ]
 
 // Secciones del menú de arriba (id del bloque de la página + clave del texto).
 const SECTIONS = [
   { id: "resumen", label: "ownerPortal.navSummary" },
   { id: "avisos", label: "ownerPortal.navNotices" },
+  // Código Noctua, Lista Noctua y el enlace de la puerta para el personal (28/11/2026).
+  { id: "promos", label: "ownerPortal.navPromos" },
   { id: "ficha", label: "ownerPortal.navListing" },
   { id: "fotos", label: "ownerPortal.navPhotos" },
   { id: "etiquetas", label: "ownerPortal.navTags" },
   { id: "noches", label: "ownerPortal.navNights" },
+  // Opiniones de Noctua y sus respuestas (28/11/2026): antes solo se respondían desde la ficha.
+  { id: "opiniones", label: "ownerPortal.navReviews" },
   { id: "mensajes", label: "ownerPortal.navMessages" },
 ] as const
 
@@ -146,6 +160,8 @@ type ClubFormData = {
   tiktok: string
   website: string
   phone: string
+  // Preguntas del local (28/11/2026, supabase/141).
+  owner_faq: OwnerFaq[]
 }
 
 const clubToForm = (club: Club): ClubFormData => ({
@@ -183,6 +199,7 @@ const clubToForm = (club: Club): ClubFormData => ({
   tiktok: club.tiktok || "",
   website: club.website || "",
   phone: club.phone || "",
+  owner_faq: parseOwnerFaq(club.owner_faq),
 })
 
 const formToPayload = (form: ClubFormData, row: Club) => ({
@@ -222,6 +239,13 @@ const formToPayload = (form: ClubFormData, row: Club) => ({
   ...("website" in row ? { website: form.website.trim() || null } : {}),
   // Teléfono (26/11/2026, SQL 131): igual, solo si la columna ya existe.
   ...("phone" in row ? { phone: form.phone.trim() || null } : {}),
+  // Preguntas del local (28/11/2026, SQL 141): solo las que tienen pregunta y respuesta.
+  ...("owner_faq" in row
+    ? (() => {
+        const faq = form.owner_faq.map((f) => ({ q: f.q.trim(), a: f.a.trim() })).filter((f) => f.q && f.a)
+        return { owner_faq: faq.length ? faq : null }
+      })()
+    : {}),
 })
 
 // Noches del club. No llevan su propio owner_user_id: pertenecen automáticamente al dueño del
@@ -270,21 +294,22 @@ const eventToForm = (e: ClubEvent): EventFormData => ({
 })
 
 // Estilos compartidos de los campos.
-const inputClass = "w-full rounded-ctl border border-white/15 bg-night px-4 py-3 text-base text-ink outline-none transition placeholder:text-zinc-500 focus:border-brand"
+// 28/11/2026: más ligero, como las fichas (fondo apenas marcado en vez de negro).
+const inputClass = "w-full rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-base text-ink outline-none transition placeholder:text-zinc-500 focus:border-brand focus:bg-white/[0.06]"
 const labelClass = "mb-1.5 block text-sm font-semibold text-zinc-300"
 const toggle = (active: boolean) =>
-  `rounded-full px-4 py-2 text-sm font-semibold transition ${active ? "bg-brand text-white" : "border border-white/10 text-zinc-200 hover:bg-white/5"}`
+  `rounded-full px-4 py-2 text-sm font-semibold transition ${active ? "bg-brand text-white shadow-[0_6px_18px_-8px_rgba(124,92,255,0.8)]" : "border border-white/12 bg-white/[0.03] text-zinc-200 hover:bg-white/[0.07]"}`
 const uploadBox = (busy: boolean) =>
   `flex cursor-pointer items-center justify-center gap-2 rounded-ctl border border-dashed px-4 py-3 text-sm font-semibold transition ${busy ? "border-white/10 text-zinc-500" : "border-white/20 text-zinc-300 hover:border-brand hover:text-ink"}`
-const primaryBtn = "rounded-ctl bg-brand px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-strong disabled:opacity-50"
-const ghostBtn = "rounded-ctl border border-white/15 px-5 py-3 text-sm font-semibold text-ink transition hover:bg-white/5"
+const primaryBtn = "rounded-xl bg-brand px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-strong disabled:opacity-50"
+const ghostBtn = "rounded-xl border border-white/12 bg-white/[0.03] px-5 py-3 text-sm font-semibold text-ink transition hover:bg-white/[0.08]"
 
 // Tarjeta de sección con título y una línea de explicación.
 function Card({ id, title, desc, children }: { id?: string; title: string; desc?: string; children: ReactNode }) {
   return (
-    <div id={id} className="scroll-mt-36 rounded-card border border-white/10 bg-surface p-5 sm:scroll-mt-40 sm:p-6">
-      <h3 className="text-base font-semibold text-ink">{title}</h3>
-      {desc && <p className="mt-1 text-sm text-zinc-400">{desc}</p>}
+    <div id={id} className="scroll-mt-36 rounded-[22px] border border-white/10 bg-surface p-5 sm:scroll-mt-40 sm:p-7">
+      <h3 className="text-lg font-bold text-ink">{title}</h3>
+      {desc && <p className="mt-1 text-sm leading-relaxed text-zinc-300">{desc}</p>}
       <div className="mt-5">{children}</div>
     </div>
   )
@@ -739,21 +764,22 @@ export default function MiClubPage() {
     const f = EXTRA_FEATURES.find((x) => x.field === field)
     return { key: field, label: f ? t(f.labelKey) : field, extra: true }
   }
+  // 28/11/2026: los mismos grupos que ve la gente en la ficha (club/ClubFeatures): Ambiente, Diversión y Servicios,
+  // más «Hoy» (agotado). Lo que no encaje en ninguno va a Servicios.
   const tagGroups: { title: string; tags: Tag[] }[] = [
-    { title: t("ownerPortal.groupAmbience"), tags: [extra("dance_floor"), extra("live_music"), extra("latin_music"), extra("hot_shows"), core("lgtbi_friendly", "LGTBI+")] },
-    { title: t("ownerPortal.groupEntertainment"), tags: [extra("karaoke"), extra("darts"), core("has_foosball", t("explorer.attr_games")), extra("games"), extra("sports_tv")] },
-    { title: t("ownerPortal.groupFood"), tags: [extra("cocktails"), extra("food"), extra("shisha")] },
-    // Cumpleaños, eventos privados y alquiler del local (supabase/60): sale en la ficha como
-    // «Celebraciones» y como filtro en /clubs.
-    { title: t("ownerPortal.groupCelebrations"), tags: [extra("birthdays"), extra("private_events"), extra("venue_rental")] },
+    { title: t("clubPage.fgVibe"), tags: [extra("dance_floor"), extra("latin_music"), extra("live_music"), extra("hot_shows"), core("lgtbi_friendly", "LGTBI+")] },
+    { title: t("clubPage.fgFun"), tags: [extra("cocktails"), extra("food"), extra("shisha"), extra("karaoke"), extra("darts"), core("has_foosball", t("explorer.attr_games")), extra("games"), extra("sports_tv")] },
     {
-      title: t("ownerPortal.groupZones"),
+      title: t("clubPage.fgServices"),
       tags: [
+        core("table_booking", t("ownerPortal.fTables")),
+        core("vip_tables", t("event.vipTable")),
+        extra("birthdays"),
+        extra("private_events"),
+        extra("venue_rental"),
         core("terrace", t("ownerPortal.fTerrace")),
         core("smoking_area", t("ownerPortal.fSmoking")),
         extra("cigarette_machine"),
-        core("table_booking", t("ownerPortal.fTables")),
-        core("vip_tables", t("event.vipTable")),
         extra("cloakroom"),
         extra("wheelchair_accessible"),
       ],
@@ -763,7 +789,7 @@ export default function MiClubPage() {
   // Si en el futuro se añade otra etiqueta en lib/extraFeatures.ts, sale aquí sin tocar más.
   const placed = new Set(tagGroups.flatMap((g) => g.tags.map((x) => x.key)))
   const unplaced = EXTRA_FEATURES.filter((f) => !placed.has(f.field)).map((f) => extra(f.field))
-  if (unplaced.length) tagGroups[4].tags.push(...unplaced)
+  if (unplaced.length) tagGroups[2].tags.push(...unplaced)
   // Una etiqueta de servicios solo se muestra si su columna existe en la base de datos (así, si
   // falta ejecutar un SQL, no se ofrece algo que luego fallaría al guardar).
   const visibleGroups = tagGroups
@@ -799,13 +825,17 @@ export default function MiClubPage() {
   return (
     <>
       <Header />
-      <main className="min-h-screen bg-night pb-40 pt-8 text-ink sm:pt-12">
+      {/* 28/11/2026: el portal usa el mismo tono más claro que las fichas (.ficha) y abre con la portada del local. */}
+      <main className="ficha min-h-screen bg-night pb-40 pt-6 text-ink sm:pt-10">
         <div className="mx-auto max-w-3xl px-4">
           {/* Cabecera */}
-          <div className="flex items-start gap-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {club.image && <img src={club.image} alt="" className="hidden h-20 w-20 shrink-0 rounded-card border border-white/10 object-cover sm:block" />}
-            <div className="min-w-0">
+          <div className="relative overflow-hidden rounded-[26px] border border-white/10 bg-surface">
+            {club.image && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={club.image} alt="" className="absolute inset-0 h-full w-full object-cover opacity-55" />
+            )}
+            <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-surface via-surface/85 to-surface/10" />
+            <div className={`relative px-5 pb-5 sm:px-7 sm:pb-7 ${club.image ? "pt-28 sm:pt-36" : "pt-6"}`}>
               <p className="text-sm font-semibold text-brand-soft">{t("ownerPortal.kicker")}</p>
               <h1 className="font-display mt-1 break-words text-[2rem] leading-tight sm:text-5xl">{club.name}</h1>
               {(club.verified || club.trending) && (
@@ -822,16 +852,26 @@ export default function MiClubPage() {
                   )}
                 </div>
               )}
+              <p className="mt-3 max-w-xl text-sm text-zinc-200">{t("ownerPortal.intro")}</p>
             </div>
           </div>
-          <p className="mt-4 max-w-xl text-sm text-zinc-300">{t("ownerPortal.intro")}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Link href={`/clubs/${listingSlug}`} className={`${ghostBtn} flex items-center gap-2 !py-2.5`}>
+
+          {/* En el móvil, rejilla de 2 × 2 en vez de tres filas (28/11/2026). */}
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            <Link href={`/clubs/${listingSlug}`} className={`${ghostBtn} flex items-center justify-center gap-2 !px-3 !py-2.5 text-center`}>
               <ExternalLink size={15} aria-hidden="true" /> {t("ownerPortal.viewListing")}
             </Link>
-            <button type="button" onClick={copyListingLink} className={`${ghostBtn} flex items-center gap-2 !py-2.5`}>
+            <button type="button" onClick={copyListingLink} className={`${ghostBtn} flex items-center justify-center gap-2 !px-3 !py-2.5 text-center`}>
               <Copy size={15} aria-hidden="true" /> {t("ownerPortal.copyLink")}
             </button>
+            {/* Pegatina con QR para la puerta y la barra, e insignia para su web (28/11/2026). */}
+            <Link href={`/pegatina/${listingSlug}`} className={`${ghostBtn} flex items-center justify-center gap-2 !px-3 !py-2.5 text-center`}>
+              <QrCode size={15} aria-hidden="true" /> {t("ownerPortal.sticker")}
+            </Link>
+            {/* Lista Noctua para la puerta (28/11/2026). */}
+            <Link href={`/lista/${listingSlug}`} className={`${ghostBtn} flex items-center justify-center gap-2 !px-3 !py-2.5 text-center`}>
+              <ListChecks size={15} aria-hidden="true" /> {t("ownerPortal.guestList")}
+            </Link>
           </div>
 
           {/* Menú de secciones */}
@@ -864,7 +904,7 @@ export default function MiClubPage() {
               </div>
             )}
 
-            <div className="rounded-card border border-white/10 bg-surface p-5 sm:p-6">
+            <div className="rounded-[22px] border border-white/10 bg-surface p-5 sm:p-6">
               {missing.length === 0 ? (
                 <p className="flex items-center gap-2 text-base font-semibold text-open">
                   <Check size={18} aria-hidden="true" /> {t("ownerPortal.completenessDone")}
@@ -893,8 +933,16 @@ export default function MiClubPage() {
               )}
             </div>
 
-            <div className="rounded-card border border-white/10 bg-surface p-5 sm:p-6">
-              <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
+            {/* Historias de 24 horas (28/11/2026, SQL 142). */}
+            <OwnerStories clubId={club.id} name={club.name} image={club.image || null} />
+
+            {/* Promo flash de esta noche (28/11/2026, SQL 141). */}
+            {"flash_promo" in club && (
+              <OwnerFlashPromo clubId={club.id} slug={listingSlug} initialText={club.flash_promo ?? null} initialNight={club.flash_promo_night ?? null} />
+            )}
+
+            <div className="rounded-[22px] border border-white/10 bg-surface p-5 sm:p-6">
+              <h2 className="flex items-center gap-2 text-base font-bold text-ink">
                 <span className="live-dot h-2 w-2 rounded-full bg-open" /> {t("forVenues.f2Title")}
               </h2>
               <p className="mt-2 text-sm text-zinc-300">{t("forVenues.f2Body")}</p>
@@ -940,6 +988,12 @@ export default function MiClubPage() {
               </Card>
             </section>
           )}
+
+          {/* PROMOS Y LISTA (28/11/2026): código Noctua, Lista Noctua y enlace de la puerta para el personal. */}
+          <section id="promos" className="mt-10 scroll-mt-36 sm:scroll-mt-40">
+            <h2 className="mb-4 text-xl font-bold">{t("ownerPortal.navPromos")}</h2>
+            <OwnerPromoList clubId={club.id} slug={listingSlug} />
+          </section>
 
           {/* FICHA */}
           <section id="ficha" className="mt-10 scroll-mt-36 space-y-4 sm:scroll-mt-40">
@@ -1077,6 +1131,12 @@ export default function MiClubPage() {
                 </div>
               </div>
             </Card>
+            {/* Preguntas del local (28/11/2026, SQL 141): salen en «Preguntas frecuentes» de la ficha. */}
+            {"owner_faq" in club && (
+              <Card id="preguntas" title={t("ownerPortal.faqTitle")} desc={t("ownerPortal.faqDesc")}>
+                <OwnerFaqEditor value={form.owner_faq} onChange={(next) => set("owner_faq", next)} />
+              </Card>
+            )}
           </section>
 
           {/* FOTOS */}
@@ -1194,9 +1254,18 @@ export default function MiClubPage() {
             </p>
           </div>
 
+          {/* OPINIONES (28/11/2026): las mismas opiniones de Noctua de la ficha, para responderlas desde aquí (supabase/60). */}
+          <section id="opiniones" className="mt-14 scroll-mt-36 border-t border-white/10 pt-10 sm:scroll-mt-40">
+            <h2 className="text-xl font-bold">{t("ownerPortal.navReviews")}</h2>
+            <p className="mt-2 text-sm text-zinc-300">{t("ownerPortal.reviewsIntro")}</p>
+            <div className="mt-5 rounded-[22px] border border-white/10 bg-surface p-5 sm:p-6">
+              <VenueReviews venueType="club" venueId={club.id} isOwner />
+            </div>
+          </section>
+
           {/* NOCHES */}
           <section id="noches" className="mt-14 scroll-mt-36 border-t border-white/10 pt-10 sm:scroll-mt-40">
-            <h2 className="text-xl font-semibold">{t("ownerPortal.nightsTitle")}</h2>
+            <h2 className="text-xl font-bold">{t("ownerPortal.nightsTitle")}</h2>
             <p className="mt-2 text-sm text-zinc-300">{t("ownerPortal.nightsIntro")}</p>
 
             <div className="mt-6" id="nueva-noche">
@@ -1245,7 +1314,7 @@ export default function MiClubPage() {
             ) : (
               <ul className="mt-6 space-y-3">
                 {events.map((event) => (
-                  <li key={event.id} className="rounded-card border border-white/10 bg-surface p-5">
+                  <li key={event.id} className="rounded-[22px] border border-white/10 bg-surface p-5">
                     {editingEventId === event.id ? (
                       <div>
                         <h3 className="mb-4 text-lg font-semibold">{t("ownerPortal.editing").replace("{name}", event.title)}</h3>
@@ -1299,9 +1368,9 @@ export default function MiClubPage() {
 
           {/* MENSAJES */}
           <section id="mensajes" className="mt-14 scroll-mt-36 space-y-4 border-t border-white/10 pt-10 sm:scroll-mt-40">
-            <h2 className="text-xl font-semibold">{t("ownerPortal.navMessages")}</h2>
+            <h2 className="text-xl font-bold">{t("ownerPortal.navMessages")}</h2>
 
-            <div className="rounded-card border border-white/10 bg-surface p-5 sm:p-6">
+            <div className="rounded-[22px] border border-white/10 bg-surface p-5 sm:p-6">
               <h3 className="flex items-center gap-2 text-base font-semibold text-ink">
                 <Lock size={16} className="text-brand-soft" aria-hidden="true" /> {t("ownerPortal.noctuaTitle")}
               </h3>
@@ -1317,7 +1386,10 @@ export default function MiClubPage() {
                 </div>
                 <div className="flex items-center justify-between gap-3 rounded-ctl border border-white/10 px-4 py-2.5">
                   <dt className="text-sm text-zinc-300">{t("ownerPortal.noctuaRating")}</dt>
-                  <dd className="text-sm font-semibold text-ink">{club.rating ? `★ ${club.rating}` : "—"}</dd>
+                  <dd className="text-sm font-semibold text-ink">
+                    {/* Si Noctua aún no tiene valoración propia, la de Google (28/11/2026): antes salía «—» y confundía. */}
+                    {club.rating ? `★ ${club.rating}` : club.google_rating ? `★ ${club.google_rating.toLocaleString(dateLocale)} · Google` : "—"}
+                  </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3 rounded-ctl border border-white/10 px-4 py-2.5">
                   <dt className="shrink-0 text-sm text-zinc-300">{t("ownerPortal.noctuaLink")}</dt>

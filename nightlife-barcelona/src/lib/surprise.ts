@@ -122,9 +122,12 @@ export type SurpriseResult = { club: Club; note: SurpriseNote; candidates: Club[
 export function pickSurprise(input: SurpriseInput): SurpriseResult | null {
   const { clubs, mood, extras, zone, near, pos, denied, seen, rand = Math.random, isOpen = effectiveOpenNow } = input
 
-  const zoned = zone ? clubs.filter((c) => c && c.name && zoneOf(c) === zone) : clubs
+  // Los locales de ambiente LGTBI+ solo salen si se marca ese filtro, y los clubs swinger nunca: aquí no hay filtro para ellos
+  // y no son una sorpresa para cualquiera (28/11/2026). Se quitan antes de todo, así tampoco salen en los planes de reserva.
+  const eligible = clubs.filter((c) => c && (extras.lgtbi || c.lgtbi_friendly !== true) && c.swinger_friendly !== true)
+  const zoned = zone ? eligible.filter((c) => c && c.name && zoneOf(c) === zone) : eligible
   // Nunca un local cerrado ni donde a esta persona no le dejaron entrar (lib/deniedVenues).
-  const usable = (zoned.length > 0 ? zoned : clubs).filter(
+  const usable = (zoned.length > 0 ? zoned : eligible).filter(
     (c) => c && c.name && !denied.has(Number(c.id)) && !c.temporarily_closed && !isClosedTonight(c.schedule_notices)
   )
   if (usable.length === 0) return null

@@ -18,6 +18,8 @@ type Kind = { label: string; article: "un" | "una" }
 
 export function venueKind(venueType: string | null | undefined): Kind {
   const v = (venueType || "").toLowerCase()
+  // «Local» a secas (28/11/2026): ni discoteca ni un tipo de bar concreto.
+  if (/^\s*local\s*$/.test(v)) return { label: "Local de ocio", article: "un" }
   if (/karaoke/.test(v)) return { label: "Karaoke", article: "un" }
   if (/billar|pool/.test(v)) return { label: "Bar de billar", article: "un" }
   if (/cocktail|coctel|cóctel/.test(v)) return { label: "Coctelería", article: "una" }

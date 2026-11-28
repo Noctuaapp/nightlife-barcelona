@@ -73,6 +73,8 @@ export const BARCELONA_POSTAL_AREAS: Record<string, string[]> = {
   "08918": ["Badalona"],
   "08820": ["Prat", "El Prat"],
   "08830": ["Prat", "El Prat"],
+  "08290": ["Cerdanyola"],
+  "08193": ["Bellaterra", "Cerdanyola"],
 }
 
 // Si el texto escrito es un código postal conocido, las zonas candidatas para esa búsqueda;

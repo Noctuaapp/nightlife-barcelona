@@ -18,6 +18,7 @@ export const ZONES = [
   "Esplugues de Llobregat",
   "Sant Feliu de Llobregat",
   "Sant Boi de Llobregat",
+  "Cerdanyola del Vallès", // 28/11/2026: Sala Dresden, la UAB (Bellaterra)…
   "Madrid",
 ] as const
 
@@ -31,6 +32,7 @@ const NAME_PATTERNS: [RegExp, string][] = [
   [/esplugues/i, "Esplugues de Llobregat"],
   [/sant feliu de llobregat|sant feliu\b(?!\s+de\s+(?:codines|gu[ií]xols))/i, "Sant Feliu de Llobregat"],
   [/sant boi/i, "Sant Boi de Llobregat"],
+  [/cerdanyola|bellaterra/i, "Cerdanyola del Vallès"],
 ]
 
 function fromPostcode(text: string): string | null {
@@ -46,6 +48,7 @@ function fromPostcode(text: string): string | null {
   if (pc === "08980") return "Sant Feliu de Llobregat"
   if (pc === "08830") return "Sant Boi de Llobregat"
   if (/^0892[1-4]$/.test(pc)) return "Santa Coloma de Gramenet"
+  if (pc === "08290" || pc === "08193") return "Cerdanyola del Vallès" // 08193: Bellaterra (UAB)
   return null
 }
 

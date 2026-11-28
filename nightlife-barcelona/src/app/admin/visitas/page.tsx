@@ -1,5 +1,6 @@
 "use client"
 
+import { ownSourceLabel } from "../../../lib/sourceLabel"
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { Smartphone, Monitor, ChevronDown, User } from "lucide-react"
@@ -63,7 +64,7 @@ const SOURCE_LABELS: Record<string, string> = {
   poll: "Encuesta compartida",
   pwa: "App instalada",
 }
-const sourceLabel = (s: string | null) => (s ? SOURCE_LABELS[s] || s.replace(/^other:/, "") : "—")
+const sourceLabel = (s: string | null) => (s ? SOURCE_LABELS[s] || ownSourceLabel(s) || s.replace(/^other:/, "") : "—")
 
 const EVENT_LABELS: Record<string, string> = {
   session_start: "Entra en",

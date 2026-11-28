@@ -54,6 +54,7 @@ export function capitalize(s: string): string {
 /** Mismo criterio que venueKind() de clubSummary.ts. */
 export function venueKindKey(venueType: string | null | undefined): KindKey {
   const v = (venueType || "").toLowerCase()
+  if (/^\s*local\s*$/.test(v)) return "venue"
   if (/karaoke/.test(v)) return "karaoke"
   if (/billar|pool/.test(v)) return "pool"
   if (/cocktail|coctel|cóctel/.test(v)) return "cocktail"

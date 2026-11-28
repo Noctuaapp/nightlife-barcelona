@@ -28,6 +28,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { CITIES, type CityKey } from "../../lib/cities"
 import { fetchCityClubsFor, useSelectedCity } from "../../lib/previewCity"
 import { essentialsOfCity, scopeToCity } from "../../lib/cityEssentials"
+import { fetchStoryClubIds } from "../../lib/stories"
 
 // Qué esenciales se enseñan lo decide lib/essentials.ts (isShownEssential): solo las categorías del
 // catálogo (essentialCategories.ts), sin Hotel y sin las oficinas de Uber/Cabify que se guardaron como
@@ -463,6 +464,11 @@ export default function MapPage() {
   // «Abierto ahora» (27/11/2026): por defecto solo se ven los sitios abiertos, si hay unos cuantos abiertos (de noche).
   // null = aún sin decidir (se decide al cargar los datos).
   const [openOnly, setOpenOnly] = useState<boolean | null>(null)
+  // Locales con historias de las últimas 24 h (28/11/2026, supabase/142): su pin lleva un anillo rosa, como en Instagram.
+  const [storyIds, setStoryIds] = useState<Set<number>>(new Set())
+  useEffect(() => {
+    fetchStoryClubIds().then(setStoryIds)
+  }, [])
   // Sitio desde el que se cuentan «los de al lado» al pasar con ‹ › por la ficha.
   const [anchor, setAnchor] = useState<Club | Event | Essential | null>(null)
 
@@ -602,8 +608,9 @@ export default function MapPage() {
       const dim = state === "closed"
       const size = lit ? 40 : dim ? 28 : 32
       const halo = lit ? `0 0 0 4px ${pinColor}40, 0 0 18px ${pinColor}99,` : ""
+      const story = filter === "clubs" && storyIds.has((item as Club).id) ? "0 0 0 2.5px #0b0a10, 0 0 0 5px #ff4fa3, 0 0 14px #ff4fa399," : ""
       const el = document.createElement("div")
-      el.style.cssText = `width: ${size}px; height: ${size}px; border-radius: 50%; border: ${image ? (lit ? 3.5 : 2.5) : 2.5}px solid ${image ? ring : "#fff"}; box-shadow: ${halo} 0 2px 10px rgba(0,0,0,0.5); cursor: pointer; overflow: hidden; display: flex; align-items: center; justify-content: center; background: ${pinColor}; font-size: 11px; font-weight: 800; color: #fff; font-family: inherit; opacity: ${dim ? 0.6 : 1}; filter: ${dim ? "saturate(0.5)" : "none"}; z-index: ${lit ? 3 : dim ? 1 : 2};`
+      el.style.cssText = `width: ${size}px; height: ${size}px; border-radius: 50%; border: ${image ? (lit ? 3.5 : 2.5) : 2.5}px solid ${image ? ring : "#fff"}; box-shadow: ${story}${halo} 0 2px 10px rgba(0,0,0,0.5); cursor: pointer; overflow: hidden; display: flex; align-items: center; justify-content: center; background: ${pinColor}; font-size: 11px; font-weight: 800; color: #fff; font-family: inherit; opacity: ${dim ? 0.6 : 1}; filter: ${dim ? "saturate(0.5)" : "none"}; z-index: ${lit ? 3 : dim ? 1 : 2};`
       // Icono del pin sin foto: esencial → el de su categoría; club → copa; evento → confeti.
       const fillIcon = () => {
         const Icon = isEssential ? categoryInfo((item as Essential).category).icon : filter === "events" ? PartyPopper : Martini
@@ -663,7 +670,7 @@ export default function MapPage() {
       markersRef.current.forEach((m) => bounds.extend(m.getLngLat()))
       map.current.fitBounds(bounds, { padding: 70, maxZoom: 15, duration: 700 })
     }
-  }, [filter, mapReady, clubs, events, essentials, zone, barrio, category, city, openOnly])
+  }, [filter, mapReady, clubs, events, essentials, zone, barrio, category, city, openOnly, storyIds])
 
   useEffect(() => {
     if (urlHandledRef.current || !mapReady) return

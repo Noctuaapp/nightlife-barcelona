@@ -7,7 +7,7 @@ import type { IntlLang } from "./lang"
 //
 // Los textos que se montan con frases (título, descripción, párrafo de la ficha) viven en «tpl» de cada idioma.
 
-export type KindKey = "karaoke" | "pool" | "cocktail" | "pub" | "bar" | "live" | "club"
+export type KindKey = "karaoke" | "pool" | "cocktail" | "pub" | "bar" | "live" | "club" | "venue"
 export type Kind = { noun: string; plural: string; /** con artículo indefinido: «a nightclub», «eine Bar» */ indef: string }
 
 export type ClubTpl = {
@@ -119,6 +119,7 @@ const EN: ClubLex = {
     bar: { noun: "bar", plural: "bars", indef: "a bar" },
     live: { noun: "live music venue", plural: "live music venues", indef: "a live music venue" },
     club: { noun: "nightclub", plural: "nightclubs", indef: "a nightclub" },
+    venue: { noun: "nightlife venue", plural: "nightlife venues", indef: "a nightlife venue" },
   },
   musicLabel: {
     commercial: "commercial", latin: "Latin", electronic: "electronic", reggaeton: "reggaeton", hiphop: "hip hop", rap: "rap", trap: "trap",
@@ -181,6 +182,7 @@ const DE: ClubLex = {
     bar: { noun: "Bar", plural: "Bars", indef: "eine Bar" },
     live: { noun: "Live-Musik-Lokal", plural: "Live-Musik-Lokale", indef: "ein Live-Musik-Lokal" },
     club: { noun: "Nachtclub", plural: "Nachtclubs", indef: "ein Nachtclub" },
+    venue: { noun: "Ausgehlokal", plural: "Ausgehlokale", indef: "ein Ausgehlokal" },
   },
   musicLabel: {
     commercial: "Mainstream", latin: "Latin", electronic: "elektronische Musik", reggaeton: "Reggaeton", hiphop: "Hip-Hop", rap: "Rap", trap: "Trap",
@@ -243,6 +245,7 @@ const FR: ClubLex = {
     bar: { noun: "bar", plural: "bars", indef: "un bar" },
     live: { noun: "salle de concerts", plural: "salles de concerts", indef: "une salle de concerts" },
     club: { noun: "boîte de nuit", plural: "boîtes de nuit", indef: "une boîte de nuit" },
+    venue: { noun: "lieu de sortie", plural: "lieux de sortie", indef: "un lieu de sortie" },
   },
   musicLabel: {
     commercial: "commerciale", latin: "latine", electronic: "électronique", reggaeton: "reggaeton", hiphop: "hip-hop", rap: "rap", trap: "trap",
@@ -305,6 +308,7 @@ const IT: ClubLex = {
     bar: { noun: "bar", plural: "bar", indef: "un bar" },
     live: { noun: "locale con musica dal vivo", plural: "locali con musica dal vivo", indef: "un locale con musica dal vivo" },
     club: { noun: "discoteca", plural: "discoteche", indef: "una discoteca" },
+    venue: { noun: "locale notturno", plural: "locali notturni", indef: "un locale notturno" },
   },
   musicLabel: {
     commercial: "commerciale", latin: "latina", electronic: "elettronica", reggaeton: "reggaeton", hiphop: "hip hop", rap: "rap", trap: "trap",

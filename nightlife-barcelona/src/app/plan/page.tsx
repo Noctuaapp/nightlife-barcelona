@@ -338,6 +338,7 @@ const VENUE_TYPE_OPTIONS = [
   { value: "Coctelería", key: "venueCocktail" },
   { value: "Karaoke", key: "venueKaraoke" },
   { value: "Bar de billar", key: "venuePool" },
+  { value: "Local", key: "venueLocal" },
 ]
 const MUSIC_OPTIONS = STYLES.filter((s) => s.slug !== "electronica").map((s) => s.slug)
 const DRESSCODE_OPTIONS = ["any", ...DRESS_CODES]
@@ -585,8 +586,14 @@ export default function PlanPage() {
     const lgtbiVenueNames = new Set(clubs.filter((c) => c.lgtbi_friendly === true).map((c) => normName(c.name)))
     const isLgtbiEvent = (e: any) =>
       lgtbiVenueNames.has(normName(e.club_name)) || /\b(lgtb|lgbt|gay|queer|orgullo|pride)/i.test(String(e.title ?? ""))
+    // Los clubs swinger no entran nunca en un plan: aquí no hay opción para pedirlos (28/11/2026). Tampoco sus eventos.
+    const swingerVenueNames = new Set(clubs.filter((c) => c.swinger_friendly === true).map((c) => normName(c.name)))
     const baseClubFilters = (c: any) =>
-      !c.sold_out && c.temporarily_closed !== true && clubOpensOn(c.hours, c.open_days, dow) !== false && !(hideLgtbi && c.lgtbi_friendly === true)
+      !c.sold_out &&
+      c.temporarily_closed !== true &&
+      c.swinger_friendly !== true &&
+      clubOpensOn(c.hours, c.open_days, dow) !== false &&
+      !(hideLgtbi && c.lgtbi_friendly === true)
     const score = (list: any[]) =>
       list
         .map((c) => ({ ...c, ...scoreClub(c, prefs, t) }))
@@ -649,7 +656,7 @@ export default function PlanPage() {
     }
 
     const scoredEvents = events
-      .filter((e) => !e.sold_out && !(hideLgtbi && isLgtbiEvent(e)))
+      .filter((e) => !e.sold_out && !(hideLgtbi && isLgtbiEvent(e)) && !swingerVenueNames.has(normName(e.club_name)))
       .filter((e) => zoneFallback || !zoneSel || zoneOf(e) === zoneSel)
       .map((e) => ({ ...e, ...scoreEvent(e, prefs, todayStr, t) }))
       .sort((a, b) => b.score - a.score)

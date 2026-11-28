@@ -22,6 +22,14 @@ import { zonesPresent } from "../../lib/zones"
 import { FALLBACK_IMAGE } from "../../lib/fallbackImage"
 import { formatDistance, walkingDirectionsUrl, walkingMinutes } from "../../lib/geo"
 import { clubDistance, hasFreeEntry, MOOD_IDS, moodScore, NO_EXTRAS, pickSurprise, type Extras, type Mood, type SurpriseNote } from "../../lib/surprise"
+import { fetchCityClubsFor, useSelectedCity } from "../../lib/previewCity"
+
+// Datos que la portada no trae (para que pese menos) y que Sorpréndeme necesita para sus filtros y su ficha: terraza, entrada
+// gratis, tipo de local, pista, directo, cócteles, edad mínima y estado de la cola (28/11/2026). Antes no llegaban nunca, así
+// que «Terraza» y «Entrada gratis» no encontraban nada y la ficha salía sin esas etiquetas. Se piden una vez, al acercarse al
+// botón o al abrir.
+const DETAIL_FIELDS =
+  "id, city, latitude, longitude, terrace, free_entry_info, venue_type, dance_floor, live_music, cocktails, age_min, live_status, live_status_updated_at"
 
 // «Sorpréndeme» (rediseño completo el 05/11/2026).
 //
@@ -100,8 +108,24 @@ function directionsUrl(club: Club, pos: { lat: number; lon: number } | null): st
 
 const shortZone = (z: string) => z.replace(" de Llobregat", "").replace(" de Besòs", "").replace(" de Gramenet", "")
 
-export default function SurpriseMe({ clubs }: { clubs: Club[] }) {
+export default function SurpriseMe({ clubs: baseClubs }: { clubs: Club[] }) {
   const { t } = useLanguage()
+  const city = useSelectedCity()
+  const [details, setDetails] = useState<Map<number, Club> | null>(null)
+  const detailsReq = useRef<string | null>(null)
+  const loadDetails = useCallback(() => {
+    if (detailsReq.current === city) return
+    detailsReq.current = city
+    fetchCityClubsFor(city, DETAIL_FIELDS)
+      .then((rows) => setDetails(new Map(rows.map((r) => [Number((r as Club).id), r as Club]))))
+      .catch(() => {
+        detailsReq.current = null
+      })
+  }, [city])
+  const clubs = useMemo(
+    () => (details ? baseClubs.map((c) => (c ? { ...c, ...(details.get(Number(c.id)) || {}) } : c)) : baseClubs),
+    [baseClubs, details]
+  )
   const tc = useCityT() // los textos que nombran la ciudad salen con la que se está viendo (lib/cityText.ts)
   const levelColor = useOwnLevelColor()
   const [open, setOpen] = useState(false)
@@ -243,7 +267,10 @@ export default function SurpriseMe({ clubs }: { clubs: Club[] }) {
 
   // Al abrir ya hay sitio: no hay formulario previo.
   useEffect(() => {
-    if (open) draw({}, true)
+    if (open) {
+      loadDetails()
+      draw({}, true)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
@@ -362,7 +389,8 @@ export default function SurpriseMe({ clubs }: { clubs: Club[] }) {
     }
   }
 
-  const card: Club | null = phase === "result" ? trail.items[trail.at] || null : null
+  const picked: Club | null = phase === "result" ? trail.items[trail.at] || null : null
+  const card: Club | null = picked && details ? { ...picked, ...(details.get(Number(picked.id)) || {}) } : picked
   const dist = card ? clubDistance(card, pos) : null
   const isOpenNow = card ? effectiveOpenNow(card) : null
 
@@ -414,6 +442,9 @@ export default function SurpriseMe({ clubs }: { clubs: Club[] }) {
         <div className="relative flex shrink-0 flex-col items-stretch gap-2 sm:mr-60 sm:items-center">
           <button
             ref={triggerRef}
+            onPointerEnter={loadDetails}
+            onTouchStart={loadDetails}
+            onFocus={loadDetails}
             onClick={() => {
               track("surprise_open", { itemType: "surprise" })
               setOpen(true)

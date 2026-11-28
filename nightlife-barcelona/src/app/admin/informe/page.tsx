@@ -1,8 +1,9 @@
 "use client"
 
+import { ownSourceLabel } from "../../../lib/sourceLabel"
 import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
-import { ArrowLeft, Check, Copy, Printer, Search } from "lucide-react"
+import { ArrowLeft, Check, Copy, Printer, QrCode, Search } from "lucide-react"
 import { supabase } from "../../../lib/supabase"
 import { ADMIN_EMAIL } from "../../../lib/admin"
 import { fetchAllPages } from "../../../lib/fetchAll"
@@ -36,7 +37,7 @@ type Stats = {
   entry_denials?: number
 }
 
-type ClubLite = { id: number; name: string; neighborhood: string | null; city: string | null }
+type ClubLite = { id: number; name: string; slug: string | null; neighborhood: string | null; city: string | null; created_at: string | null }
 
 // Lo que la persona hizo hacia el local, en el orden en que más le importa a un local.
 const ACTIONS: { key: string; label: string; also?: string }[] = [
@@ -132,6 +133,10 @@ export default function LocalReportPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [copied, setCopied] = useState(false)
+  // Código Noctua (supabase/138): personas que vieron el código y canjes en el periodo. null = sin SQL 138 o sin promo.
+  const [promo, setPromo] = useState<{ has_promo: boolean; viewers: number; redeems: number } | null>(null)
+  // Lista Noctua (supabase/139): grupos apuntados, personas y cuántas entraron. null = sin SQL 139 o sin lista.
+  const [guests, setGuests] = useState<{ has_list: boolean; signups: number; people: number; entered: number } | null>(null)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -151,7 +156,7 @@ export default function LocalReportPage() {
 
   useEffect(() => {
     if (checkingAdmin) return
-    fetchAllPages<ClubLite>((lo, hi) => supabase.from("clubs").select("id, name, neighborhood, city").order("name").range(lo, hi)).then(setClubs)
+    fetchAllPages<ClubLite>((lo, hi) => supabase.from("clubs").select("id, name, slug, neighborhood, city, created_at").order("name").range(lo, hi)).then(setClubs)
   }, [checkingAdmin])
 
   useEffect(() => {
@@ -168,6 +173,14 @@ export default function LocalReportPage() {
         return
       }
       setStats(data as Stats)
+    })
+    supabase.rpc("promo_stats", { p_club: clubId, p_days: days }).then(({ data, error }) => {
+      if (!current) return
+      setPromo(error || !data ? null : (data as { has_promo: boolean; viewers: number; redeems: number }))
+    })
+    supabase.rpc("guest_list_stats", { p_club: clubId, p_days: days }).then(({ data, error }) => {
+      if (!current) return
+      setGuests(error || !data ? null : (data as { has_list: boolean; signups: number; people: number; entered: number }))
     })
     // Que el enlace de la barra de direcciones sirva para volver a este mismo informe.
     const url = new URL(window.location.href)
@@ -213,7 +226,7 @@ export default function LocalReportPage() {
       .map((d) => WEEKDAYS[d.i])
 
     const totalSources = stats.sources.reduce((s, r) => s + r.n, 0)
-    const sources = stats.sources.slice(0, 4).map((s) => ({ label: SOURCE_LABELS[s.label] || s.label, pct: pctOf(s.n, totalSources) }))
+    const sources = stats.sources.slice(0, 4).map((s) => ({ label: SOURCE_LABELS[s.label] || ownSourceLabel(s.label) || s.label, pct: pctOf(s.n, totalSources) }))
     const totalDevices = stats.devices.reduce((s, r) => s + r.n, 0)
     const mobile = stats.devices.find((d) => d.label === "mobile")?.n || 0
     const mobileOutOf10 = totalDevices > 0 ? Math.round((mobile / totalDevices) * 10) : null
@@ -222,14 +235,20 @@ export default function LocalReportPage() {
   }, [stats])
 
   const name = club?.name || "vuestro local"
+  // Desde cuándo está el local en Noctua (28/11/2026): si entró dentro del periodo, los datos empiezan ese día.
+  const sinceLabel = club?.created_at ? new Date(club.created_at).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Madrid" }) : null
+  const sinceInPeriod = !!(club?.created_at && stats && Date.now() - new Date(club.created_at).getTime() < stats.days * 86400000)
 
   const summaryText = () => {
     if (!stats || !report) return ""
     const facts = [
+      sinceLabel ? `• En Noctua desde el ${sinceLabel}` : null,
       `• ${fmt(stats.visitors)} personas vieron vuestra ficha`,
       ...report.rows.map((r) => `• ${r.label}: ${fmt(r.n)}`),
       stats.favorites > 0 ? `• ${fmt(stats.favorites)} personas os tienen en favoritos` : null,
       report.topDays.length ? `• Días con más visitas: ${report.topDays.join(" y ")}` : null,
+      promo?.has_promo ? `• Código Noctua: ${fmt(promo.viewers)} personas lo vieron y se canjeó ${fmt(promo.redeems)} ${promo.redeems === 1 ? "vez" : "veces"}` : null,
+      guests?.has_list ? `• Lista Noctua: se apuntaron ${fmt(guests.people)} personas y entraron ${fmt(guests.entered)}` : null,
     ].filter(Boolean)
     return [`Informe de ${name} en Noctua (${periodLabel(stats.days)})`, "", ...facts, "", "Datos anónimos de noctuaapp.com"].join("\n")
   }
@@ -272,6 +291,12 @@ export default function LocalReportPage() {
                 <button type="button" onClick={copySummary} className="ui-btn ui-btn-sm ui-btn-secondary">
                   {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? "Copiado" : "Copiar texto"}
                 </button>
+                {/* Pegatina con QR del local, para llevarla impresa a la visita (28/11/2026). */}
+                {club?.slug && (
+                  <Link href={`/pegatina/${club.slug}`} className="ui-btn ui-btn-sm ui-btn-secondary">
+                    <QrCode size={14} /> Pegatina QR
+                  </Link>
+                )}
                 <button type="button" onClick={() => window.print()} className="ui-btn ui-btn-sm ui-btn-primary">
                   <Printer size={14} /> Imprimir o PDF
                 </button>
@@ -362,6 +387,12 @@ export default function LocalReportPage() {
             </header>
 
             <h2 className="mt-6 text-[26px] font-black leading-tight tracking-tight">{name}</h2>
+            {sinceLabel && (
+              <p className="mt-1 text-[12px] font-semibold text-[#6b6878]">
+                En Noctua desde el {sinceLabel}
+                {sinceInPeriod ? " · los datos empiezan ese día" : ""}
+              </p>
+            )}
             <p className="mt-2 max-w-[60ch] text-[14px] leading-relaxed text-[#2b2838]">
               En los últimos {stats.days} días, <strong>{fmt(stats.visitors)} personas</strong> vieron vuestra ficha en Noctua
               {report.actions > 0 ? <> y hubo <strong>{fmt(report.actions)} acciones</strong> hacia el local: llamar, pedir cómo llegar, abrir vuestra web o redes.</> : "."}
@@ -372,6 +403,24 @@ export default function LocalReportPage() {
               <Kpi value={report.actions} label="acciones hacia el local" note={actionsTrend} />
               {stats.favorites > 0 && <Kpi value={stats.favorites} label="os tienen en favoritos" />}
             </div>
+
+            {promo?.has_promo && (
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[14px] border-2 border-dashed border-[#c9bdfc] px-4 py-3">
+                <p className="text-[13px] font-black text-[#4529a8]">Código Noctua</p>
+                <p className="text-[13px] text-[#2b2838]">
+                  <strong>{fmt(promo.viewers)}</strong> {promo.viewers === 1 ? "persona lo vio" : "personas lo vieron"} · <strong>{fmt(promo.redeems)}</strong> {promo.redeems === 1 ? "canje" : "canjes"} en el local
+                </p>
+              </div>
+            )}
+
+            {guests?.has_list && (
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[14px] border-2 border-dashed border-[#c9bdfc] px-4 py-3">
+                <p className="text-[13px] font-black text-[#4529a8]">Lista Noctua</p>
+                <p className="text-[13px] text-[#2b2838]">
+                  <strong>{fmt(guests.people)}</strong> {guests.people === 1 ? "persona apuntada" : "personas apuntadas"} · <strong>{fmt(guests.entered)}</strong> {guests.entered === 1 ? "entró" : "entraron"} al local
+                </p>
+              </div>
+            )}
 
             <div className="mt-8 grid gap-8 sm:grid-cols-2">
               <section>

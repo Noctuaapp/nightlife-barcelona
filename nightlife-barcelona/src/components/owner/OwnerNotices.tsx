@@ -125,7 +125,8 @@ export default function OwnerNotices({
   )
 
   const seg = (active: boolean) =>
-    `flex flex-1 items-center justify-center gap-2 rounded-ctl px-3 py-3 text-sm font-semibold transition ${
+    // En el móvil, icono encima del texto para que los tres botones quepan sin salirse de la pantalla (28/11/2026).
+    `flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-ctl px-2 py-2.5 text-xs font-semibold transition sm:flex-row sm:gap-2 sm:px-3 sm:py-3 sm:text-sm ${
       active ? "bg-brand text-white" : "border border-white/15 text-zinc-200 hover:bg-white/5"
     }`
 
@@ -153,7 +154,7 @@ export default function OwnerNotices({
           {kinds.map(({ k, label, Icon }) => (
             <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} className={seg(kind === k)}>
               <Icon size={16} aria-hidden="true" />
-              <span className="truncate">{label}</span>
+              <span className="text-center leading-tight">{label}</span>
             </button>
           ))}
         </div>

@@ -1,5 +1,6 @@
 "use client"
 
+import { ownSourceLabel } from "../../../lib/sourceLabel"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import AdminShell from "../../../components/admin/AdminShell"
 import { BTN_GHOST_SM, BTN_PRIMARY, FilterChip, Panel, Segmented, SectionTitle, StatTile, TrendRangeContext, type Accent, type TrendInfo } from "../../../components/admin/ui"
@@ -432,7 +433,7 @@ export default function AdminDatosPage() {
     detail.hours.forEach((h: any) => rows.push([`${h.h}:00`, h.n]))
     rows.push([])
     rows.push(["Origen", "Visitas"])
-    detail.sources.forEach((s: any) => rows.push([SOURCE_LABELS[s.source] || s.source, s.n]))
+    detail.sources.forEach((s: any) => rows.push([SOURCE_LABELS[s.source] || ownSourceLabel(s.source) || s.source, s.n]))
     rows.push([])
     rows.push(["Noche", "Asistire", "Check-ins reales"])
     detail.nights.forEach((n: any) => rows.push([n.night, n.asistire, n.checkins]))
@@ -608,7 +609,7 @@ export default function AdminDatosPage() {
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               <Panel accent="pink">
                 <SectionTitle icon={Share2} accent="pink" className="mb-4">Origen del tráfico (sesiones)</SectionTitle>
-                <ListBars rows={(overview.sources || []).map((s: any) => ({ label: SOURCE_LABELS[s.source] || s.source, n: s.sessions }))} />
+                <ListBars rows={(overview.sources || []).map((s: any) => ({ label: SOURCE_LABELS[s.source] || ownSourceLabel(s.source) || s.source, n: s.sessions }))} />
               </Panel>
               <Panel accent="cyan">
                 <SectionTitle icon={Smartphone} accent="cyan" className="mb-4">Dispositivo</SectionTitle>
@@ -801,7 +802,7 @@ export default function AdminDatosPage() {
                 </Panel>
                 <Panel accent="pink">
                   <SectionTitle icon={Share2} accent="pink" className="mb-4">De dónde llegan</SectionTitle>
-                  <ListBars rows={detail.sources.map((s: any) => ({ label: SOURCE_LABELS[s.source] || s.source, n: s.n }))} />
+                  <ListBars rows={detail.sources.map((s: any) => ({ label: SOURCE_LABELS[s.source] || ownSourceLabel(s.source) || s.source, n: s.n }))} />
                 </Panel>
                 <Panel accent="cyan" className="md:col-span-2">
                   <SectionTitle icon={CalendarCheck} accent="cyan" className="mb-4">Asistencia por noche: dicen que van vs. van de verdad</SectionTitle>

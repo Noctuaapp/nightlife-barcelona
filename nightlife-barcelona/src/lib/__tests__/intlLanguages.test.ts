@@ -369,7 +369,7 @@ describe("categorías de esenciales en los cuatro idiomas", () => {
 // --- Textos de las fichas ---------------------------------------------------------------------------------------
 
 describe("léxico de locales", () => {
-  const KINDS: KindKey[] = ["karaoke", "pool", "cocktail", "pub", "bar", "live", "club"]
+  const KINDS: KindKey[] = ["karaoke", "pool", "cocktail", "pub", "bar", "live", "club", "venue"]
   it.each(INTL_LANGS as IntlLang[])("%s: tipos de local, días, estilos y servicios completos", (lang) => {
     const lex = CLUB_LEX[lang]
     for (const k of KINDS) {

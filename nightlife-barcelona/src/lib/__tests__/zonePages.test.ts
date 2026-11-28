@@ -37,6 +37,13 @@ describe("zonas", () => {
     expect(zoneOf({ address: "Carrer Major 1, 08830" })).toBe("Sant Boi de Llobregat")
   })
 
+  it("reconoce Cerdanyola del Vallès (y Bellaterra, la UAB) por nombre y por código postal", () => {
+    expect(zoneOf({ neighborhood: "Cerdanyola del Vallès" })).toBe("Cerdanyola del Vallès")
+    expect(zoneOf({ address: "Carrer del Bosc Tancat, 27, 08290 Cerdanyola del Vallès" })).toBe("Cerdanyola del Vallès")
+    expect(zoneOf({ address: "Plaça Cívica, 08193 Bellaterra" })).toBe("Cerdanyola del Vallès")
+    expect(areaHref("Cerdanyola del Vallès")).toBe("/zona/cerdanyola")
+  })
+
   it("Barcelona no tiene página de zona", () => {
     expect(zoneSlugByName("Barcelona")).toBeNull()
     expect(ZONE_PAGES).not.toContain("Barcelona")

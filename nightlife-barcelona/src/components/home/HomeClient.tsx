@@ -43,6 +43,7 @@ import { homeZoneChips, inZone } from "../../lib/homeZones"
 import { track } from "../../lib/track"
 import { useVisibleBelow } from "../../lib/useVisibleBelow"
 import NocOwl from "../mascot/NocOwl"
+import StoriesRow from "../stories/StoriesRow"
 
 // Portada. Rediseñada tras la auditoría de octubre 2026:
 // - Antes el titular, un subtítulo de 7 líneas, tres cifras y una cinta animada ocupaban la
@@ -561,6 +562,9 @@ export default function HomeClient({
 
         {/* TOP 3 DE NOCTUA: solo si lo habéis puesto desde /admin/recomendados */}
         <TopPicks data={previewing ? null : picks} />
+
+        {/* AHORA EN LOS LOCALES (28/11/2026): historias de 24 h que suben los locales. No sale nada si no hay ninguna. */}
+        <StoriesRow />
 
         {/* ESTA NOCHE: carrusel en la primera pantalla */}
         <section className="mx-auto max-w-7xl px-4 pt-2 sm:px-6" aria-labelledby="tonight-title">

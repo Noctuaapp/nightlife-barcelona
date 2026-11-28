@@ -46,7 +46,13 @@ import ClubNotices from "./club/ClubNotices"
 import { toDateLocale } from "../../lib/dateLocale"
 import { clubSummary } from "../../lib/clubSummary"
 import { safeUrl } from "../../lib/safeUrl"
+import { ticketHref } from "../../lib/affiliate"
 import TonightPass from "./club/TonightPass"
+import NoctuaPromo from "./club/NoctuaPromo"
+import GuestList from "./club/GuestList"
+import FlashPromo from "./club/FlashPromo"
+import ClubStoriesBar from "../stories/ClubStoriesBar"
+import { parseOwnerFaq } from "../owner/OwnerFaqEditor"
 import { tonightStatus, type Tonight } from "../../lib/tonightStatus"
 import ClubHoursWeek from "./ClubHoursWeek"
 
@@ -381,6 +387,8 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
   const faqs = [
     club.discount_info && { q: t("clubPage.faqPromoQ"), a: tr.discount_info ?? club.discount_info },
     club.free_entry_info && { q: t("clubPage.faqFreeQ"), a: tr.free_entry_info ?? club.free_entry_info },
+    // Preguntas que escribe el propio local en /mi-club (28/11/2026, supabase/141), tal cual las escribe.
+    ...parseOwnerFaq(club.owner_faq),
   ].filter(Boolean) as { q: string; a: string }[]
 
   const galleryImages: string[] = (
@@ -517,6 +525,12 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
         {!tempClosed && <ClubNotices notices={club.schedule_notices} />}
       </div>
 
+      {/* HISTORIAS (28/11/2026): fotos de las últimas 24 h que sube el local desde /mi-club. */}
+      <ClubStoriesBar clubId={club.id} name={club.name} image={club.image || null} />
+
+      {/* PROMO FLASH (28/11/2026): lo que el local publica solo para esta noche desde /mi-club. */}
+      <FlashPromo text={club.flash_promo} night={club.flash_promo_night} />
+
       {/* PASE DE ESTA NOCHE (27/11/2026): sustituye a la tarjeta Música / Precio / Edad mínima (la música ya sale encima del
           nombre) y a la línea «Abierto / Cerrado ahora» de la portada. Precio y edad se siguen editando aquí con el lápiz. */}
       {/* 27/11/2026: ocupa todo el ancho, alineado con el horario de debajo; en PC los botones van en columna a la derecha. */}
@@ -540,13 +554,18 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
             }
             phone={club.phone}
             directionsUrl={directionsUrl}
-            ticketUrl={ticketUrl}
+            ticketUrl={ticketHref(ticketUrl) ?? null}
             onCall={() => trackClick("phone_click")}
             onRoute={() => trackClick("directions_click")}
             onTicket={() => ticketUrl && trackClick("tickets_click", { host: outboundHost(ticketUrl) })}
           />
         </div>
       </section>
+
+      {/* CÓDIGO NOCTUA (28/11/2026): la promo del local solo para la gente de Noctua, justo debajo del pase de esta noche. */}
+      <NoctuaPromo clubId={club.id} slug={club.slug} />
+      {/* LISTA NOCTUA (28/11/2026): lista de invitados del local; se apunta la gente de Noctua y el local marca quién entra. */}
+      <GuestList clubId={club.id} slug={club.slug} />
 
       {/* HORARIO (12/11/2026): bolitas con los días que abre y, debajo, las horas. Antes era una celda más de los datos prácticos. */}
       {typeof club.hours === "string" && club.hours.trim() && <ClubHoursWeek clubId={club.id} hours={club.hours} openDays={club.open_days} isAdmin={isAdmin} />}
@@ -655,7 +674,7 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
               {(ticketUrl || directionsUrl) && (
                 <div className="mb-3 hidden space-y-2 lg:block">
                   {ticketUrl ? (
-                    <a href={ticketUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("tickets_click", { host: outboundHost(ticketUrl) })} className={`${primaryBtn} ${ticketsTone} w-full`}>
+                    <a href={ticketHref(ticketUrl)} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("tickets_click", { host: outboundHost(ticketUrl) })} className={`${primaryBtn} ${ticketsTone} w-full`}>
                       <Icon name="ticket" className="h-4 w-4" /> {t("clubPage.ticketsAdvance")}
                     </a>
                   ) : (
@@ -999,7 +1018,7 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
       <div ref={actionBarRef} className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-night/95 px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-md items-center gap-2">
           {ticketUrl ? (
-            <a href={ticketUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("tickets_click", { host: outboundHost(ticketUrl) })} className={`${primaryBtn} ${ticketsTone} flex-1 whitespace-nowrap !px-3 py-3`}>
+            <a href={ticketHref(ticketUrl)} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("tickets_click", { host: outboundHost(ticketUrl) })} className={`${primaryBtn} ${ticketsTone} flex-1 whitespace-nowrap !px-3 py-3`}>
               <Icon name="ticket" className="h-4 w-4" /> {t("clubPage.ticketsAdvance")}
             </a>
           ) : directionsUrl ? (

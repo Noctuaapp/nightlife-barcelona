@@ -10,7 +10,7 @@
 //   · donde no tiene sentido o molesta: entrar, crear cuenta, recuperar contraseña, la comprobación de edad, la página de
 //     bloqueo, el admin y los paneles de dueños y organizadores (ahí siempre hay sesión).
 
-const NEVER = ["/login", "/signup", "/recuperar", "/confirm-age", "/blocked", "/admin", "/mi-club", "/mi-festival", "/profile"]
+const NEVER = ["/login", "/signup", "/recuperar", "/confirm-age", "/blocked", "/admin", "/mi-club", "/mi-festival", "/profile", "/pegatina", "/lista", "/cartel"]
 // Fichas con aviso propio: /clubs/<local>, /event/<evento>, /club-event/<noche>. La lista /clubs sí lleva el de página.
 const OWN_PROMPT = [/^\/clubs\/[^/]+\/?$/, /^\/event\/.+/, /^\/club-event\/.+/]
 
