@@ -1942,7 +1942,8 @@
     "storyMax": "Hai già 10 storie attive: cancellane una o aspetta che scadano.",
     "storyDelete": "Elimina storia",
     "storyDeleteConfirm": "Eliminare questa storia?",
-    "storyBadFile": "Questa foto non si può caricare. Prova con un'altra o fai uno screenshot della foto e carica lo screenshot."
+    "storyBadFile": "Questa foto non si può caricare. Prova con un'altra o fai uno screenshot della foto e carica lo screenshot.",
+    "x": "X (ex Twitter)"
   },
   "ownerInbox": {
     "title": "Messaggi con Noctua",

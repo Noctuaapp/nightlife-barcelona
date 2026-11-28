@@ -76,6 +76,7 @@ const EVENT_LABELS: Record<string, string> = {
   website_click: "Abre la web del local",
   instagram_click: "Abre Instagram",
   tiktok_click: "Abre TikTok",
+  x_click: "Abre X",
   share_click: "Comparte",
   favorite_click: "Guarda en favoritos",
   ride_click: "Pide taxi / VTC",

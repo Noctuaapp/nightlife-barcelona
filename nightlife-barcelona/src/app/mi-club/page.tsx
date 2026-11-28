@@ -85,6 +85,7 @@ type Club = {
   description?: string | null
   instagram?: string | null
   tiktok?: string | null
+  twitter?: string | null
   website?: string | null
   phone?: string | null
   // Avisos de cierre / horarios especiales (supabase/60). Se guardan al instante desde su editor.
@@ -158,6 +159,7 @@ type ClubFormData = {
   description: string
   instagram: string
   tiktok: string
+  twitter: string
   website: string
   phone: string
   // Preguntas del local (28/11/2026, supabase/141).
@@ -197,6 +199,7 @@ const clubToForm = (club: Club): ClubFormData => ({
   description: club.description || "",
   instagram: club.instagram || "",
   tiktok: club.tiktok || "",
+  twitter: club.twitter || "",
   website: club.website || "",
   phone: club.phone || "",
   owner_faq: parseOwnerFaq(club.owner_faq),
@@ -236,6 +239,7 @@ const formToPayload = (form: ClubFormData, row: Club) => ({
   ...("description" in row ? { description: form.description.trim() || null } : {}),
   ...("instagram" in row ? { instagram: form.instagram.trim() || null } : {}),
   ...("tiktok" in row ? { tiktok: form.tiktok.trim() || null } : {}),
+  ...("twitter" in row ? { twitter: form.twitter.trim() || null } : {}),
   ...("website" in row ? { website: form.website.trim() || null } : {}),
   // Teléfono (26/11/2026, SQL 131): igual, solo si la columna ya existe.
   ...("phone" in row ? { phone: form.phone.trim() || null } : {}),
@@ -809,7 +813,7 @@ export default function MiClubPage() {
     { label: t("ownerPortal.ckDays"), ok: form.open_days.length > 0, to: "datos" },
     { label: t("ownerPortal.ckMusic"), ok: !!form.music.trim(), to: "datos" },
     { label: t("ownerPortal.ckPrice"), ok: !!form.price.trim() || !!form.free_entry_info.trim(), to: "datos" },
-    { label: t("ownerPortal.ckSocial"), ok: !!(form.instagram.trim() || form.tiktok.trim() || form.website.trim()), to: "descripcion" },
+    { label: t("ownerPortal.ckSocial"), ok: !!(form.instagram.trim() || form.tiktok.trim() || form.twitter.trim() || form.website.trim()), to: "descripcion" },
     { label: t("ownerPortal.ckGallery"), ok: form.gallery.length >= 3, to: "fotos" },
     { label: t("ownerPortal.ckNight"), ok: events.some((e) => (e.date || "") >= today), to: "noches" },
   ]
@@ -1091,6 +1095,13 @@ export default function MiClubPage() {
                   <label className={labelClass}>{t("ownerPortal.tiktok")}</label>
                   <input value={form.tiktok} onChange={(e) => set("tiktok", e.target.value)} placeholder={t("ownerPortal.socialPh")} autoCapitalize="none" className={inputClass} />
                 </div>
+                {/* X (antes Twitter), SQL 145: solo cuando la columna ya existe. */}
+                {"twitter" in club && (
+                  <div>
+                    <label className={labelClass}>{t("ownerPortal.x")}</label>
+                    <input value={form.twitter} onChange={(e) => set("twitter", e.target.value)} placeholder={t("ownerPortal.socialPh")} autoCapitalize="none" className={inputClass} />
+                  </div>
+                )}
                 <div className="md:col-span-2">
                   <label className={labelClass}>{t("ownerPortal.website")}</label>
                   <input value={form.website} onChange={(e) => set("website", e.target.value)} placeholder={t("ownerPortal.websitePh")} autoCapitalize="none" inputMode="url" className={inputClass} />

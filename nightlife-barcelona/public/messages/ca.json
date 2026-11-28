@@ -2011,7 +2011,8 @@
     "storyMax": "Ja tens 10 històries actives: esborra'n alguna o espera que caduquin.",
     "storyDelete": "Esborrar història",
     "storyDeleteConfirm": "Vols esborrar aquesta història?",
-    "storyBadFile": "Aquesta foto no es pot pujar. Prova amb una altra o fes una captura de pantalla de la foto i puja la captura."
+    "storyBadFile": "Aquesta foto no es pot pujar. Prova amb una altra o fes una captura de pantalla de la foto i puja la captura.",
+    "x": "X (abans Twitter)"
   },
   "ownerInbox": {
     "title": "Missatges amb Noctua",

@@ -2011,7 +2011,8 @@
     "storyMax": "You already have 10 active stories: delete one or wait for them to expire.",
     "storyDelete": "Delete story",
     "storyDeleteConfirm": "Delete this story?",
-    "storyBadFile": "That photo can't be uploaded. Try another one, or take a screenshot of the photo and upload the screenshot."
+    "storyBadFile": "That photo can't be uploaded. Try another one, or take a screenshot of the photo and upload the screenshot.",
+    "x": "X (formerly Twitter)"
   },
   "ownerInbox": {
     "title": "Messages with Noctua",

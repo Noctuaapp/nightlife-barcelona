@@ -8,18 +8,20 @@ import { useLanguage } from "../../../context/LanguageContext"
 // Redes del local o evento (25/10/2026): botones «Síguelos» de Instagram y TikTok (y la web, en
 // los eventos). El admin y el dueño vinculado ven además, en la misma ficha, los campos para
 // añadirlas o cambiarlas: vale escribir "@usuario" o pegar el enlace entero.
-// Columnas: instagram, tiktok y website en clubs y events (supabase/40_redes_sociales.sql).
+// Columnas: instagram, tiktok y website en clubs y events (supabase/40_redes_sociales.sql), y twitter (X) solo en clubs
+// (supabase/145_red_social_x.sql, 28/11/2026).
 
-export function socialUrl(kind: "instagram" | "tiktok" | "website", raw?: string | null): string | null {
+export function socialUrl(kind: "instagram" | "tiktok" | "website" | "x", raw?: string | null): string | null {
   const v = (raw || "").trim()
   if (!v) return null
   if (/^https?:\/\//i.test(v)) return v
   if (kind === "website") return `https://${v.replace(/^\/+/, "")}`
   const handle = v
     .replace(/^@/, "")
-    .replace(/^(www\.)?(instagram\.com|tiktok\.com)\/@?/i, "")
+    .replace(/^(www\.)?(instagram\.com|tiktok\.com|twitter\.com|x\.com)\/@?/i, "")
     .replace(/[/?#].*$/, "")
   if (!handle) return null
+  if (kind === "x") return `https://x.com/${handle}`
   return kind === "instagram" ? `https://instagram.com/${handle}` : `https://www.tiktok.com/@${handle}`
 }
 
@@ -28,6 +30,8 @@ export default function SocialLinks({
   id,
   instagram,
   tiktok,
+  twitter,
+  xEnabled = false,
   website,
   showWebsite = false,
   editExtras = [],
@@ -38,27 +42,31 @@ export default function SocialLinks({
   id: number
   instagram?: string | null
   tiktok?: string | null
+  /** X (antes Twitter). Solo en clubs, y solo cuando la columna existe (xEnabled). */
+  twitter?: string | null
+  xEnabled?: boolean
   website?: string | null
   showWebsite?: boolean
   /** Campos extra que solo ve y edita el admin o el dueño (p. ej. el enlace de compra de entradas de un club). */
   editExtras?: { field: string; label: string; value: string | null | undefined; placeholder: string }[]
-  onClick?: (kind: "instagram_click" | "website_click" | "tiktok_click") => void
+  onClick?: (kind: "instagram_click" | "website_click" | "tiktok_click" | "x_click") => void
   className?: string
 }) {
   const { t } = useLanguage()
   const canEdit = useCanEdit()
   const ig = socialUrl("instagram", instagram)
   const tt = socialUrl("tiktok", tiktok)
+  const xx = xEnabled ? socialUrl("x", twitter) : null
   const web = showWebsite ? socialUrl("website", website) : null
 
   // Cada red con su color (04/11/2026, ver .act en globals.css): Instagram rosa, TikTok turquesa, web verde azulado.
   const btn = "act flex flex-1 items-center justify-center gap-2 rounded-ctl px-4 py-3 text-sm font-semibold"
 
-  if (!ig && !tt && !web && !canEdit) return null
+  if (!ig && !tt && !xx && !web && !canEdit) return null
 
   return (
     <div className={className}>
-      {(ig || tt || web) && (
+      {(ig || tt || xx || web) && (
         <>
           {/* Degradado de Instagram para su icono (lo usa .act-ig en globals.css). */}
           <svg width="0" height="0" className="absolute" aria-hidden="true">
@@ -84,6 +92,11 @@ export default function SocialLinks({
                 <Icon name="tiktok" className="h-4 w-4" /> TikTok
               </a>
             )}
+            {xx && (
+              <a href={xx} target="_blank" rel="noopener noreferrer" onClick={() => onClick?.("x_click")} className={btn}>
+                <Icon name="x" className="h-4 w-4" /> X
+              </a>
+            )}
             {web && (
               <a href={web} target="_blank" rel="noopener noreferrer" onClick={() => onClick?.("website_click")} className={`${btn} act-web`}>
                 <Icon name="globe" className="h-4 w-4" /> {t("clubPage.website")}
@@ -100,6 +113,7 @@ export default function SocialLinks({
             [
               ["instagram", "Instagram", instagram, "@usuario o enlace"],
               ["tiktok", "TikTok", tiktok, "@usuario o enlace"],
+              ...(xEnabled ? [["twitter", "X", twitter, "@usuario o enlace"] as const] : []),
               ["website", "Web", website, "https://..."],
               ...editExtras.map((e) => [e.field, e.label, e.value, e.placeholder] as const),
             ] as (readonly [string, string, string | null | undefined, string])[]

@@ -1942,7 +1942,8 @@
     "storyMax": "Du hast schon 10 aktive Storys: Lösche eine oder warte, bis sie ablaufen.",
     "storyDelete": "Story löschen",
     "storyDeleteConfirm": "Diese Story löschen?",
-    "storyBadFile": "Dieses Foto kann nicht hochgeladen werden. Probier ein anderes oder mach einen Screenshot vom Foto und lade den hoch."
+    "storyBadFile": "Dieses Foto kann nicht hochgeladen werden. Probier ein anderes oder mach einen Screenshot vom Foto und lade den hoch.",
+    "x": "X (früher Twitter)"
   },
   "ownerInbox": {
     "title": "Nachrichten mit Noctua",

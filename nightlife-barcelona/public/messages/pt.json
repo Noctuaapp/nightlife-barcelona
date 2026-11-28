@@ -2011,7 +2011,8 @@
     "storyMax": "Já tem 10 histórias ativas: apague alguma ou espere que expirem.",
     "storyDelete": "Apagar história",
     "storyDeleteConfirm": "Apagar esta história?",
-    "storyBadFile": "Esta foto não pode ser carregada. Experimente outra ou faça uma captura de ecrã da foto e carregue a captura."
+    "storyBadFile": "Esta foto não pode ser carregada. Experimente outra ou faça uma captura de ecrã da foto e carregue a captura.",
+    "x": "X (antigo Twitter)"
   },
   "ownerInbox": {
     "title": "Mensagens com o Noctua",

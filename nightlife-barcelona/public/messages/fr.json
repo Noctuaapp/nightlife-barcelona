@@ -1942,7 +1942,8 @@
     "storyMax": "Vous avez déjà 10 stories actives : supprimez-en une ou attendez qu'elles expirent.",
     "storyDelete": "Supprimer la story",
     "storyDeleteConfirm": "Supprimer cette story ?",
-    "storyBadFile": "Cette photo ne peut pas être publiée. Essayez-en une autre, ou faites une capture d'écran de la photo et publiez la capture."
+    "storyBadFile": "Cette photo ne peut pas être publiée. Essayez-en une autre, ou faites une capture d'écran de la photo et publiez la capture.",
+    "x": "X (ex-Twitter)"
   },
   "ownerInbox": {
     "title": "Messages avec Noctua",

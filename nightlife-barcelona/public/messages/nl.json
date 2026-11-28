@@ -1942,7 +1942,8 @@
     "storyMax": "Je hebt al 10 actieve verhalen: verwijder er een of wacht tot ze verlopen.",
     "storyDelete": "Verhaal verwijderen",
     "storyDeleteConfirm": "Dit verhaal verwijderen?",
-    "storyBadFile": "Deze foto kan niet worden geüpload. Probeer een andere, of maak een screenshot van de foto en upload die."
+    "storyBadFile": "Deze foto kan niet worden geüpload. Probeer een andere, of maak een screenshot van de foto en upload die.",
+    "x": "X (voorheen Twitter)"
   },
   "ownerInbox": {
     "title": "Berichten met Noctua",

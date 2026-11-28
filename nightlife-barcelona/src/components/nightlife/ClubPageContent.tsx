@@ -717,6 +717,9 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
                 id={club.id}
                 instagram={instagram}
                 tiktok={club.tiktok}
+                // X (SQL 145): solo cuando la columna ya existe, para no guardar en una que falte.
+                twitter={club.twitter}
+                xEnabled={"twitter" in club}
                 website={club.website}
                 showWebsite
                 // Enlace de compra de entradas (12/11/2026): el admin o el dueño lo ponen aquí; con enlace, la ficha

@@ -2011,7 +2011,8 @@
     "storyMax": "Ya tienes 10 historias activas: borra alguna o espera a que caduquen.",
     "storyDelete": "Borrar historia",
     "storyDeleteConfirm": "¿Borrar esta historia?",
-    "storyBadFile": "Esa foto no se puede subir. Prueba con otra o haz una captura de pantalla de la foto y sube la captura."
+    "storyBadFile": "Esa foto no se puede subir. Prueba con otra o haz una captura de pantalla de la foto y sube la captura.",
+    "x": "X (antes Twitter)"
   },
   "ownerInbox": {
     "title": "Mensajes con Noctua",
