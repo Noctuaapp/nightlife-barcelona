@@ -14,15 +14,14 @@ export const maxDuration = 60
 // de las 12 zonas reciben su nombre.
 //
 // Qué toca y qué no:
-//   - Por defecto SOLO locales de Madrid con el barrio vacío o «Madrid» (el que pone el importador cuando OpenStreetMap no trae barrio).
+//   - SOLO locales de Madrid con el barrio vacío o «Madrid» (el que pone el importador cuando OpenStreetMap no trae barrio).
 //     Cualquier barrio que hayas escrito a mano se queda como está.
-//   - Con &osm=1 entran también los importados de OpenStreetMap (import_source = 'osm') aunque traigan otro barrio (p. ej. «Universidad»):
-//     útil para unificarlos, pero pisa un barrio que hubieras corregido a mano en uno de ellos. Mira la vista previa antes.
+//   - 29/11/2026: quitada la opción &osm=1, que también cambiaba el barrio de los importados de OpenStreetMap aunque ya tuvieran
+//     uno (y podía pisar un barrio corregido a mano). Ya no hay ninguna forma de que esta herramienta cambie un barrio escrito.
 //   - Los locales que no caen en ninguna de las 12 zonas no se tocan.
 //
 //   Vista previa (no escribe nada):  /api/admin/assign-madrid-barrios
 //   Aplicar de verdad:               /api/admin/assign-madrid-barrios?dry=0
-//   Incluir los de OpenStreetMap:    añade &osm=1
 
 type Row = {
   id: string | number
@@ -40,7 +39,6 @@ export async function GET(req: Request) {
   }
   const { searchParams } = new URL(req.url)
   const dry = searchParams.get("dry") !== "0"
-  const includeOsm = searchParams.get("osm") === "1"
 
   const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 
@@ -66,7 +64,7 @@ export async function GET(req: Request) {
   let unchanged = 0
   let keptManual = 0
   for (const r of madrid) {
-    const canChange = isEmpty(r.neighborhood) || (includeOsm && r.import_source === "osm")
+    const canChange = isEmpty(r.neighborhood)
     if (!canChange) { keptManual++; continue }
     eligible++
     const zone = madridZoneOf(r.latitude, r.longitude)
@@ -81,7 +79,6 @@ export async function GET(req: Request) {
   if (dry) {
     return NextResponse.json({
       modo: "VISTA PREVIA (no se ha escrito nada). Añade &dry=0 para aplicar.",
-      incluye_importados_de_osm: includeOsm,
       locales_de_madrid: madrid.length,
       candidatos: eligible,
       con_barrio_propio_que_no_se_toca: keptManual,
@@ -103,7 +100,6 @@ export async function GET(req: Request) {
     }
   }
   return NextResponse.json({
-    incluye_importados_de_osm: includeOsm,
     locales_de_madrid: madrid.length,
     actualizados: updated,
     por_zona: countsByZone,

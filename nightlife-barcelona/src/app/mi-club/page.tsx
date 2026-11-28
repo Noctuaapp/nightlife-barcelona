@@ -771,7 +771,7 @@ export default function MiClubPage() {
   // 28/11/2026: los mismos grupos que ve la gente en la ficha (club/ClubFeatures): Ambiente, Diversión y Servicios,
   // más «Hoy» (agotado). Lo que no encaje en ninguno va a Servicios.
   const tagGroups: { title: string; tags: Tag[] }[] = [
-    { title: t("clubPage.fgVibe"), tags: [extra("dance_floor"), extra("latin_music"), extra("live_music"), extra("hot_shows"), core("lgtbi_friendly", "LGTBI+")] },
+    { title: t("clubPage.fgVibe"), tags: [extra("dance_floor"), extra("latin_music"), extra("live_music"), extra("dj"), extra("hot_shows"), core("lgtbi_friendly", "LGTBI+")] },
     { title: t("clubPage.fgFun"), tags: [extra("cocktails"), extra("food"), extra("shisha"), extra("karaoke"), extra("darts"), core("has_foosball", t("explorer.attr_games")), extra("games"), extra("sports_tv")] },
     {
       title: t("clubPage.fgServices"),

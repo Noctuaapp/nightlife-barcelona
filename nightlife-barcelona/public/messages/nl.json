@@ -6,7 +6,7 @@
     "essentials": "Essentials",
     "map": "Kaart",
     "plan": "Plan je nacht",
-    "favorites": "Favorieten",
+    "favorites": "Gevolgd",
     "profile": "Mijn profiel",
     "login": "Inloggen",
     "logout": "Uitloggen",
@@ -288,8 +288,8 @@
     "title": "Jouw profiel",
     "subtitle": "Beheer je Noctua-account, favorieten en sessie.",
     "email": "Email",
-    "favorites": "Favorieten",
-    "view_favorites": "Favorieten bekijken",
+    "favorites": "Gevolgd",
+    "view_favorites": "Bekijk wat je volgt",
     "username": "Gebruikersnaam",
     "change_username": "Gebruikersnaam wijzigen",
     "days_until_change": "Je kunt je gebruikersnaam over {days} dagen wijzigen.",
@@ -761,20 +761,20 @@
     "noList": "Geen lijst",
     "notePlaceholder": "✏️ Voeg een notitie toe (bijv. gaan met Marc, voor zijn verjaardag...)",
     "title": "Jouw nachtlevencollectie",
-    "subtitle": "Je opgeslagen clubs, avonden en evenementen, met het belangrijkste in één oogopslag.",
+    "subtitle": "De zaken die je volgt en je opgeslagen avonden en events, met het belangrijkste in één oogopslag.",
     "saved": "Opgeslagen",
     "all": "Alle",
     "renameHint": "Dubbelklik om te hernoemen",
     "deleteList": "Lijst verwijderen",
     "newListPlaceholder": "Naam van de lijst...",
     "newList": "+ Nieuwe lijst",
-    "emptyTitle": "Je hebt nog geen favorieten",
+    "emptyTitle": "Je volgt nog geen zaken",
     "emptySubtitle": "Sla clubs en avonden op om je eigen Barcelona-nachtlevencollectie op te bouwen.",
     "emptySubtitle_madrid": "Sla clubs en avonden op om je eigen Madrid-nachtlevencollectie op te bouwen.",
     "discoverClubs": "Ontdek clubs",
     "emptyListMessage": "Nog geen favorieten in deze lijst.",
     "clubsSavedEyebrow": "Opgeslagen clubs",
-    "clubsSavedTitle": "Locaties",
+    "clubsSavedTitle": "Zaken die je volgt",
     "nightsSavedEyebrow": "Opgeslagen avonden",
     "nightsSavedTitle": "Avonden",
     "eventsSavedEyebrow": "Opgeslagen evenementen",
@@ -789,7 +789,8 @@
     "openNow": "Nu open",
     "opensAt": "Opent om {t}",
     "closedNow": "Nu gesloten",
-    "openNowFilter": "Nu open"
+    "openNowFilter": "Nu open",
+    "unfollow": "Niet meer volgen"
   },
   "attendance": {
     "willGo": "Ik ben er vanavond bij",
@@ -852,7 +853,12 @@
     "reminder_3_days": "3 dagen van tevoren",
     "reminder_1_week": "1 week van tevoren",
     "saveShort": "Bewaren",
-    "savedShort": "Bewaard"
+    "savedShort": "Bewaard",
+    "follow": "Volgen",
+    "following": "Volgend",
+    "followShort": "Volgen",
+    "followingShort": "Volgend",
+    "followToast": "Je volgt deze zaak. We laten het weten als de openingstijden, een sessie of een promo veranderen."
   },
   "authGate": {
     "title": "Registreer je en geniet van heel Noctua",
@@ -1079,7 +1085,8 @@
     "fgVibe": "Sfeer",
     "fgFun": "Wat te doen",
     "fgServices": "Voorzieningen",
-    "flashLabel": "Alleen vanavond"
+    "flashLabel": "Alleen vanavond",
+    "fDj": "DJ"
   },
   "eventPage": {
     "dateTbc": "Datum nog niet bekend",
@@ -1482,7 +1489,7 @@
     "adminNoDelete": "Het beheerdersaccount kan niet worden verwijderd.",
     "changePhoto": "Foto wijzigen",
     "yourNight": "Jouw avond",
-    "favCount": "{n} opgeslagen",
+    "favCount": "{n} in je lijst",
     "clubSub": "Levels, badges en uitdagingen",
     "monthTitle": "Jouw maand",
     "monthSub": "Jouw overzicht om te delen",
@@ -1549,7 +1556,11 @@
     "deniedRestore": "Weer tonen",
     "deniedRestored": "{name} verschijnt weer in je aanbevelingen",
     "deniedError": "Het is niet gelukt. Probeer het opnieuw.",
-    "deniedTimes": "{n} keer"
+    "deniedTimes": "{n} keer",
+    "followingTitle": "Zaken die je volgt",
+    "followingAll": "Alles bekijken",
+    "followingEmpty": "Je volgt nog geen zaken. Volg ze en we laten het weten als openingstijden, sessies of promo's veranderen.",
+    "followingHint": "Alleen jij ziet dit."
   },
   "badges": {
     "title": "Ontdekkingsbadges",
@@ -2579,5 +2590,19 @@
     "rowTitle": "Nu in de zaken",
     "nowAt": "Nu bij {name}",
     "watch": "Bekijk"
+  },
+  "featured": {
+    "badge": "Uitgelicht",
+    "why": "Uitgelichte zaak: betaalt Noctua om bovenaan te staan.",
+    "disclosure": "Zaken met „Uitgelicht” betalen Noctua om bovenaan te staan."
+  },
+  "follow": {
+    "hours": "{club} heeft nieuwe openingstijden",
+    "closed": "{club} is tijdelijk gesloten",
+    "reopened": "{club} is weer open",
+    "promo": "{club} heeft een nieuwe promo",
+    "session": "{club} heeft zijn sessies aangepast",
+    "body": "Bekijk het op de pagina van de zaak.",
+    "open": "Pagina openen"
   }
 }

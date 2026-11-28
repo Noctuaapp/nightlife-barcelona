@@ -6,7 +6,7 @@
     "essentials": "Esenciales",
     "map": "Mapa",
     "plan": "Planifica tu noche",
-    "favorites": "Favoritos",
+    "favorites": "Siguiendo",
     "profile": "Mi perfil",
     "login": "Iniciar sesión",
     "logout": "Cerrar sesión",
@@ -288,8 +288,8 @@
     "title": "Tu perfil",
     "subtitle": "Gestiona tu cuenta, favoritos y sesión.",
     "email": "Email",
-    "favorites": "Favoritos",
-    "view_favorites": "Ver favoritos",
+    "favorites": "Siguiendo",
+    "view_favorites": "Ver lo que sigues",
     "username": "Nombre de usuario",
     "change_username": "Cambiar nombre de usuario",
     "days_until_change": "Puedes cambiar tu nombre de usuario en {days} días.",
@@ -761,20 +761,20 @@
     "noList": "Sin lista",
     "notePlaceholder": "✏️ Añadir una nota (ej. ir con Marc, para su cumple...)",
     "title": "Tu colección nocturna",
-    "subtitle": "Tus clubs, noches y eventos guardados, con lo que importa a la vista.",
+    "subtitle": "Los locales que sigues y tus noches y eventos guardados, con lo que importa a la vista.",
     "saved": "Guardados",
     "all": "Todos",
     "renameHint": "Doble clic para renombrar",
     "deleteList": "Borrar lista",
     "newListPlaceholder": "Nombre de la lista...",
     "newList": "+ Nueva lista",
-    "emptyTitle": "Todavía no tienes favoritos",
+    "emptyTitle": "Aún no sigues ningún local",
     "emptySubtitle": "Guarda clubs y noches para construir tu propia colección nocturna de Barcelona.",
     "emptySubtitle_madrid": "Guarda clubs y noches para construir tu propia colección nocturna de Madrid.",
     "discoverClubs": "Descubrir clubs",
     "emptyListMessage": "No hay favoritos en esta lista todavía.",
     "clubsSavedEyebrow": "Clubs guardados",
-    "clubsSavedTitle": "Locales",
+    "clubsSavedTitle": "Locales que sigues",
     "nightsSavedEyebrow": "Noches guardadas",
     "nightsSavedTitle": "Noches",
     "eventsSavedEyebrow": "Eventos guardados",
@@ -789,7 +789,8 @@
     "openNow": "Abierto ahora",
     "opensAt": "Abre a las {t}",
     "closedNow": "Cerrado ahora",
-    "openNowFilter": "Abiertos ahora"
+    "openNowFilter": "Abiertos ahora",
+    "unfollow": "Dejar de seguir"
   },
   "attendance": {
     "willGo": "Asistiré esta noche",
@@ -852,7 +853,12 @@
     "reminder_3_days": "3 días antes",
     "reminder_1_week": "1 semana antes",
     "saveShort": "Guardar",
-    "savedShort": "Guardado"
+    "savedShort": "Guardado",
+    "follow": "Seguir",
+    "following": "Siguiendo",
+    "followShort": "Seguir",
+    "followingShort": "Siguiendo",
+    "followToast": "Siguiendo. Te avisaremos si cambia el horario, una sesión o una promo."
   },
   "authGate": {
     "title": "Regístrate y disfruta de todo Noctua",
@@ -1079,7 +1085,8 @@
     "fgVibe": "Ambiente",
     "fgFun": "Qué hacer",
     "fgServices": "Servicios",
-    "flashLabel": "Solo esta noche"
+    "flashLabel": "Solo esta noche",
+    "fDj": "DJ"
   },
   "eventPage": {
     "dateTbc": "Fecha por confirmar",
@@ -1482,7 +1489,7 @@
     "adminNoDelete": "La cuenta de administración no se puede eliminar.",
     "changePhoto": "Cambiar foto",
     "yourNight": "Tu noche",
-    "favCount": "{n} guardados",
+    "favCount": "{n} en tu lista",
     "clubSub": "Niveles, insignias y retos",
     "monthTitle": "Tu mes",
     "monthSub": "Tu resumen para compartir",
@@ -1549,7 +1556,11 @@
     "ownerCardManage": "Gestionar mi club",
     "ownerCardNotice": "Avisar de un cierre",
     "ownerCardNights": "Mis noches",
-    "ownerCardView": "Ver mi ficha"
+    "ownerCardView": "Ver mi ficha",
+    "followingTitle": "Locales que sigues",
+    "followingAll": "Ver todos",
+    "followingEmpty": "Aún no sigues ningún local. Síguelos y te avisamos si cambian el horario, las sesiones o las promos.",
+    "followingHint": "Solo lo ves tú."
   },
   "badges": {
     "title": "Insignias de exploración",
@@ -2579,5 +2590,19 @@
     "rowTitle": "Ahora en los locales",
     "nowAt": "Ahora en {name}",
     "watch": "Ver"
+  },
+  "featured": {
+    "badge": "Destacado",
+    "why": "Local destacado: paga a Noctua por salir de los primeros.",
+    "disclosure": "Los locales con la etiqueta «Destacado» pagan a Noctua por salir los primeros."
+  },
+  "follow": {
+    "hours": "Ha cambiado el horario de {club}",
+    "closed": "{club} cierra temporalmente",
+    "reopened": "{club} vuelve a abrir",
+    "promo": "{club} tiene una promo nueva",
+    "session": "{club} ha cambiado sus sesiones",
+    "body": "Míralo en su ficha.",
+    "open": "Ver la ficha"
   }
 }

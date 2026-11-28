@@ -14,6 +14,7 @@ import { Heart, Trophy, CalendarDays, Gift, Building2, Music2, Camera, Pin, Tras
 import BirthYearSelect from "../../components/ui/BirthYearSelect"
 import CountrySelect from "../../components/ui/CountrySelect"
 import { createSlug } from "../../lib/slug"
+import { notifTexts } from "../../lib/followNotif"
 import CheckInDex from "../../components/gamification/CheckInDex"
 import { toDateLocale } from "../../lib/dateLocale"
 import { ADMIN_EMAIL } from "../../lib/admin"
@@ -43,6 +44,7 @@ const NOTIF_ICON: Record<string, typeof Bell> = {
   reply: MessageSquare,
   broadcast: Megaphone,
   favorite_reminder: AlarmClock,
+  follow_update: Heart,
 }
 
 // Los avisos "broadcast" son UNA fila compartida por todos los usuarios (user_id = null), así
@@ -251,6 +253,8 @@ function ProfileInner() {
   // incluye eventos ocultos y favoritos de locales que ya no existen; /favorites solo enseña los que
   // existen, y por eso el perfil decía 6 y la lista tenía 2. Ahora se cuentan igual que allí.
   const [favShown, setFavShown] = useState<number | null>(null)
+  // «Locales que sigues» (29/11/2026): los mismos favoritos de locales de siempre, ahora con nombre y foto para enseñarlos en el perfil.
+  const [followedClubs, setFollowedClubs] = useState<{ id: number; name: string; slug: string | null; image: string | null }[] | null>(null)
   useEffect(() => {
     let cancelled = false
     const countShown = async () => {
@@ -263,8 +267,18 @@ function ProfileInner() {
         const { data } = await supabase.from(table).select("id").in("id", list)
         return (data || []).length
       }
-      const [a, b, c] = await Promise.all([count("clubs", clubIds), count("club_events", clubEventIds), count("events", eventIds)])
-      if (!cancelled) setFavShown(a + b + c)
+      const loadClubs = async () => {
+        if (clubIds.length === 0) return []
+        const { data } = await supabase.from("clubs").select("id, name, slug, image").in("id", clubIds).eq("hidden", false)
+        // En el orden en que se siguieron, el último primero.
+        const byId = new Map(((data || []) as { id: number; name: string; slug: string | null; image: string | null }[]).map((c) => [c.id, c]))
+        return [...clubIds].reverse().map((id) => byId.get(id)).filter((c): c is { id: number; name: string; slug: string | null; image: string | null } => !!c)
+      }
+      const [clubs, b, c] = await Promise.all([loadClubs(), count("club_events", clubEventIds), count("events", eventIds)])
+      if (!cancelled) {
+        setFollowedClubs(clubs)
+        setFavShown(clubs.length + b + c)
+      }
     }
     countShown()
     return () => {
@@ -677,6 +691,47 @@ function ProfileInner() {
           </div>
         </section>
 
+        {/* Locales que sigues (29/11/2026): los ves de un vistazo y entras a su ficha. Solo los ves tú. */}
+        <section className="mx-auto mt-8 max-w-3xl px-4" aria-labelledby="following-title">
+          <div className="mb-4 flex items-baseline justify-between gap-3">
+            <h2 id="following-title" className={h2}>{t("profilePage.followingTitle")}</h2>
+            {followedClubs && followedClubs.length > 0 && (
+              <Link href="/favorites" className="text-sm font-semibold text-brand-soft">
+                {t("profilePage.followingAll")}
+              </Link>
+            )}
+          </div>
+          {followedClubs === null ? (
+            <p className="text-sm text-zinc-400">{t("common.loading")}</p>
+          ) : followedClubs.length === 0 ? (
+            <div className={card}>
+              <p className="text-sm text-zinc-300">{t("profilePage.followingEmpty")}</p>
+              <Link href="/clubs" className={`${ghostBtn} mt-4 inline-flex`}>
+                {t("favoritesPage.discoverClubs")}
+              </Link>
+            </div>
+          ) : (
+            <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
+              {followedClubs.slice(0, 12).map((c) => (
+                <li key={c.id} className="w-24 shrink-0">
+                  <Link href={`/clubs/${c.slug || createSlug(c.name)}`} className="group block text-center">
+                    <span className="mx-auto block h-20 w-20 overflow-hidden rounded-full border border-white/15 bg-surface transition group-hover:border-brand/60">
+                      {c.image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={c.image} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      ) : (
+                        <span className="flex h-full w-full items-center justify-center text-2xl font-bold text-zinc-500">{c.name.slice(0, 1)}</span>
+                      )}
+                    </span>
+                    <span className="mt-2 line-clamp-2 block text-xs font-semibold leading-tight text-ink">{c.name}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-2 text-xs text-zinc-500">{t("profilePage.followingHint")}</p>
+        </section>
+
         <section className="mx-auto mt-8 max-w-3xl space-y-5 px-4">
           <div className={card}>
             <h2 className={`${h2} mb-4`}>{t("profilePage.calendar")}</h2>
@@ -782,9 +837,14 @@ function ProfileInner() {
                           <button onClick={() => !n.read && toggleNotifRead(n.id, n.read)} className="flex flex-1 items-start gap-3 text-left">
                             <NIcon size={18} className={`mt-0.5 shrink-0 ${n.read ? "text-zinc-500" : "text-brand-soft"}`} />
                             <span>
-                              <span className="block font-semibold text-ink">{n.title}</span>
-                              {n.body && <span className="mt-1 block text-sm text-zinc-300">{n.body}</span>}
+                              <span className="block font-semibold text-ink">{notifTexts(n, t).title}</span>
+                              {notifTexts(n, t).body && <span className="mt-1 block text-sm text-zinc-300">{notifTexts(n, t).body}</span>}
                               <span className="mt-1 block text-xs text-zinc-400">{ago(n.created_at)}</span>
+                              {typeof n.link === "string" && n.link.startsWith("/") && (
+                                <Link href={n.link} className="mt-2 inline-flex text-sm font-semibold text-brand-soft underline underline-offset-4">
+                                  {t("follow.open")}
+                                </Link>
+                              )}
                             </span>
                           </button>
                           <div className="flex shrink-0 items-center gap-1">

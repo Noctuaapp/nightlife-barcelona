@@ -6,7 +6,7 @@
     "essentials": "Essencials",
     "map": "Mapa",
     "plan": "Planifica la teva nit",
-    "favorites": "Preferits",
+    "favorites": "Seguint",
     "profile": "El meu perfil",
     "login": "Iniciar sessió",
     "logout": "Tancar sessió",
@@ -288,8 +288,8 @@
     "title": "El teu perfil",
     "subtitle": "Gestiona el teu compte, favorits i sessió.",
     "email": "Email",
-    "favorites": "Favorits",
-    "view_favorites": "Veure favorits",
+    "favorites": "Seguint",
+    "view_favorites": "Veure el que segueixes",
     "username": "Nom d'usuari",
     "change_username": "Canviar nom d'usuari",
     "days_until_change": "Pots canviar el teu nom d'usuari en {days} dies.",
@@ -761,20 +761,20 @@
     "noList": "Sense llista",
     "notePlaceholder": "✏️ Afegeix una nota (p. ex. anar amb en Marc, pel seu aniversari...)",
     "title": "La teva col·lecció nocturna",
-    "subtitle": "Els teus clubs, nits i esdeveniments desats, amb el que importa a la vista.",
+    "subtitle": "Els locals que segueixes i les teves nits i esdeveniments guardats, amb el que importa a la vista.",
     "saved": "Desats",
     "all": "Tots",
     "renameHint": "Doble clic per canviar el nom",
     "deleteList": "Esborrar llista",
     "newListPlaceholder": "Nom de la llista...",
     "newList": "+ Nova llista",
-    "emptyTitle": "Encara no tens favorits",
+    "emptyTitle": "Encara no segueixes cap local",
     "emptySubtitle": "Desa clubs i nits per construir la teva pròpia col·lecció nocturna de Barcelona.",
     "emptySubtitle_madrid": "Desa clubs i nits per construir la teva pròpia col·lecció nocturna de Madrid.",
     "discoverClubs": "Descobrir clubs",
     "emptyListMessage": "Encara no hi ha favorits en aquesta llista.",
     "clubsSavedEyebrow": "Clubs desats",
-    "clubsSavedTitle": "Locals",
+    "clubsSavedTitle": "Locals que segueixes",
     "nightsSavedEyebrow": "Nits desades",
     "nightsSavedTitle": "Nits",
     "eventsSavedEyebrow": "Esdeveniments desats",
@@ -789,7 +789,8 @@
     "openNow": "Obert ara",
     "opensAt": "Obre a les {t}",
     "closedNow": "Tancat ara",
-    "openNowFilter": "Oberts ara"
+    "openNowFilter": "Oberts ara",
+    "unfollow": "Deixar de seguir"
   },
   "attendance": {
     "willGo": "Hi seré aquesta nit",
@@ -852,7 +853,12 @@
     "reminder_3_days": "3 dies abans",
     "reminder_1_week": "1 setmana abans",
     "saveShort": "Desa",
-    "savedShort": "Desat"
+    "savedShort": "Desat",
+    "follow": "Seguir",
+    "following": "Seguint",
+    "followShort": "Seguir",
+    "followingShort": "Seguint",
+    "followToast": "Seguint. T'avisarem si canvia l'horari, una sessió o una promo."
   },
   "authGate": {
     "title": "Registra't i gaudeix de tot Noctua",
@@ -1079,7 +1085,8 @@
     "fgVibe": "Ambient",
     "fgFun": "Què fer",
     "fgServices": "Serveis",
-    "flashLabel": "Només aquesta nit"
+    "flashLabel": "Només aquesta nit",
+    "fDj": "DJ"
   },
   "eventPage": {
     "dateTbc": "Data per confirmar",
@@ -1482,7 +1489,7 @@
     "adminNoDelete": "El compte d'administració no es pot eliminar.",
     "changePhoto": "Canviar la foto",
     "yourNight": "La teva nit",
-    "favCount": "{n} desats",
+    "favCount": "{n} a la teva llista",
     "clubSub": "Nivells, insígnies i reptes",
     "monthTitle": "El teu mes",
     "monthSub": "El teu resum per compartir",
@@ -1549,7 +1556,11 @@
     "ownerCardManage": "Gestionar el meu local",
     "ownerCardNotice": "Avisar d'un tancament",
     "ownerCardNights": "Les meves nits",
-    "ownerCardView": "Veure la meva fitxa"
+    "ownerCardView": "Veure la meva fitxa",
+    "followingTitle": "Locals que segueixes",
+    "followingAll": "Veure'ls tots",
+    "followingEmpty": "Encara no segueixes cap local. Segueix-los i t'avisarem si canvien l'horari, les sessions o les promos.",
+    "followingHint": "Només ho veus tu."
   },
   "badges": {
     "title": "Insígnies d'exploració",
@@ -2579,5 +2590,19 @@
     "rowTitle": "Ara als locals",
     "nowAt": "Ara a {name}",
     "watch": "Veure"
+  },
+  "featured": {
+    "badge": "Destacat",
+    "why": "Local destacat: paga a Noctua per sortir dels primers.",
+    "disclosure": "Els locals amb l'etiqueta «Destacat» paguen a Noctua per sortir els primers."
+  },
+  "follow": {
+    "hours": "Ha canviat l'horari de {club}",
+    "closed": "{club} tanca temporalment",
+    "reopened": "{club} torna a obrir",
+    "promo": "{club} té una promo nova",
+    "session": "{club} ha canviat les seves sessions",
+    "body": "Mira-ho a la seva fitxa.",
+    "open": "Veure la fitxa"
   }
 }

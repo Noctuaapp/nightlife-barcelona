@@ -225,8 +225,8 @@ export default function FavoritesPage() {
       </Link>
       <button
         onClick={() => toggleFavorite(type, id)}
-        aria-label={t("favoritesPage.removeFromFavorites")}
-        title={t("favoritesPage.removeFromFavorites")}
+        aria-label={t(type === "club" ? "favoritesPage.unfollow" : "favoritesPage.removeFromFavorites")}
+        title={t(type === "club" ? "favoritesPage.unfollow" : "favoritesPage.removeFromFavorites")}
         className="shrink-0 rounded-ctl p-2 text-brand-soft transition hover:text-red-300"
       >
         <Heart size={20} fill="currentColor" />

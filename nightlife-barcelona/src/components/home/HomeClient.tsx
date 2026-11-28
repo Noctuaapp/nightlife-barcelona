@@ -40,6 +40,7 @@ import { effectiveOpenNow, isClosedTonight } from "../../lib/scheduleNotices"
 import { matchesQuery, matchScore } from "../../lib/textSearch"
 import { EVENTS_HIDDEN } from "../../lib/featureFlags"
 import { homeZoneChips, inZone } from "../../lib/homeZones"
+import { featureLevels, useActiveFeatures, type FeatureLevel } from "../../lib/featured"
 import { track } from "../../lib/track"
 import { useVisibleBelow } from "../../lib/useVisibleBelow"
 import NocOwl from "../mascot/NocOwl"
@@ -217,6 +218,21 @@ export default function HomeClient({
   // cerrar la puerta al resto (ver lib/rotation.ts). Con ubicación sigue mandando la distancia.
   // 01/11/2026: con una zona elegida solo salen los locales de ese barrio: primero los abiertos
   // ahora y, detrás, el resto del barrio (así nunca queda vacío).
+  // «Muy destacados» de pago (29/11/2026, lib/featured.ts): salen los primeros del carrusel, con su etiqueta. Con una zona
+  // elegida, solo los de esa zona. Los «Destacados» normales no salen aquí (solo en /clubs y en zonas y barrios).
+  const activeFeatures = useActiveFeatures()
+  const featured = useMemo(
+    () => featureLevels(activeFeatures, zoneName ? { zones: [zoneName], barrios: [zoneName] } : {}),
+    [activeFeatures, zoneName]
+  )
+  const topFeatured = (list: Club[]): Club[] => {
+    const tops = ranked.filter((c) => featured.get(Number(c.id)) === "top" && (!zone || inZone(c, zone)))
+    if (tops.length === 0) return list
+    const ids = new Set(tops.map((c) => c.id))
+    return [...tops, ...list.filter((c) => !ids.has(c.id))].slice(0, 10)
+  }
+  const featureOf = (c: Club): FeatureLevel | null => (featured.get(Number(c.id)) === "top" ? "top" : null)
+
   const tonight = useMemo(() => {
     const byDistance = (arr: Club[]) =>
       geo.pos ? [...arr].filter((c) => dist(c) !== null).sort((a, b) => (dist(a) as number) - (dist(b) as number)) : arr
@@ -226,7 +242,7 @@ export default function HomeClient({
       const inside = ranked.filter((c) => inZone(c, zone))
       const open = inside.filter((c) => isOpen(c) === true)
       const rest = inside.filter((c) => isOpen(c) !== true)
-      return { anyOpen: open.length > 0, list: [...byDistance(weighted(open)), ...byDistance(rest)].slice(0, 10) }
+      return { anyOpen: open.length > 0, list: topFeatured([...byDistance(weighted(open)), ...byDistance(rest)].slice(0, 10)) }
     }
 
     const open = ranked.filter((c) => isOpen(c) === true)
@@ -234,9 +250,9 @@ export default function HomeClient({
     // 27/11/2026: de día (sin abiertos) también se baraja TODO con pesos; antes salían solo los 24 mejor puntuados
     // y la portada enseñaba casi siempre los mismos.
     const pool = anyOpen ? weighted(open) : weighted(ranked)
-    return { anyOpen, list: byDistance(pool).slice(0, 10) }
+    return { anyOpen, list: topFeatured(byDistance(pool).slice(0, 10)) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ranked, openMap, geo.pos, seed, zone, zoneName])
+  }, [ranked, openMap, geo.pos, seed, zone, zoneName, featured])
 
   const pickZone = (slug: string, name: string) => {
     const next = zone === slug ? null : slug
@@ -621,7 +637,7 @@ export default function HomeClient({
             <AutoScrollRow resetKey={zone ?? (geo.pos ? "near" : "all")} className="scroll-x-thin flex gap-3 overflow-x-auto px-4 pb-2 sm:px-0">
               {tonight.list.map((club) => {
                 const d = dist(club)
-                return <TonightTile key={club.id} club={club} openNow={isOpen(club)} distance={d !== null ? formatDistance(d) : null} />
+                return <TonightTile key={club.id} club={club} openNow={isOpen(club)} distance={d !== null ? formatDistance(d) : null} featured={featureOf(club)} />
               })}
             </AutoScrollRow>
             {/* Pista visual de que hay más locales deslizando a la derecha (el móvil no siempre

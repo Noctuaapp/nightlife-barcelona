@@ -6,7 +6,7 @@
     "essentials": "Essenciais",
     "map": "Mapa",
     "plan": "Planeia a tua noite",
-    "favorites": "Favoritos",
+    "favorites": "A seguir",
     "profile": "O meu perfil",
     "login": "Iniciar sessão",
     "logout": "Terminar sessão",
@@ -288,8 +288,8 @@
     "title": "O teu perfil",
     "subtitle": "Gere a tua conta, favoritos e sessão.",
     "email": "Email",
-    "favorites": "Favoritos",
-    "view_favorites": "Ver favoritos",
+    "favorites": "A seguir",
+    "view_favorites": "Ver o que segues",
     "username": "Nome de utilizador",
     "change_username": "Alterar nome de utilizador",
     "days_until_change": "Podes alterar o teu nome de utilizador em {days} dias.",
@@ -761,20 +761,20 @@
     "noList": "Sem lista",
     "notePlaceholder": "✏️ Adicionar uma nota (ex. ir com o Marc, para o aniversário dele...)",
     "title": "A tua coleção noturna",
-    "subtitle": "Os teus clubs, noites e eventos guardados, com o que importa à vista.",
+    "subtitle": "Os locais que segues e as tuas noites e eventos guardados, com o essencial à vista.",
     "saved": "Guardados",
     "all": "Todos",
     "renameHint": "Duplo clique para renomear",
     "deleteList": "Apagar lista",
     "newListPlaceholder": "Nome da lista...",
     "newList": "+ Nova lista",
-    "emptyTitle": "Ainda não tens favoritos",
+    "emptyTitle": "Ainda não segues nenhum local",
     "emptySubtitle": "Guarda clubs e noites para construir a tua própria coleção noturna de Barcelona.",
     "emptySubtitle_madrid": "Guarda clubs e noites para construir a tua própria coleção noturna de Madrid.",
     "discoverClubs": "Descobrir clubs",
     "emptyListMessage": "Ainda não há favoritos nesta lista.",
     "clubsSavedEyebrow": "Clubs guardados",
-    "clubsSavedTitle": "Locais",
+    "clubsSavedTitle": "Locais que segues",
     "nightsSavedEyebrow": "Noites guardadas",
     "nightsSavedTitle": "Noites",
     "eventsSavedEyebrow": "Eventos guardados",
@@ -789,7 +789,8 @@
     "openNow": "Aberto agora",
     "opensAt": "Abre às {t}",
     "closedNow": "Fechado agora",
-    "openNowFilter": "Abertos agora"
+    "openNowFilter": "Abertos agora",
+    "unfollow": "Deixar de seguir"
   },
   "attendance": {
     "willGo": "Vou assistir esta noite",
@@ -852,7 +853,12 @@
     "reminder_3_days": "3 dias antes",
     "reminder_1_week": "1 semana antes",
     "saveShort": "Guardar",
-    "savedShort": "Guardado"
+    "savedShort": "Guardado",
+    "follow": "Seguir",
+    "following": "A seguir",
+    "followShort": "Seguir",
+    "followingShort": "A seguir",
+    "followToast": "A seguir. Avisamos-te se mudar o horário, uma sessão ou uma promo."
   },
   "authGate": {
     "title": "Regista-te e aproveita tudo o que o Noctua tem para oferecer",
@@ -1079,7 +1085,8 @@
     "fgVibe": "Ambiente",
     "fgFun": "O que fazer",
     "fgServices": "Serviços",
-    "flashLabel": "Só esta noite"
+    "flashLabel": "Só esta noite",
+    "fDj": "DJ"
   },
   "eventPage": {
     "dateTbc": "Data a confirmar",
@@ -1482,7 +1489,7 @@
     "adminNoDelete": "A conta de administração não pode ser eliminada.",
     "changePhoto": "Alterar foto",
     "yourNight": "A tua noite",
-    "favCount": "{n} guardados",
+    "favCount": "{n} na tua lista",
     "clubSub": "Níveis, insígnias e desafios",
     "monthTitle": "O teu mês",
     "monthSub": "O teu resumo para partilhar",
@@ -1549,7 +1556,11 @@
     "deniedRestore": "Voltar a mostrar",
     "deniedRestored": "{name} volta a aparecer nas tuas recomendações",
     "deniedError": "Não foi possível alterar. Tenta novamente.",
-    "deniedTimes": "{n} vezes"
+    "deniedTimes": "{n} vezes",
+    "followingTitle": "Locais que segues",
+    "followingAll": "Ver todos",
+    "followingEmpty": "Ainda não segues nenhum local. Segue-os e avisamos-te se mudar o horário, as sessões ou as promos.",
+    "followingHint": "Só tu vês isto."
   },
   "badges": {
     "title": "Insígnias de exploração",
@@ -2579,5 +2590,19 @@
     "rowTitle": "Agora nos espaços",
     "nowAt": "Agora no {name}",
     "watch": "Ver"
+  },
+  "featured": {
+    "badge": "Destaque",
+    "why": "Espaço em destaque: paga à Noctua para aparecer entre os primeiros.",
+    "disclosure": "Os espaços com a etiqueta «Destaque» pagam à Noctua para aparecer primeiro."
+  },
+  "follow": {
+    "hours": "{club} mudou o horário",
+    "closed": "{club} está temporariamente fechado",
+    "reopened": "{club} voltou a abrir",
+    "promo": "{club} tem uma promo nova",
+    "session": "{club} mudou as suas sessões",
+    "body": "Vê os detalhes na página do local.",
+    "open": "Ver a página"
   }
 }

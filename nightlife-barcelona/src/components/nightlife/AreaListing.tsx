@@ -11,6 +11,7 @@ import { areaHref } from "../../lib/zonePages"
 import type { AreaFacts } from "../../lib/areaFacts"
 import NightBackdrop from "../ui/NightBackdrop"
 import { effectiveOpenNow } from "../../lib/scheduleNotices"
+import { featureLevels, featuredFirst, useActiveFeatures } from "../../lib/featured"
 
 // Listado de una página de barrio (/barrio/[slug]), de zona (/zona/[slug]) o de estilo musical
 // (/musica/[slug]). El servidor ya filtra y ordena los locales; aquí solo se pinta con los textos
@@ -86,7 +87,13 @@ export default function AreaListing({ kind, slug, name, clubs, neighborhoods, st
   }, [clubs, mounted, tick])
   const openCount = openIds?.size ?? 0
   const filtering = openOnly && openIds !== null
-  const shown = filtering ? clubs.filter((c) => openIds.has(c.id)) : clubs
+  // Destacados de pago (29/11/2026, lib/featured.ts): los de toda la ciudad y los de esta zona o este barrio, los primeros.
+  const activeFeatures = useActiveFeatures()
+  const featured = useMemo(
+    () => featureLevels(activeFeatures, kind === "zona" ? { zones: [name] } : kind === "barrio" ? { barrios: [name] } : {}),
+    [activeFeatures, kind, name]
+  )
+  const shown = featuredFirst(filtering ? clubs.filter((c) => openIds.has(c.id)) : clubs, featured)
 
   // Líneas del bloque de datos. Solo salen las que tienen dato; nunca se rellena con algo inventado.
   // Metro, Nitbus y estilos solo en barrios y zonas: en una página de estilo (toda Barcelona) no dicen nada.
@@ -179,9 +186,14 @@ export default function AreaListing({ kind, slug, name, clubs, neighborhoods, st
         </section>
       )}
 
+      {shown.some((c) => featured.has(Number(c.id))) && (
+        <p className="mx-auto mt-6 max-w-6xl px-4 text-xs text-zinc-500 sm:px-6">{t("featured.disclosure")}</p>
+      )}
+
       <section className="mx-auto mt-8 grid grid-cols-1 max-w-6xl gap-5 px-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
         {shown.map((club) => (
           <ClubCard
+            featured={featured.get(Number(club.id)) ?? null}
             key={club.id}
             id={club.id}
             name={club.name}

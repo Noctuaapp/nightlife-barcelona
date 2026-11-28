@@ -33,7 +33,7 @@ const TOGGLES: Toggle[] = [
 // el ambiente del local (LGTBI, latino, en directo…) de lo que hay para hacer (shisha, karaoke, dardos…) ni de los servicios
 // (terraza, guardarropa, reservas…). Ahora van por grupos, en una rejilla de fichas con el icono en un cuadrado violeta.
 // Lo que no está en «ambiente» ni en «qué hacer» cae en «servicios» (también las características nuevas que se añadan).
-const VIBE = ["lgtbi_friendly", "swinger_friendly", "hot_shows", "live_music", "latin_music", "dance_floor"]
+const VIBE = ["lgtbi_friendly", "swinger_friendly", "hot_shows", "live_music", "dj", "latin_music", "dance_floor"]
 const FUN = ["karaoke", "darts", "has_foosball", "games", "shisha", "sports_tv", "cocktails", "food"]
 const GROUPS: { key: string; titleKey: string; fallback: string; pick: (field: string) => boolean }[] = [
   { key: "vibe", titleKey: "clubPage.fgVibe", fallback: "Ambiente", pick: (f) => VIBE.includes(f) },

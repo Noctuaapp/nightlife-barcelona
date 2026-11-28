@@ -6,7 +6,7 @@
     "essentials": "Wichtiges",
     "map": "Karte",
     "plan": "Plane deine Nacht",
-    "favorites": "Favoriten",
+    "favorites": "Gefolgt",
     "profile": "Mein Profil",
     "login": "Anmelden",
     "logout": "Abmelden",
@@ -288,8 +288,8 @@
     "title": "Dein Profil",
     "subtitle": "Verwalte dein Noctua-Konto, Favoriten und Sitzung.",
     "email": "Email",
-    "favorites": "Favoriten",
-    "view_favorites": "Favoriten anzeigen",
+    "favorites": "Gefolgt",
+    "view_favorites": "Ansehen, wem du folgst",
     "username": "Benutzername",
     "change_username": "Benutzername ändern",
     "days_until_change": "Du kannst deinen Benutzernamen in {days} Tagen ändern.",
@@ -761,20 +761,20 @@
     "noList": "Keine Liste",
     "notePlaceholder": "✏️ Notiz hinzufügen (z. B. mit Marc hingehen, für seinen Geburtstag...)",
     "title": "Deine Nightlife-Sammlung",
-    "subtitle": "Deine gespeicherten Clubs, Nächte und Events, mit dem Wichtigsten auf einen Blick.",
+    "subtitle": "Die Lokale, denen du folgst, und deine gespeicherten Nächte und Events – das Wichtigste auf einen Blick.",
     "saved": "Gespeichert",
     "all": "Alle",
     "renameHint": "Doppelklick zum Umbenennen",
     "deleteList": "Liste löschen",
     "newListPlaceholder": "Listenname...",
     "newList": "+ Neue Liste",
-    "emptyTitle": "Du hast noch keine Favoriten",
+    "emptyTitle": "Du folgst noch keinem Lokal",
     "emptySubtitle": "Speichere Clubs und Nächte, um deine eigene Barcelona-Nightlife-Sammlung aufzubauen.",
     "emptySubtitle_madrid": "Speichere Clubs und Nächte, um deine eigene Madrid-Nightlife-Sammlung aufzubauen.",
     "discoverClubs": "Clubs entdecken",
     "emptyListMessage": "Noch keine Favoriten in dieser Liste.",
     "clubsSavedEyebrow": "Gespeicherte Clubs",
-    "clubsSavedTitle": "Lokale",
+    "clubsSavedTitle": "Lokale, denen du folgst",
     "nightsSavedEyebrow": "Gespeicherte Nächte",
     "nightsSavedTitle": "Nächte",
     "eventsSavedEyebrow": "Gespeicherte Events",
@@ -789,7 +789,8 @@
     "openNow": "Jetzt geöffnet",
     "opensAt": "Öffnet um {t} Uhr",
     "closedNow": "Jetzt geschlossen",
-    "openNowFilter": "Jetzt geöffnet"
+    "openNowFilter": "Jetzt geöffnet",
+    "unfollow": "Nicht mehr folgen"
   },
   "attendance": {
     "willGo": "Ich bin heute Nacht dabei",
@@ -852,7 +853,12 @@
     "reminder_3_days": "3 Tage vorher",
     "reminder_1_week": "1 Woche vorher",
     "saveShort": "Merken",
-    "savedShort": "Gemerkt"
+    "savedShort": "Gemerkt",
+    "follow": "Folgen",
+    "following": "Gefolgt",
+    "followShort": "Folgen",
+    "followingShort": "Gefolgt",
+    "followToast": "Du folgst. Wir sagen dir Bescheid, wenn sich Öffnungszeiten, eine Session oder eine Promo ändern."
   },
   "authGate": {
     "title": "Registrier dich und genieße alles von Noctua",
@@ -1079,7 +1085,8 @@
     "fgVibe": "Atmosphäre",
     "fgFun": "Was man machen kann",
     "fgServices": "Service",
-    "flashLabel": "Nur heute Nacht"
+    "flashLabel": "Nur heute Nacht",
+    "fDj": "DJ"
   },
   "eventPage": {
     "dateTbc": "Datum folgt",
@@ -1482,7 +1489,7 @@
     "adminNoDelete": "Das Admin-Konto kann nicht gelöscht werden.",
     "changePhoto": "Foto ändern",
     "yourNight": "Deine Nacht",
-    "favCount": "{n} gespeichert",
+    "favCount": "{n} in deiner Liste",
     "clubSub": "Level, Abzeichen und Challenges",
     "monthTitle": "Dein Monat",
     "monthSub": "Deine Zusammenfassung zum Teilen",
@@ -1549,7 +1556,11 @@
     "deniedRestore": "Wieder anzeigen",
     "deniedRestored": "{name} erscheint wieder in deinen Empfehlungen",
     "deniedError": "Das hat nicht geklappt. Versuche es bitte noch einmal.",
-    "deniedTimes": "{n} Mal"
+    "deniedTimes": "{n} Mal",
+    "followingTitle": "Lokale, denen du folgst",
+    "followingAll": "Alle ansehen",
+    "followingEmpty": "Du folgst noch keinem Lokal. Folge ihnen und wir sagen dir Bescheid, wenn sich Öffnungszeiten, Sessions oder Promos ändern.",
+    "followingHint": "Nur du siehst das."
   },
   "badges": {
     "title": "Entdecker-Abzeichen",
@@ -2579,5 +2590,19 @@
     "rowTitle": "Gerade los",
     "nowAt": "Gerade im {name}",
     "watch": "Ansehen"
+  },
+  "featured": {
+    "badge": "Hervorgehoben",
+    "why": "Hervorgehobenes Lokal: zahlt Noctua, um weiter oben zu erscheinen.",
+    "disclosure": "Lokale mit „Hervorgehoben“ zahlen Noctua, um zuerst zu erscheinen."
+  },
+  "follow": {
+    "hours": "{club} hat neue Öffnungszeiten",
+    "closed": "{club} ist vorübergehend geschlossen",
+    "reopened": "{club} hat wieder geöffnet",
+    "promo": "{club} hat eine neue Promo",
+    "session": "{club} hat seine Sessions geändert",
+    "body": "Details auf der Seite des Lokals.",
+    "open": "Seite öffnen"
   }
 }

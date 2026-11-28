@@ -106,6 +106,7 @@ const TAG_GROUPS_BASE: { title: string; tags: TagRef[] }[] = [
     tags: [
       extraTag("dance_floor"),
       extraTag("live_music"),
+      extraTag("dj"),
       extraTag("latin_music"),
       extraTag("hot_shows"),
       { key: "lgtbi_friendly", label: "LGTBI+", emoji: "🏳️‍🌈" },
@@ -992,7 +993,7 @@ export default function AdminPage() {
       onClose={closeSheet}
       links={
         !showAddForm && editingClub ? (
-          <Link href={`/clubs/${editingClub.slug || createSlug(editingClub.name)}`} target="_blank" className={`${BTN_GHOST_SM} hidden sm:inline-flex`}>
+          <Link href={`/clubs/${editingClub.slug || createSlug(editingClub.name)}`} target="_blank" className={`${BTN_GHOST_SM} inline-flex`}>
             Ver ficha <ExternalLink size={13} aria-hidden="true" />
           </Link>
         ) : null

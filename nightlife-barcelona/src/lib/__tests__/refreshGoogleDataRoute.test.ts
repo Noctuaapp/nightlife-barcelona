@@ -24,7 +24,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("next/cache", () => ({ revalidatePath: (...a: any[]) => state.revalidated.push(a) }))
 vi.mock("@/lib/adminAuth", () => ({ isAuthorizedCronRequest: async () => true }))
-vi.mock("@/lib/googleWebsite", () => ({ classifyGoogleWebsite: () => ({}) }))
+// lib/googleWebsite va sin simular (29/11/2026): los tests de «web y redes» necesitan la clasificación de verdad.
 vi.mock("@/lib/googlePlacesBudget", () => ({
   dailyLimit: () => state.limit,
   fetchRichData: () => state.rich,
@@ -544,5 +544,38 @@ describe("refresh-google-data · clubs con fotos puestas a mano (manual_photos)"
     expect(reset).toMatchObject({ google_place_id: null })
     expect(reset).not.toHaveProperty("gallery")
     expect(reset).not.toHaveProperty("image")
+  })
+})
+
+describe("refresh-google-data · web y redes (lo puesto o borrado a mano manda)", () => {
+  // 29/11/2026: antes rellenaba cada campo vacío, así que una web o red borrada a mano volvía a aparecer.
+  const base = { id: "c5", name: "Sala Dresden", image: null, gallery: ["x"], google_place_id: "PLACE", website: null, instagram: null, tiktok: null }
+  const reply = (websiteUri: string) => () => ({ status: 200, body: { displayName: { text: "Sala Dresden" }, types: ["night_club"], rating: 4.2, userRatingCount: 300, websiteUri } })
+  const ratingWrite = () => clubWrites().map((b) => b.ops.find((o: any[]) => o[0] === "update")[1]).find((x: any) => "google_rating" in x)
+
+  it("un local sin web ni redes recibe la de Google", async () => {
+    state.clubsToRefresh = [base]
+    state.googleReply = reply("https://www.saladresden.com/")
+    await call()
+    expect(ratingWrite()).toHaveProperty("website")
+  })
+
+  it("si ya tiene Instagram, no se le pone la web de Google aunque la web esté vacía (pudo borrarse a mano)", async () => {
+    state.clubsToRefresh = [{ ...base, instagram: "https://instagram.com/saladresden" }]
+    state.googleReply = reply("https://www.saladresden.com/")
+    await call()
+    const w = ratingWrite()
+    expect(w).toMatchObject({ google_rating: 4.2 })
+    expect(w).not.toHaveProperty("website")
+    expect(w).not.toHaveProperty("instagram")
+  })
+
+  it("si ya tiene web, no se le pone el Instagram que Google tiene como web", async () => {
+    state.clubsToRefresh = [{ ...base, website: "https://otra.com" }]
+    state.googleReply = reply("https://www.instagram.com/saladresden/")
+    await call()
+    const w = ratingWrite()
+    expect(w).not.toHaveProperty("instagram")
+    expect(w).not.toHaveProperty("website")
   })
 })

@@ -9,6 +9,8 @@ import { activeNotices, effectiveOpenNow } from "../../lib/scheduleNotices"
 import { FALLBACK_IMAGE } from "../../lib/fallbackImage"
 import { useLanguage } from "../../context/LanguageContext"
 import { useClubText } from "../../lib/useClubText"
+import FeaturedBadge from "./FeaturedBadge"
+import type { FeatureLevel } from "../../lib/featured"
 
 // Tarjeta compacta del listado /clubs (03/11/2026). La anterior (ClubCard) mide más de 300 px de alto
 // con la foto a un lado y los datos debajo, y en el móvil sale de una en una: tres clubs ocupaban
@@ -44,6 +46,8 @@ interface ClubTileProps {
   ratio?: string
   // «Abre a las 00:00» (27/11/2026, parecidos de la ficha): sustituye a «Cerrado» cuando el local aún no ha abierto pero abre esta noche.
   tonightHint?: string | null
+  // Destacado de pago (29/11/2026, lib/featured.ts): etiqueta encima del nombre y, el «Muy destacado», borde dorado.
+  featured?: FeatureLevel | null
 }
 
 const LIVE_STATUS_MAX_AGE_MS = 4 * 60 * 60 * 1000
@@ -69,6 +73,7 @@ export default function ClubTile({
   priority = false,
   ratio = "aspect-[4/5] md:aspect-square",
   tonightHint = null,
+  featured = null,
 }: ClubTileProps) {
   const { t } = useLanguage()
   const ct = useClubText()
@@ -127,7 +132,9 @@ export default function ClubTile({
   return (
     <Link
       href={`/clubs/${slug || createSlug(name)}`}
-      className={`group relative block overflow-hidden rounded-card border border-white/10 bg-surface transition hover:border-white/25 ${ratio}`}
+      className={`group relative block overflow-hidden rounded-card border bg-surface transition ${
+        featured === "top" ? "border-[#f5b83d]/80 ring-1 ring-[#f5b83d]/40 hover:border-[#ffe08a]" : "border-white/10 hover:border-white/25"
+      } ${ratio}`}
     >
       <Image
         src={image || FALLBACK_IMAGE}
@@ -148,6 +155,8 @@ export default function ClubTile({
       )}
 
       <div className="absolute inset-x-0 bottom-0 p-3">
+        {/* Encima del nombre, para no tapar el estado de arriba (en el móvil van dos tarjetas por fila). */}
+        {featured && <FeaturedBadge level={featured} className="mb-1.5" />}
         <h3 className="line-clamp-2 font-display text-[15px] leading-tight text-ink">
           {nameHead}
           {/* La marca de verificado va pegada a la última palabra para que nunca quede sola en otra línea. */}

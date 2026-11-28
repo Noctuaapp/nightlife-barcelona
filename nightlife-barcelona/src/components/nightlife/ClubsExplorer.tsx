@@ -23,6 +23,8 @@ import { LIST_CLUB_FIELDS } from "../../lib/clubQueries"
 import { otherCityName } from "../../lib/cities"
 import { usePreviewClubs, useSelectedCity } from "../../lib/previewCity"
 import { cityTextKey } from "../../lib/cityText"
+import { featureLevels, featuredFirst, useActiveFeatures } from "../../lib/featured"
+import { zoneOf } from "../../lib/zones"
 
 // Rediseño del listado (03/11/2026). Antes: cabecera de 230 px con título gigante, una barra con seis
 // botones y un desplegable, un fondo animado fijo y tarjetas de 300 px una debajo de otra en el móvil.
@@ -368,8 +370,18 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clubs, selectedGenres, selectedAttributes, selectedAges, selectedNeighborhoods, search, openNow, selectedDay, nearMe, userLat, userLng])
 
+  // Destacados de pago (29/11/2026, lib/featured.ts): en «Recomendado» van los primeros. Los de una zona o un barrio solo
+  // cuando se filtra por ese barrio (o por uno de esa zona).
+  const activeFeatures = useActiveFeatures()
+  const featured = useMemo(() => {
+    const zones = new Set<string>()
+    for (const c of clubs) if (c && selectedNeighborhoods.has(c.neighborhood)) zones.add(zoneOf(c))
+    return featureLevels(activeFeatures, { zones, barrios: selectedNeighborhoods })
+  }, [activeFeatures, clubs, selectedNeighborhoods])
+
   const sortedClubs = useMemo(() => {
-    const arr = [...filteredClubs]
+    let arr = [...filteredClubs]
+    if (sortBy === "recommended") arr = featuredFirst(arr, featured)
     if (sortBy === "rating") arr.sort((a, b) => (b.rating || 0) - (a.rating || 0))
     else if (sortBy === "name") arr.sort((a, b) => (a.name || "").localeCompare(b.name || ""))
     else if (sortBy === "distance" && userLat && userLng) {
@@ -382,7 +394,7 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
     // Los cerrados temporalmente siguen en el listado, pero al final (salvo orden A-Z).
     if (sortBy !== "name") return [...arr.filter((c) => c.temporarily_closed !== true), ...arr.filter((c) => c.temporarily_closed === true)]
     return arr
-  }, [filteredClubs, sortBy, userLat, userLng])
+  }, [filteredClubs, sortBy, userLat, userLng, featured])
 
   const visibleClubs = sortedClubs.slice(0, visibleCount)
 
@@ -632,6 +644,11 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
         </div>
       </section>
 
+      {/* Los destacados pagan por salir arriba: se dice claro (lo pide la ley para los puestos de pago). */}
+      {visibleClubs.some((c) => featured.has(Number(c.id))) && (
+        <p className="mx-auto max-w-7xl px-4 pt-2 text-xs text-zinc-500">{t("featured.disclosure")}</p>
+      )}
+
       {/* Sorpréndeme también aquí, arriba de la lista (26/11/2026), para quien no se decide. Es el mismo de la portada. */}
       {clubs.length > 0 && (
         <section className="mx-auto mt-3 max-w-7xl px-4">
@@ -674,6 +691,7 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
                 temporarilyClosed={club.temporarily_closed === true}
                 scheduleNotices={club.schedule_notices}
                 priority={index < 4}
+                featured={featured.get(Number(club.id)) ?? null}
               />
             )
             // 16/11/2026: ya no se intercala un aviso de «sigue explorando» (Planifica tu noche, mapa, esenciales) cada

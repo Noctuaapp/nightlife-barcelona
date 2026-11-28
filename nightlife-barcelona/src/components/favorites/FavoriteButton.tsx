@@ -34,6 +34,14 @@ export default function FavoriteButton({
   const [showAuthGate, setShowAuthGate] = useState(false)
 
   const active = isFavorite(itemType, itemId)
+  // «Seguir» (29/11/2026): en los locales el botón es Seguir / Siguiendo (misma tabla de favoritos de siempre); al seguir uno
+  // llegan avisos a la campana si cambia el horario, una sesión o una promo (supabase/150_seguir_locales.sql). Noches y eventos
+  // siguen siendo «Guardar».
+  const isClub = itemType === "club"
+  const label = (on: boolean, short = false) =>
+    isClub
+      ? t(on ? (short ? "favorites.followingShort" : "favorites.following") : short ? "favorites.followShort" : "favorites.follow")
+      : t(on ? (short ? "favorites.savedShort" : "favorites.saved") : short ? "favorites.saveShort" : "favorites.save")
   const showReminder = active && (itemType === "event" || itemType === "club_event")
   const currentReminder = getReminder(itemType, itemId)
 
@@ -44,6 +52,7 @@ export default function FavoriteButton({
     const wasSaved = active
     const ok = await toggleFavorite(itemType, itemId)
     if (ok && !wasSaved) track("favorite_click", { itemType, itemId, meta: { from: variant } })
+    if (ok && !wasSaved && isClub) toast(t("favorites.followToast"), 4000)
     if (!ok) {
       setShowAuthGate(true)
       track("auth_gate_view", { itemType, itemId, meta: { reason: "favorite", from: variant } })
@@ -71,7 +80,7 @@ export default function FavoriteButton({
             handleToggle()
           }}
           aria-pressed={active}
-          aria-label={active ? t("favorites.saved") : t("favorites.save")}
+          aria-label={label(active)}
           className={`act act-save act-solo flex h-10 w-10 items-center justify-center rounded-full ${active ? "act-on" : ""}`}
         >
           <Icon name="heart" className={`h-[18px] w-[18px] ${active ? "fill-current" : ""}`} />
@@ -80,7 +89,7 @@ export default function FavoriteButton({
         <button
           onClick={handleToggle}
           aria-pressed={active}
-          aria-label={active ? t("favorites.saved") : t("favorites.save")}
+          aria-label={label(active)}
           className={`act act-save act-solo flex h-11 w-11 shrink-0 items-center justify-center rounded-ctl ${active ? "act-on" : ""}`}
         >
           <Icon name="heart" className={`h-5 w-5 ${active ? "fill-current" : ""}`} />
@@ -92,7 +101,7 @@ export default function FavoriteButton({
           className={`act act-save flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-ctl px-2 py-3 text-xs font-semibold ${active ? "act-on" : ""}`}
         >
           <Icon name="heart" className={`h-5 w-5 ${active ? "fill-current" : ""}`} />
-          {active ? t("favorites.savedShort") : t("favorites.saveShort")}
+          {label(active, true)}
         </button>
       ) : (
         <button
@@ -101,7 +110,7 @@ export default function FavoriteButton({
           className={`act act-save flex w-full items-center justify-center gap-2 rounded-ctl px-6 py-3.5 text-sm font-semibold ${active ? "act-on" : ""}`}
         >
           <Icon name="heart" className={`h-4 w-4 ${active ? "fill-current" : ""}`} />
-          {active ? t("favorites.saved") : t("favorites.save")}
+          {label(active)}
         </button>
       )}
 

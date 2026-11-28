@@ -6,7 +6,7 @@
     "essentials": "Essentiels",
     "map": "Carte",
     "plan": "Planifiez votre soirée",
-    "favorites": "Favoris",
+    "favorites": "Suivis",
     "profile": "Mon profil",
     "login": "Se connecter",
     "logout": "Se déconnecter",
@@ -288,8 +288,8 @@
     "title": "Votre profil",
     "subtitle": "Gérez votre compte Noctua, vos favoris et votre session.",
     "email": "Email",
-    "favorites": "Favoris",
-    "view_favorites": "Voir les favoris",
+    "favorites": "Suivis",
+    "view_favorites": "Voir ce que tu suis",
     "username": "Nom d'utilisateur",
     "change_username": "Changer le nom d'utilisateur",
     "days_until_change": "Vous pouvez changer votre nom d'utilisateur dans {days} jours.",
@@ -761,20 +761,20 @@
     "noList": "Sans liste",
     "notePlaceholder": "✏️ Ajouter une note (ex. y aller avec Marc, pour son anniversaire...)",
     "title": "Ta collection nocturne",
-    "subtitle": "Tes clubs, soirées et événements enregistrés, avec l'essentiel d'un coup d'œil.",
+    "subtitle": "Les lieux que tu suis et tes soirées et événements enregistrés, avec l'essentiel en un coup d'œil.",
     "saved": "Enregistrés",
     "all": "Tous",
     "renameHint": "Double-clic pour renommer",
     "deleteList": "Supprimer la liste",
     "newListPlaceholder": "Nom de la liste...",
     "newList": "+ Nouvelle liste",
-    "emptyTitle": "Tu n'as pas encore de favoris",
+    "emptyTitle": "Tu ne suis encore aucun lieu",
     "emptySubtitle": "Enregistre des clubs et des soirées pour créer ta propre collection nocturne de Barcelone.",
     "emptySubtitle_madrid": "Enregistre des clubs et des soirées pour créer ta propre collection nocturne de Madrid.",
     "discoverClubs": "Découvrir les clubs",
     "emptyListMessage": "Aucun favori dans cette liste pour le moment.",
     "clubsSavedEyebrow": "Clubs enregistrés",
-    "clubsSavedTitle": "Lieux",
+    "clubsSavedTitle": "Lieux que tu suis",
     "nightsSavedEyebrow": "Soirées enregistrées",
     "nightsSavedTitle": "Soirées",
     "eventsSavedEyebrow": "Événements enregistrés",
@@ -789,7 +789,8 @@
     "openNow": "Ouvert maintenant",
     "opensAt": "Ouvre à {t}",
     "closedNow": "Fermé maintenant",
-    "openNowFilter": "Ouverts maintenant"
+    "openNowFilter": "Ouverts maintenant",
+    "unfollow": "Ne plus suivre"
   },
   "attendance": {
     "willGo": "J'y serai ce soir",
@@ -852,7 +853,12 @@
     "reminder_3_days": "3 jours avant",
     "reminder_1_week": "1 semaine avant",
     "saveShort": "Enregistrer",
-    "savedShort": "Enregistré"
+    "savedShort": "Enregistré",
+    "follow": "Suivre",
+    "following": "Suivi",
+    "followShort": "Suivre",
+    "followingShort": "Suivi",
+    "followToast": "Suivi. On te prévient si les horaires, une soirée ou une promo changent."
   },
   "authGate": {
     "title": "Inscris-toi et profite de tout Noctua",
@@ -1079,7 +1085,8 @@
     "fgVibe": "Ambiance",
     "fgFun": "À faire",
     "fgServices": "Services",
-    "flashLabel": "Ce soir seulement"
+    "flashLabel": "Ce soir seulement",
+    "fDj": "DJ"
   },
   "eventPage": {
     "dateTbc": "Date à confirmer",
@@ -1482,7 +1489,7 @@
     "adminNoDelete": "Le compte d'administration ne peut pas être supprimé.",
     "changePhoto": "Changer la photo",
     "yourNight": "Ta soirée",
-    "favCount": "{n} enregistrés",
+    "favCount": "{n} dans ta liste",
     "clubSub": "Niveaux, badges et défis",
     "monthTitle": "Ton mois",
     "monthSub": "Ton résumé à partager",
@@ -1549,7 +1556,11 @@
     "deniedRestore": "Réafficher",
     "deniedRestored": "{name} réapparaît dans tes recommandations",
     "deniedError": "Impossible de modifier. Réessaie.",
-    "deniedTimes": "{n} fois"
+    "deniedTimes": "{n} fois",
+    "followingTitle": "Lieux que tu suis",
+    "followingAll": "Tout voir",
+    "followingEmpty": "Tu ne suis encore aucun lieu. Suis-les et on te prévient si les horaires, les soirées ou les promos changent.",
+    "followingHint": "Toi seul le vois."
   },
   "badges": {
     "title": "Badges d'exploration",
@@ -2579,5 +2590,19 @@
     "rowTitle": "En ce moment",
     "nowAt": "En ce moment à {name}",
     "watch": "Voir"
+  },
+  "featured": {
+    "badge": "À la une",
+    "why": "Établissement à la une : il paie Noctua pour apparaître parmi les premiers.",
+    "disclosure": "Les établissements « À la une » paient Noctua pour apparaître en premier."
+  },
+  "follow": {
+    "hours": "{club} a changé ses horaires",
+    "closed": "{club} est temporairement fermé",
+    "reopened": "{club} rouvre",
+    "promo": "{club} a une nouvelle promo",
+    "session": "{club} a modifié ses soirées",
+    "body": "Vois les détails sur sa fiche.",
+    "open": "Voir la fiche"
   }
 }

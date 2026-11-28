@@ -6,7 +6,7 @@
     "essentials": "Essentials",
     "map": "Map",
     "plan": "Plan your night",
-    "favorites": "Favorites",
+    "favorites": "Following",
     "profile": "My profile",
     "login": "Log in",
     "logout": "Log out",
@@ -288,8 +288,8 @@
     "title": "Your profile",
     "subtitle": "Manage your Noctua account, favourites and session.",
     "email": "Email",
-    "favorites": "Favourites",
-    "view_favorites": "View favourites",
+    "favorites": "Following",
+    "view_favorites": "See what you follow",
     "username": "Username",
     "change_username": "Change username",
     "days_until_change": "You can change your username in {days} days.",
@@ -761,20 +761,20 @@
     "noList": "No list",
     "notePlaceholder": "✏️ Add a note (e.g. go with Marc, for their birthday...)",
     "title": "Your nightlife collection",
-    "subtitle": "Your saved clubs, nights and events, with what matters at a glance.",
+    "subtitle": "The venues you follow and your saved nights and events, with what matters at a glance.",
     "saved": "Saved",
     "all": "All",
     "renameHint": "Double-click to rename",
     "deleteList": "Delete list",
     "newListPlaceholder": "List name...",
     "newList": "+ New list",
-    "emptyTitle": "You don't have any favorites yet",
+    "emptyTitle": "You don't follow any venues yet",
     "emptySubtitle": "Save clubs and nights to build your own Barcelona nightlife collection.",
     "emptySubtitle_madrid": "Save clubs and nights to build your own Madrid nightlife collection.",
     "discoverClubs": "Discover clubs",
     "emptyListMessage": "No favorites in this list yet.",
     "clubsSavedEyebrow": "Saved clubs",
-    "clubsSavedTitle": "Venues",
+    "clubsSavedTitle": "Venues you follow",
     "nightsSavedEyebrow": "Saved nights",
     "nightsSavedTitle": "Nights",
     "eventsSavedEyebrow": "Saved events",
@@ -789,7 +789,8 @@
     "openNow": "Open now",
     "opensAt": "Opens at {t}",
     "closedNow": "Closed now",
-    "openNowFilter": "Open now"
+    "openNowFilter": "Open now",
+    "unfollow": "Unfollow"
   },
   "attendance": {
     "willGo": "I'll be there tonight",
@@ -852,7 +853,12 @@
     "reminder_3_days": "3 days before",
     "reminder_1_week": "1 week before",
     "saveShort": "Save",
-    "savedShort": "Saved"
+    "savedShort": "Saved",
+    "follow": "Follow",
+    "following": "Following",
+    "followShort": "Follow",
+    "followingShort": "Following",
+    "followToast": "Following. We'll let you know if the hours, a session or a promo change."
   },
   "authGate": {
     "title": "Sign up and enjoy all of Noctua",
@@ -1079,7 +1085,8 @@
     "fgVibe": "Vibe",
     "fgFun": "Things to do",
     "fgServices": "Services",
-    "flashLabel": "Tonight only"
+    "flashLabel": "Tonight only",
+    "fDj": "DJ"
   },
   "eventPage": {
     "dateTbc": "Date to be confirmed",
@@ -1482,7 +1489,7 @@
     "adminNoDelete": "The admin account can't be deleted.",
     "changePhoto": "Change photo",
     "yourNight": "Your night",
-    "favCount": "{n} saved",
+    "favCount": "{n} on your list",
     "clubSub": "Levels, badges and challenges",
     "monthTitle": "Your month",
     "monthSub": "Your recap to share",
@@ -1549,7 +1556,11 @@
     "ownerCardManage": "Manage my venue",
     "ownerCardNotice": "Post a closure",
     "ownerCardNights": "My nights",
-    "ownerCardView": "View my page"
+    "ownerCardView": "View my page",
+    "followingTitle": "Venues you follow",
+    "followingAll": "See all",
+    "followingEmpty": "You don't follow any venues yet. Follow them and we'll let you know if the hours, sessions or promos change.",
+    "followingHint": "Only you can see this."
   },
   "badges": {
     "title": "Exploration badges",
@@ -2579,5 +2590,19 @@
     "rowTitle": "Happening now",
     "nowAt": "Now at {name}",
     "watch": "Watch"
+  },
+  "featured": {
+    "badge": "Featured",
+    "why": "Featured venue: it pays Noctua to appear near the top.",
+    "disclosure": "Venues marked “Featured” pay Noctua to appear first."
+  },
+  "follow": {
+    "hours": "{club} has new opening hours",
+    "closed": "{club} is temporarily closed",
+    "reopened": "{club} is open again",
+    "promo": "{club} has a new promo",
+    "session": "{club} has updated its sessions",
+    "body": "See the details on its page.",
+    "open": "Open the page"
   }
 }

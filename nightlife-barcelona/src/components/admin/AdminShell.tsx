@@ -5,7 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   LayoutDashboard, BarChart3, BadgeCheck, Headphones, Users, Vote,
-  MessageSquare, Ban, Wrench, Flag, Star, Activity, Menu, X, ExternalLink, Trophy, History, Bell, Footprints, TrendingUp, Inbox, Lightbulb, Moon, Sunrise, MapPin, FileText, type LucideIcon,
+  MessageSquare, Ban, Wrench, Flag, Star, Activity, Menu, X, ExternalLink, Trophy, Sparkles, History, Bell, Footprints, TrendingUp, Inbox, Lightbulb, Moon, Sunrise, MapPin, FileText, type LucideIcon,
 } from "lucide-react"
 import { supabase } from "../../lib/supabase"
 import { SECTION_ICONS } from "../../lib/sectionIcons"
@@ -53,6 +53,7 @@ const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/programacion", label: "Programación de clubs", icon: Headphones, city: true },
       { href: "/admin/calidad", label: "Calidad de fichas", icon: BadgeCheck, city: true },
       { href: "/admin/recomendados", label: "Top 3 de Noctua", icon: Trophy, city: true },
+      { href: "/admin/destacados", label: "Destacados (de pago)", icon: Sparkles, city: true },
       { href: "/admin/events", label: "Eventos y festivales", icon: SECTION_ICONS.events, city: true },
       { href: "/admin/mananeo", label: "Mañaneo", icon: Sunrise, city: true },
       { href: "/admin/essentials", label: "Esenciales", icon: SECTION_ICONS.essentials, city: true },
@@ -248,10 +249,8 @@ export default function AdminShell({
           <div className="mt-6 flex-1 overflow-y-auto pb-6">
             <NavList pathname={pathname} badges={badges} />
           </div>
-          <Link
-            href="/"
-            className="flex items-center gap-2 rounded-ctl px-3 py-2 text-sm font-semibold text-zinc-400 transition hover:bg-white/[0.05] hover:text-ink"
-          >
+          {/* «Ver la web» (28/11/2026): antes era un enlace gris pequeño al pie; ahora un botón de verdad. */}
+          <Link href="/" className="ui-btn ui-btn-secondary mx-1 h-11 justify-center text-sm">
             <ExternalLink size={16} aria-hidden="true" /> Ver la web
           </Link>
         </div>
@@ -262,10 +261,16 @@ export default function AdminShell({
         <header className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-white/[0.06] bg-night/90 px-4 py-3 backdrop-blur-xl lg:hidden">
           {brand}
           <div className="flex items-center gap-2">
+          {/* «Ver la web» a la vista también en el móvil (28/11/2026): antes solo estaba al final del menú. */}
+          <Link href="/" aria-label="Ver la web" className="ui-btn ui-btn-secondary h-10 px-3 py-0 text-sm">
+            <ExternalLink size={16} aria-hidden="true" />
+            <span className="hidden min-[380px]:inline">Web</span>
+          </Link>
           <Link
             href="/admin/avisos"
             aria-label={badges.notices > 0 ? `Avisos: ${badges.notices} sin leer` : "Avisos"}
-            className="ui-btn ui-btn-secondary relative h-10 w-10 p-0"
+            // overflow-visible (29/11/2026): .ui-btn recorta lo que sobresale y el número de avisos salía cortado.
+            className="ui-btn ui-btn-secondary relative h-10 w-10 overflow-visible p-0"
           >
             <Bell size={18} aria-hidden="true" />
             {badges.notices > 0 && (
@@ -278,7 +283,7 @@ export default function AdminShell({
             type="button"
             onClick={() => setMenuOpen(true)}
             aria-expanded={menuOpen}
-            className="ui-btn ui-btn-secondary relative h-10 px-3.5 py-0"
+            className="ui-btn ui-btn-secondary relative h-10 overflow-visible px-3.5 py-0"
           >
             <Menu size={18} aria-hidden="true" /> Menú
             {pending > 0 && (
@@ -306,7 +311,7 @@ export default function AdminShell({
               <div className="mt-5 flex-1 overflow-y-auto pb-4">
                 <NavList pathname={pathname} badges={badges} onNavigate={() => setMenuOpen(false)} />
               </div>
-              <Link href="/" className="flex items-center gap-2 rounded-ctl px-3 py-2 text-sm font-semibold text-zinc-400 hover:text-ink">
+              <Link href="/" className="ui-btn ui-btn-secondary mx-1 h-11 justify-center text-sm">
                 <ExternalLink size={16} aria-hidden="true" /> Ver la web
               </Link>
             </div>

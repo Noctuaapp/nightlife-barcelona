@@ -147,7 +147,7 @@ const EN: ClubLex = {
   baseFeatures: { terrace: "a terrace", smoking: "a smoking area", vip: "VIP tables", foosball: "pool or foosball tables", booking: "table booking" },
   features: {
     cigarette_machine: "a cigarette machine", darts: "darts", karaoke: "karaoke", sports_tv: "TVs for live sport", hot_shows: "adult shows (18+)",
-    cocktails: "a cocktail menu", games: "board and drinking games", live_music: "live music", dance_floor: "a dance floor", cloakroom: "a cloakroom",
+    cocktails: "a cocktail menu", games: "board and drinking games", live_music: "live music", dj: "DJ sets", latin_music: "Latin music", dance_floor: "a dance floor", cloakroom: "a cloakroom",
     food: "a kitchen", shisha: "shisha", wheelchair_accessible: "wheelchair access", birthdays: "birthday celebrations",
     private_events: "private events", venue_rental: "venue hire",
   },
@@ -210,7 +210,7 @@ const DE: ClubLex = {
   baseFeatures: { terrace: "Terrasse", smoking: "Raucherbereich", vip: "VIP-Tische", foosball: "Billard- oder Kickertische", booking: "Tischreservierung" },
   features: {
     cigarette_machine: "Zigarettenautomat", darts: "Darts", karaoke: "Karaoke", sports_tv: "Sport-TV (Live-Übertragungen)", hot_shows: "Shows für Erwachsene (ab 18)",
-    cocktails: "Cocktailkarte", games: "Brett- und Trinkspiele", live_music: "Livemusik", dance_floor: "Tanzfläche", cloakroom: "Garderobe",
+    cocktails: "Cocktailkarte", games: "Brett- und Trinkspiele", live_music: "Livemusik", dj: "DJ-Sets", latin_music: "Latin-Musik", dance_floor: "Tanzfläche", cloakroom: "Garderobe",
     food: "Küche", shisha: "Shisha", wheelchair_accessible: "rollstuhlgerechter Zugang", birthdays: "Geburtstagsfeiern",
     private_events: "private Veranstaltungen", venue_rental: "Anmietung des Lokals",
   },
@@ -273,7 +273,7 @@ const FR: ClubLex = {
   baseFeatures: { terrace: "terrasse", smoking: "espace fumeurs", vip: "tables VIP", foosball: "billard ou baby-foot", booking: "réservation de tables" },
   features: {
     cigarette_machine: "distributeur de cigarettes", darts: "fléchettes", karaoke: "karaoké", sports_tv: "télés pour le sport en direct", hot_shows: "spectacles pour adultes (18+)",
-    cocktails: "carte de cocktails", games: "jeux de société et jeux à boire", live_music: "musique live", dance_floor: "piste de danse", cloakroom: "vestiaire",
+    cocktails: "carte de cocktails", games: "jeux de société et jeux à boire", live_music: "musique live", dj: "des DJ sets", latin_music: "musique latine", dance_floor: "piste de danse", cloakroom: "vestiaire",
     food: "cuisine", shisha: "chicha", wheelchair_accessible: "accès en fauteuil roulant", birthdays: "fêtes d'anniversaire",
     private_events: "événements privés", venue_rental: "location du lieu",
   },
@@ -336,7 +336,7 @@ const IT: ClubLex = {
   baseFeatures: { terrace: "terrazza", smoking: "area fumatori", vip: "tavoli VIP", foosball: "biliardo o calcio balilla", booking: "prenotazione tavoli" },
   features: {
     cigarette_machine: "distributore di sigarette", darts: "freccette", karaoke: "karaoke", sports_tv: "TV per lo sport in diretta", hot_shows: "spettacoli per adulti (18+)",
-    cocktails: "carta di cocktail", games: "giochi da tavolo e drinking games", live_music: "musica dal vivo", dance_floor: "pista da ballo", cloakroom: "guardaroba",
+    cocktails: "carta di cocktail", games: "giochi da tavolo e drinking games", live_music: "musica dal vivo", dj: "DJ set", latin_music: "musica latina", dance_floor: "pista da ballo", cloakroom: "guardaroba",
     food: "cucina", shisha: "shisha", wheelchair_accessible: "accesso per sedie a rotelle", birthdays: "feste di compleanno",
     private_events: "eventi privati", venue_rental: "affitto del locale",
   },

@@ -11,6 +11,8 @@ import { createSlug } from "../../lib/slug"
 import { FALLBACK_IMAGE } from "../../lib/fallbackImage"
 import { otherCityName } from "../../lib/cities"
 import { track } from "../../lib/track"
+import FeaturedBadge from "../nightlife/FeaturedBadge"
+import type { FeatureLevel } from "../../lib/featured"
 
 // Tarjeta del carrusel «Abierto ahora» de la portada (12/11/2026). La anterior era un rectángulo bajo con el nombre y tres
 // datos en una línea gris. Esta es un cartel vertical: la foto manda y encima va lo que decide si te acercas, la hora a la
@@ -22,7 +24,18 @@ type Club = Record<string, any>
 
 const MUSIC_SPLIT = /\s*(?:,|\/|·|&|\by\b|\band\b)\s*/i
 
-export default function TonightTile({ club, openNow, distance }: { club: Club; openNow: boolean | null; distance?: string | null }) {
+export default function TonightTile({
+  club,
+  openNow,
+  distance,
+  featured = null,
+}: {
+  club: Club
+  openNow: boolean | null
+  distance?: string | null
+  // Destacado de pago (29/11/2026, lib/featured.ts): la etiqueta va encima del nombre y el «Muy destacado» lleva borde dorado.
+  featured?: FeatureLevel | null
+}) {
   const { t } = useLanguage()
   const ct = useClubText()
   const rating = club.google_rating || club.rating
@@ -60,7 +73,7 @@ export default function TonightTile({ club, openNow, distance }: { club: Club; o
       <Link
         href={`/clubs/${club.slug || createSlug(club.name)}`}
         onClick={() => track("home_tile_click", { itemType: "club", itemId: club.id, itemName: club.name, meta: { section: "tonight" } })}
-        className="group relative isolate flex h-full w-full flex-col justify-end overflow-hidden rounded-card border border-white/10 bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,.12)] transition-colors hover:border-white/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        className={`group relative isolate flex h-full w-full flex-col justify-end overflow-hidden rounded-card border ${featured === "top" ? "border-[#f5b83d]/80 ring-1 ring-[#f5b83d]/40" : "border-white/10"} bg-surface shadow-[inset_0_1px_0_rgba(255,255,255,.12)] transition-colors hover:border-white/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white`}
       >
         <Image
           src={club.image || FALLBACK_IMAGE}
@@ -84,6 +97,7 @@ export default function TonightTile({ club, openNow, distance }: { club: Club; o
         )}
 
         <span className="relative flex flex-col gap-1.5 p-3.5">
+          {featured && <FeaturedBadge level={featured} className="self-start" />}
           <span className="line-clamp-2 font-display text-[1.05rem] leading-[1.15] text-ink [text-shadow:0_2px_14px_rgba(0,0,0,.55)]">{club.name}</span>
           <span className="truncate text-xs text-zinc-300">{[club.neighborhood || otherCityName(club) || "Barcelona", distance].filter(Boolean).join(" · ")}</span>
           <span className="mt-1 flex flex-wrap items-center gap-1.5">

@@ -6,6 +6,7 @@ import { stripCityPath } from "../../lib/cities"
 import Image from "next/image"
 import { useRouter, usePathname } from "next/navigation"
 import { supabase } from "../../lib/supabase"
+import { notifTexts } from "../../lib/followNotif"
 import { useLanguage } from "../../context/LanguageContext"
 import { awardXp, XP_AMOUNTS, currentIsoWeek, madridDateStr, dayBefore, checkLevelUp } from "../../lib/xp"
 import { ADMIN_EMAIL } from "../../lib/admin"
@@ -38,10 +39,14 @@ type NotificationRow = {
   id: number
   title: string
   body: string
-  type: "reply" | "broadcast" | "favorite_reminder" | "admin_message" | "xp_streak" | "level_up"
+  type: "reply" | "broadcast" | "favorite_reminder" | "admin_message" | "xp_streak" | "level_up" | "follow_update"
   read: boolean
   created_at: string | null
   related_message_id: number | null
+  // Avisos de locales que sigues (SQL 150): adónde lleva al tocarlo y con qué texto traducido se enseña.
+  link?: string | null
+  change_kind?: string | null
+  club_name?: string | null
 }
 
 const languages = [
@@ -666,10 +671,11 @@ export default function Header() {
                         <p className="px-4 py-6 text-center text-sm text-zinc-500">{t("header.noNotifications")}</p>
                       ) : (
                         notifications.slice(0, 8).map((n) => {
+                          const tx = notifTexts(n, t)
                           const content = (
                             <>
-                              <p className="text-sm font-bold text-white">{n.title}</p>
-                              <p className="mt-1 whitespace-pre-wrap text-xs text-zinc-400">{n.body}</p>
+                              <p className="text-sm font-bold text-white">{tx.title}</p>
+                              <p className="mt-1 whitespace-pre-wrap text-xs text-zinc-400">{tx.body}</p>
                               {n.created_at && (
                                 <p className="mt-1 text-[10px] text-zinc-600">{new Date(n.created_at).toLocaleString()}</p>
                               )}
@@ -681,6 +687,20 @@ export default function Header() {
                               <Link
                                 key={n.id}
                                 href="/admin/messages"
+                                onClick={() => setNotifOpen(false)}
+                                className={`block border-b border-white/5 px-4 py-3 transition hover:bg-white/[0.08] ${isUnread(n) ? "bg-white/[0.04]" : ""}`}
+                              >
+                                {content}
+                              </Link>
+                            )
+                          }
+
+                          // Avisos de un local que sigues: llevan a su ficha.
+                          if (n.link && n.link.startsWith("/")) {
+                            return (
+                              <Link
+                                key={n.id}
+                                href={n.link}
                                 onClick={() => setNotifOpen(false)}
                                 className={`block border-b border-white/5 px-4 py-3 transition hover:bg-white/[0.08] ${isUnread(n) ? "bg-white/[0.04]" : ""}`}
                               >

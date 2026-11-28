@@ -8,7 +8,7 @@ import { ADMIN_EMAIL } from "../../../lib/admin"
 import { toast } from "../../../components/ui/Toast"
 import { BTN_DANGER, BTN_GHOST, BTN_PRIMARY, Segmented, Tag } from "../../../components/admin/ui"
 import { SwitchRow } from "../../../components/admin/editor"
-import { Bus, CalendarClock, CloudDownload, MapPin, RefreshCw, Search, ShieldAlert, ShoppingBasket, Wrench, type LucideIcon } from "lucide-react"
+import { Bus, CalendarClock, CloudDownload, MapPin, RefreshCw, ShoppingBasket, Wrench, type LucideIcon } from "lucide-react"
 import { SEASONAL_THEMES, type SeasonalOverride } from "../../../lib/nocSeasonal"
 import { useAdminCity } from "../../../components/admin/AdminCity"
 import { CITIES, type CityKey } from "../../../lib/cities"
@@ -37,7 +37,7 @@ type Tool = {
   osmEssentials?: boolean // zona + categoría + vista previa / importar de verdad
   googleEssentials?: boolean // igual, pero con Google Places (cuesta llamadas de pago)
   nitbus?: boolean // vista previa / importar de verdad, sin zona
-  madridBarrios?: boolean // vista previa / aplicar de verdad, con la opción de incluir los importados de OpenStreetMap
+  madridBarrios?: boolean // vista previa / aplicar de verdad (solo locales con el barrio vacío)
   city?: CityKey // herramienta de una sola ciudad (sin esto sirve para todas)
 }
 
@@ -47,9 +47,7 @@ const TOOL_ICONS: Record<string, LucideIcon> = {
   "refresh-events": RefreshCw,
   "refresh-essentials": RefreshCw,
   "advance-events": CalendarClock,
-  "assign-place-ids": Search,
   geocode: MapPin,
-  "fix-mismatched": ShieldAlert,
   "import-osm": CloudDownload,
   "import-osm-essentials": ShoppingBasket,
   "import-google-essentials": ShoppingBasket,
@@ -65,7 +63,7 @@ const TOOLS: Tool[] = [
     schedule: "04:00",
     path: "/api/cron/refresh-google-data",
     title: "Actualizar datos de Google (clubs)",
-    description: "Valoración y nº de reseñas de Google, fotos (solo a los clubs sin galería) y web o redes si están vacías. No toca los horarios. Se ejecuta solo cada noche a las 04:00.",
+    description: "Valoración y nº de reseñas de Google, fotos (solo a los clubs sin galería ni fotos puestas a mano) y web y redes solo en los locales que no tienen ninguna. No toca horarios, descripciones, etiquetas, precios ni nada escrito a mano. A los clubs sin ficha de Google se la busca él solo (comprobando que el nombre se parece). Se ejecuta solo cada noche a las 04:00.",
     batch: true,
   },
   {
@@ -77,7 +75,7 @@ const TOOLS: Tool[] = [
     city: "madrid",
     title: "Actualizar datos de Google (clubs de Madrid)",
     description:
-      "Como el de arriba, pero solo con los locales de Madrid, aunque la ciudad siga en prelaunch (sigue cerrada al público y sus locales, ocultos). Primero les busca la ficha de Google DENTRO de Madrid (descarta lo que caiga fuera o no se parezca al nombre) y luego baja valoración, fotos (solo a los que no tienen galería) y web o redes si están vacías. Los que Google no encuentra se saltan: revísalos a mano. La tarea de cada noche no lo hace: solo se lanza cuando pulsas aquí. Gasta llamadas de pago: ~1 búsqueda + 1 consulta + hasta 5 fotos por club.",
+      "Como el de arriba, pero solo con los locales de Madrid, aunque la ciudad siga en prelaunch (sigue cerrada al público y sus locales, ocultos). Primero les busca la ficha de Google DENTRO de Madrid (descarta lo que caiga fuera o no se parezca al nombre) y luego baja valoración, fotos (solo a los que no tienen galería) y web y redes solo si el local no tiene ninguna. Los que Google no encuentra se saltan: revísalos a mano. La tarea de cada noche no lo hace: solo se lanza cuando pulsas aquí. Gasta llamadas de pago: ~1 búsqueda + 1 consulta + hasta 5 fotos por club.",
     batch: true,
   },
   {
@@ -110,30 +108,12 @@ const TOOLS: Tool[] = [
     description: "Mueve a la próxima edición los eventos recurrentes que ya han pasado. Automático a las 05:00.",
   },
   {
-    key: "assign-place-ids",
-    group: "fixes",
-    short: "Busca en Google la ficha de los clubs nuevos (15 por tanda).",
-    path: "/api/admin/assign-place-ids",
-    title: "Asignar ficha de Google a clubs nuevos",
-    description: "Busca en Google los clubs que aún no tienen google_place_id (15 por tanda).",
-    batch: true,
-  },
-  {
     key: "geocode",
     group: "fixes",
     short: "Calcula las coordenadas de los clubs que no tienen ubicación.",
     path: "/api/admin/geocode-clubs",
     title: "Poner coordenadas a clubs sin ubicación",
     description: "Calcula latitud y longitud a partir de la dirección.",
-    batch: true,
-  },
-  {
-    key: "fix-mismatched",
-    group: "fixes",
-    short: "Detecta clubs enlazados a una ficha de Google equivocada.",
-    path: "/api/admin/fix-mismatched-clubs",
-    title: "Revisar fichas de Google mal asignadas",
-    description: "Detecta clubs enlazados a un sitio de Google equivocado.",
     batch: true,
   },
   {
@@ -182,7 +162,7 @@ const TOOLS: Tool[] = [
     path: "/api/admin/assign-madrid-barrios",
     city: "madrid",
     title: "Poner barrio a los locales de Madrid",
-    description: "Asigna Malasaña, Chueca, La Latina… (12 zonas, según las coordenadas) a los locales de Madrid que ya importaste. Por defecto solo toca los que tienen el barrio vacío o «Madrid»; lo que hayas escrito a mano se queda. Sin marcar «Aplicar de verdad» solo es una vista previa.",
+    description: "Asigna Malasaña, Chueca, La Latina… (12 zonas, según las coordenadas) a los locales de Madrid que ya importaste. Solo toca los que tienen el barrio vacío o «Madrid»: lo que hayas escrito a mano se queda siempre. Sin marcar «Aplicar de verdad» solo es una vista previa.",
     madridBarrios: true,
   },
 ]
@@ -237,7 +217,6 @@ export default function AdminToolsPage() {
   const [gReal, setGReal] = useState(false)
   const [nitbusReal, setNitbusReal] = useState(false)
   const [mbReal, setMbReal] = useState(false)
-  const [mbOsm, setMbOsm] = useState(false)
   const stopRef = useRef<Record<string, boolean>>({})
 
   // Al cambiar de ciudad, las zonas y categorías elegidas se ponen en las de la ciudad nueva (una zona de Madrid no se puede lanzar
@@ -382,7 +361,7 @@ export default function AdminToolsPage() {
       : tool.nitbus
       ? `${tool.path}${nitbusReal ? "?dry=0" : ""}`
       : tool.madridBarrios
-      ? `${tool.path}?osm=${mbOsm ? 1 : 0}${mbReal ? "&dry=0" : ""}`
+      ? `${tool.path}${mbReal ? "?dry=0" : ""}`
       : tool.path
     const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } })
     const json: ToolResult = await res.json().catch(() => ({ error: `Respuesta no válida (${res.status})` }))
@@ -567,13 +546,6 @@ export default function AdminToolsPage() {
               </>
             )}
           </div>
-        )}
-
-        {tool.madridBarrios && (
-          <label className="mt-4 flex items-start gap-2.5 text-sm text-zinc-200">
-            <input type="checkbox" checked={mbOsm} onChange={(e) => setMbOsm(e.target.checked)} className="mt-1" />
-            Incluir también los importados de OpenStreetMap (aunque ya traigan otro barrio)
-          </label>
         )}
 
         {mode && (

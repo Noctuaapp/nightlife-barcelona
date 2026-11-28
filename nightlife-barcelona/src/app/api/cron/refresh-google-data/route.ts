@@ -357,15 +357,18 @@ export async function GET(req: Request) {
         )
         const photoUrls = photoResults.filter((u): u is string => !!u)
 
-        // Web y redes (12/11/2026): lo que Google tiene en su ficha, SOLO en los campos que estén vacíos
-        // (lo escrito a mano por el admin o por el dueño manda siempre). Si la «web» de Google es su
-        // Instagram o su TikTok, va a su campo.
+        // Web y redes (12/11/2026): lo que Google tiene en su ficha. Si la «web» de Google es su Instagram o su TikTok, va a su campo.
+        // 29/11/2026 («quiero quitar lo que pisa mi trabajo manual y el de mi socio»): SOLO en locales que no tienen NINGUNA de las tres.
+        // Antes se rellenaba cada campo vacío, así que si alguien borraba a mano una web o una red equivocada, Google la volvía a poner.
+        // Ahora, en cuanto un local tiene web, Instagram o TikTok, lo de Google no se mete nunca: lo escrito o borrado a mano manda.
         const found = classifyGoogleWebsite(data.websiteUri)
         const isEmpty = (v: unknown) => typeof v !== "string" || v.trim() === ""
         const socials: Record<string, string> = {}
-        if (found.website && isEmpty(club.website)) socials.website = found.website
-        if (found.instagram && isEmpty(club.instagram)) socials.instagram = found.instagram
-        if (found.tiktok && isEmpty(club.tiktok)) socials.tiktok = found.tiktok
+        if (isEmpty(club.website) && isEmpty(club.instagram) && isEmpty(club.tiktok)) {
+          if (found.website) socials.website = found.website
+          if (found.instagram) socials.instagram = found.instagram
+          if (found.tiktok) socials.tiktok = found.tiktok
+        }
 
         await supabase
           .from("clubs")

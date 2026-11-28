@@ -9,6 +9,8 @@ import { activeNotices, effectiveOpenNow } from "../../lib/scheduleNotices"
 import { FALLBACK_IMAGE } from "../../lib/fallbackImage"
 import { useLanguage } from "../../context/LanguageContext"
 import { useClubText } from "../../lib/useClubText"
+import FeaturedBadge from "./FeaturedBadge"
+import type { FeatureLevel } from "../../lib/featured"
 
 // Tarjeta de club del listado. Rehecha tras la auditoría de octubre 2026:
 // - Antes medía 420 px y llevaba hasta 9 etiquetas con emojis, algunas falsas: "🔥 {people}+ esta
@@ -42,6 +44,8 @@ interface ClubCardProps {
   // Avisos del dueño (clubs.schedule_notices, lib/scheduleNotices.ts): «hoy cerramos» tapa la foto con
   // una banda y quita el «abierto ahora»; un horario especial se enseña junto al precio.
   scheduleNotices?: unknown
+  // Destacado de pago (29/11/2026, lib/featured.ts).
+  featured?: FeatureLevel | null
 }
 
 const LIVE_STATUS_MAX_AGE_MS = 4 * 60 * 60 * 1000
@@ -65,6 +69,7 @@ export default function ClubCard({
   showHours = false,
   temporarilyClosed = false,
   scheduleNotices,
+  featured = null,
 }: ClubCardProps) {
   const { t } = useLanguage()
   const ct = useClubText()
@@ -99,9 +104,12 @@ export default function ClubCard({
   return (
     <Link
       href={`/clubs/${slug || createSlug(name)}`}
-      className="group block overflow-hidden rounded-card border border-white/10 bg-surface transition hover:border-white/25"
+      className={`group block overflow-hidden rounded-card border bg-surface transition ${
+        featured === "top" ? "border-[#f5b83d]/80 ring-1 ring-[#f5b83d]/40 hover:border-[#ffe08a]" : "border-white/10 hover:border-white/25"
+      }`}
     >
       <div className="relative h-52 overflow-hidden">
+        {featured && <FeaturedBadge level={featured} className="absolute right-3 top-3 z-10" />}
         <Image
           src={image || FALLBACK_IMAGE}
           alt={name}
