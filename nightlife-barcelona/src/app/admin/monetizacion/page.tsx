@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { BarChart3, ExternalLink, FileText, QrCode, Sparkles, Store, Trophy, type LucideIcon } from "lucide-react"
+import { BadgeEuro, BarChart3, ExternalLink, FileText, QrCode, Sparkles, Store, Trophy, type LucideIcon } from "lucide-react"
 import AdminShell from "../../../components/admin/AdminShell"
 import { Panel, SectionTitle, StatTile, BTN_GHOST_SM } from "../../../components/admin/ui"
 import { supabase } from "../../../lib/supabase"
@@ -41,6 +41,15 @@ const SELL: Item[] = [
     cta: "Poner el Top 3",
   },
 ]
+
+const PLANS: Item = {
+  title: "Planes de los locales",
+  icon: BadgeEuro,
+  what: "Qué plan de Noctua tiene cada club o evento (los planes los defines tú), desde cuándo, cuánto paga y si está al día.",
+  when: "Para llevar las cuentas cuando tengas varios locales: ves quién paga qué, cuánto entra al mes y quién está pendiente.",
+  href: "/admin/planes",
+  cta: "Ver los planes",
+}
 
 const HELP_SELL: Item[] = [
   {
@@ -186,6 +195,11 @@ export default function AdminMonetizationPage() {
         {SELL.map((item) => (
           <Card key={item.title} item={item} />
         ))}
+      </div>
+
+      <SectionTitle className="mb-4 mt-10">Quién paga qué</SectionTitle>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <Card item={PLANS} />
       </div>
 
       <SectionTitle className="mb-4 mt-10">Lo que te ayuda a vender</SectionTitle>

@@ -5,7 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   LayoutDashboard, BarChart3, BadgeCheck, Headphones, Users, Vote,
-  MessageSquare, Ban, Wrench, Flag, Star, Activity, Menu, X, ExternalLink, Trophy, Sparkles, Wallet, History, Bell, Footprints, TrendingUp, Inbox, Lightbulb, Moon, Sunrise, MapPin, FileText, type LucideIcon,
+  MessageSquare, Ban, Wrench, Flag, Star, Activity, Menu, X, ExternalLink, Trophy, Sparkles, Wallet, BadgeEuro, History, Bell, Footprints, TrendingUp, Inbox, Lightbulb, Moon, Sunrise, MapPin, FileText, type LucideIcon,
 } from "lucide-react"
 import { supabase } from "../../lib/supabase"
 import { SECTION_ICONS } from "../../lib/sectionIcons"
@@ -32,7 +32,9 @@ import { AdminCityBadge, AdminCitySwitch } from "./AdminCity"
 //     Mismo día: Visitas, Retención y Cuándo sale la gente también (analítica por ciudad, supabase/104). El Resumen mezcla las dos cosas:
 //     tráfico y contenido son de la ciudad elegida (lo dice su etiqueta) y pendientes, estado de la web y usuarios son comunes.
 type NavItem = { href: string; label: string; hint: string; icon: LucideIcon; badge?: "messages" | "reports" | "notices" | "owners"; city?: boolean }
-type NavGroup = { label: string; accent: Accent; items: NavItem[] }
+// color (29/11/2026, «¿podrías poner las secciones del admin por colores?»): cada sección tiene el suyo en el menú (nombre,
+// iconos y la marca de la pantalla abierta) y en la cabecera de cada pantalla, para saber de un vistazo dónde estás.
+type NavGroup = { label: string; accent: Accent; color: string; items: NavItem[] }
 
 // 29/11/2026 («veo como un puñetero caos todas las opciones del admin, ya ni me aclaro»): el menú se ordena por PARA QUÉ lo usas
 // y cada entrada lleva debajo una línea que dice qué hay dentro.
@@ -46,6 +48,7 @@ const ADMIN_NAV: NavGroup[] = [
   {
     label: "Lo del día",
     accent: "violet",
+    color: "#a08bff",
     items: [
       { href: "/admin/dashboard", label: "Resumen", hint: "Cómo va todo de un vistazo", icon: LayoutDashboard },
       { href: "/admin/avisos", label: "Avisos", hint: "Lo importante que ha pasado", icon: Bell, badge: "notices" },
@@ -59,6 +62,7 @@ const ADMIN_NAV: NavGroup[] = [
     // pantallas que dependen de ella.
     label: "Locales y contenido",
     accent: "pink",
+    color: "#f472b6",
     items: [
       { href: "/admin", label: "Clubs", hint: "Crear y editar fichas", icon: SECTION_ICONS.clubs, city: true },
       { href: "/admin/programacion", label: "Programación de clubs", hint: "Sesiones y noches de cada club", icon: Headphones, city: true },
@@ -72,9 +76,11 @@ const ADMIN_NAV: NavGroup[] = [
   {
     label: "Monetización",
     accent: "coral",
+    color: "#f5c542",
     items: [
       { href: "/admin/monetizacion", label: "Todo lo que vendes", hint: "Qué es cada cosa y cuándo usarla", icon: Wallet },
       { href: "/admin/destacados", label: "Destacados (de pago)", hint: "Que un local salga el primero", icon: Sparkles, city: true },
+      { href: "/admin/planes", label: "Planes de los locales", hint: "Qué plan tiene cada local y si paga", icon: BadgeEuro },
       { href: "/admin/recomendados", label: "Top 3 (de pago)", hint: "Bloque patrocinado de la portada", icon: Trophy, city: true },
       // Informe para el local (27/11/2026): la hoja que se enseña o se envía a un club al proponerle ser local fundador.
       { href: "/admin/informe", label: "Informe para locales", hint: "La hoja para proponer a un club", icon: FileText },
@@ -84,6 +90,7 @@ const ADMIN_NAV: NavGroup[] = [
   {
     label: "Personas",
     accent: "cyan",
+    color: "#2dd4bf",
     items: [
       { href: "/admin/users", label: "Usuarios", hint: "Cuentas registradas", icon: Users },
       { href: "/admin/actividad", label: "Actividad por usuario", hint: "Qué hace cada cuenta en la web", icon: Activity },
@@ -94,6 +101,7 @@ const ADMIN_NAV: NavGroup[] = [
   {
     label: "Estadísticas",
     accent: "coral",
+    color: "#fb923c",
     items: [
       { href: "/admin/visitas", label: "Visitas", hint: "De dónde llega y qué hace", icon: Footprints, city: true },
       { href: "/admin/retencion", label: "Retención", hint: "¿Vuelve la gente?", icon: TrendingUp, city: true },
@@ -104,6 +112,7 @@ const ADMIN_NAV: NavGroup[] = [
   {
     label: "Sistema",
     accent: "violet",
+    color: "#94a3b8",
     items: [
       { href: "/admin/herramientas", label: "Ajustes y herramientas", hint: "Tareas automáticas e importar", icon: Wrench, city: true },
       { href: "/admin/cambios", label: "Registro de cambios", hint: "Quién cambió cada ficha", icon: History },
@@ -145,7 +154,10 @@ function NavList({ pathname, badges, onNavigate }: { pathname: string; badges: B
       {ADMIN_NAV.map((group) => {
         return (
           <div key={group.label}>
-            <p className="mb-1.5 px-3 text-[11px] font-bold tracking-wide text-zinc-500">{group.label}</p>
+            <p className="mb-1.5 flex items-center gap-2 px-3 text-[11px] font-bold tracking-wide" style={{ color: group.color }}>
+              <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: group.color }} />
+              {group.label}
+            </p>
             <ul className="flex flex-col gap-0.5">
               {group.items.map((item) => {
                 const active = pathname === item.href
@@ -161,8 +173,8 @@ function NavList({ pathname, badges, onNavigate }: { pathname: string; badges: B
                         active ? "ui-nav-on" : "text-zinc-400 hover:bg-white/[0.04] hover:text-ink"
                       }`}
                     >
-                      {active && <span aria-hidden="true" className="absolute -left-3 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-brand-soft shadow-[0_0_12px_rgba(160,139,255,0.9)]" />}
-                      <Icon size={16} aria-hidden="true" className={`shrink-0 transition ${active ? "text-brand-soft" : "text-zinc-500 group-hover:text-zinc-300"}`} />
+                      {active && <span aria-hidden="true" className="absolute -left-3 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full" style={{ background: group.color, boxShadow: `0 0 12px ${group.color}` }} />}
+                      <Icon size={16} aria-hidden="true" className={`shrink-0 transition ${active ? "" : "opacity-70 group-hover:opacity-100"}`} style={{ color: group.color }} />
                       <span className="min-w-0 flex-1">
                         <span className="block">{item.label}</span>
                         {/* Qué hay dentro, en una línea (29/11/2026). */}
@@ -239,8 +251,8 @@ export default function AdminShell({
   // Sección y icono de la pantalla actual (para el acento y la cabecera). Pantallas que no salen en el
   // menú (p. ej. /admin/analytics) usan el acento del Resumen.
   const current = (() => {
-    for (const g of ADMIN_NAV) for (const item of g.items) if (item.href === pathname) return { accent: g.accent, city: !!item.city }
-    return { accent: "violet" as Accent, city: false }
+    for (const g of ADMIN_NAV) for (const item of g.items) if (item.href === pathname) return { accent: g.accent, city: !!item.city, group: g.label, color: g.color }
+    return { accent: "violet" as Accent, city: false, group: null as string | null, color: "#a08bff" }
   })()
 
   const brand = (
@@ -337,6 +349,12 @@ export default function AdminShell({
         <main className="mx-auto max-w-[1200px] px-4 pb-32 pt-6 sm:px-6 lg:px-10 lg:pt-10">
           <div className="mb-7 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-white/[0.06] pb-6">
             <div className="min-w-0">
+              {current.group && (
+                <p className="mb-1.5 flex items-center gap-2 text-xs font-bold tracking-wide" style={{ color: current.color }}>
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: current.color }} />
+                  {current.group}
+                </p>
+              )}
               <h1 className="font-display text-2xl tracking-tight md:text-[28px]">{title}</h1>
               {subtitle && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-400">{subtitle}</p>}
               {current.city && (
