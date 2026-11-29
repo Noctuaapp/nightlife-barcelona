@@ -5,7 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   LayoutDashboard, BarChart3, BadgeCheck, Headphones, Users, Vote,
-  MessageSquare, Ban, Wrench, Flag, Star, Activity, Menu, X, ExternalLink, Trophy, Sparkles, History, Bell, Footprints, TrendingUp, Inbox, Lightbulb, Moon, Sunrise, MapPin, FileText, type LucideIcon,
+  MessageSquare, Ban, Wrench, Flag, Star, Activity, Menu, X, ExternalLink, Trophy, Sparkles, Wallet, History, Bell, Footprints, TrendingUp, Inbox, Lightbulb, Moon, Sunrise, MapPin, FileText, type LucideIcon,
 } from "lucide-react"
 import { supabase } from "../../lib/supabase"
 import { SECTION_ICONS } from "../../lib/sectionIcons"
@@ -31,70 +31,82 @@ import { AdminCityBadge, AdminCitySwitch } from "./AdminCity"
 //     solo la ciudad elegida (se marcan con un pin en el menú y con la ciudad en la cabecera); el resto es común.
 //     Mismo día: Visitas, Retención y Cuándo sale la gente también (analítica por ciudad, supabase/104). El Resumen mezcla las dos cosas:
 //     tráfico y contenido son de la ciudad elegida (lo dice su etiqueta) y pendientes, estado de la web y usuarios son comunes.
-type NavItem = { href: string; label: string; icon: LucideIcon; badge?: "messages" | "reports" | "notices" | "owners"; city?: boolean }
+type NavItem = { href: string; label: string; hint: string; icon: LucideIcon; badge?: "messages" | "reports" | "notices" | "owners"; city?: boolean }
 type NavGroup = { label: string; accent: Accent; items: NavItem[] }
 
+// 29/11/2026 («veo como un puñetero caos todas las opciones del admin, ya ni me aclaro»): el menú se ordena por PARA QUÉ lo usas
+// y cada entrada lleva debajo una línea que dice qué hay dentro.
+//   - Lo del día: lo que pide atención (avisos, mensajes, buzón, denuncias).
+//   - Locales y contenido: lo que sale en la web.
+//   - Monetización: todo lo que se vende o ayuda a vender, junto (antes repartido entre Contenido y Datos), con una página que
+//     lo explica todo (/admin/monetizacion).
+//   - Personas, Estadísticas y Sistema.
+// Ninguna pantalla cambia: solo dónde está en el menú.
 const ADMIN_NAV: NavGroup[] = [
   {
-    label: "General",
+    label: "Lo del día",
     accent: "violet",
     items: [
-      { href: "/admin/dashboard", label: "Resumen", icon: LayoutDashboard },
-      { href: "/admin/avisos", label: "Avisos", icon: Bell, badge: "notices" },
+      { href: "/admin/dashboard", label: "Resumen", hint: "Cómo va todo de un vistazo", icon: LayoutDashboard },
+      { href: "/admin/avisos", label: "Avisos", hint: "Lo importante que ha pasado", icon: Bell, badge: "notices" },
+      { href: "/admin/messages", label: "Mensajes", hint: "Lo que escriben en Contacto", icon: MessageSquare, badge: "messages" },
+      { href: "/admin/buzon", label: "Buzón de propietarios", hint: "Chat con los dueños", icon: Inbox, badge: "owners" },
+      { href: "/admin/notas", label: "Notas denunciadas", hint: "Notas de check-in denunciadas", icon: Flag, badge: "reports" },
     ],
   },
   {
     // Las secciones van en el mismo orden que la web (Clubs, Eventos, Esenciales) y cada una lleva pegadas las
     // pantallas que dependen de ella.
-    label: "Contenido",
+    label: "Locales y contenido",
     accent: "pink",
     items: [
-      { href: "/admin", label: "Clubs", icon: SECTION_ICONS.clubs, city: true },
-      { href: "/admin/programacion", label: "Programación de clubs", icon: Headphones, city: true },
-      { href: "/admin/calidad", label: "Calidad de fichas", icon: BadgeCheck, city: true },
-      { href: "/admin/recomendados", label: "Top 3 de Noctua", icon: Trophy, city: true },
-      { href: "/admin/destacados", label: "Destacados (de pago)", icon: Sparkles, city: true },
-      { href: "/admin/events", label: "Eventos y festivales", icon: SECTION_ICONS.events, city: true },
-      { href: "/admin/mananeo", label: "Mañaneo", icon: Sunrise, city: true },
-      { href: "/admin/essentials", label: "Esenciales", icon: SECTION_ICONS.essentials, city: true },
-      { href: "/admin/sugerencias", label: "Sugerencias de esenciales", icon: Lightbulb, city: true },
+      { href: "/admin", label: "Clubs", hint: "Crear y editar fichas", icon: SECTION_ICONS.clubs, city: true },
+      { href: "/admin/programacion", label: "Programación de clubs", hint: "Sesiones y noches de cada club", icon: Headphones, city: true },
+      { href: "/admin/calidad", label: "Calidad de fichas", hint: "Qué le falta a cada ficha", icon: BadgeCheck, city: true },
+      { href: "/admin/events", label: "Eventos y festivales", hint: "Festivales y fiestas de barrio", icon: SECTION_ICONS.events, city: true },
+      { href: "/admin/mananeo", label: "Mañaneo", hint: "Afters para cuando sale el sol", icon: Sunrise, city: true },
+      { href: "/admin/essentials", label: "Esenciales", hint: "Farmacias, cajeros, comida", icon: SECTION_ICONS.essentials, city: true },
+      { href: "/admin/sugerencias", label: "Sugerencias de esenciales", hint: "Lo que propone la gente", icon: Lightbulb, city: true },
     ],
   },
   {
-    // Primero las personas (cuentas y lo que hacen), luego lo que mandan (mensajes y buzón), luego la moderación
-    // y por último las valoraciones.
-    label: "Comunidad",
-    accent: "cyan",
-    items: [
-      { href: "/admin/users", label: "Usuarios", icon: Users },
-      { href: "/admin/actividad", label: "Actividad por usuario", icon: Activity },
-      { href: "/admin/messages", label: "Mensajes", icon: MessageSquare, badge: "messages" },
-      { href: "/admin/buzon", label: "Buzón de propietarios", icon: Inbox, badge: "owners" },
-      { href: "/admin/notas", label: "Notas denunciadas", icon: Flag, badge: "reports" },
-      { href: "/admin/entry-denials", label: "No dejan entrar", icon: Ban },
-      { href: "/admin/opinion", label: "Opiniones", icon: Star },
-    ],
-  },
-  {
-    // Datos agregados, de lo que pasa en la web a lo que se puede enseñar a clubs y compradores de datos.
-    label: "Datos",
+    label: "Monetización",
     accent: "coral",
     items: [
-      { href: "/admin/visitas", label: "Visitas", icon: Footprints, city: true },
-      { href: "/admin/retencion", label: "Retención", icon: TrendingUp, city: true },
-      { href: "/admin/afluencia", label: "Cuándo sale la gente", icon: Moon, city: true },
-      { href: "/admin/encuestas", label: "Encuestas", icon: Vote },
-      { href: "/admin/datos", label: "Datos de negocio", icon: BarChart3, city: true },
+      { href: "/admin/monetizacion", label: "Todo lo que vendes", hint: "Qué es cada cosa y cuándo usarla", icon: Wallet },
+      { href: "/admin/destacados", label: "Destacados (de pago)", hint: "Que un local salga el primero", icon: Sparkles, city: true },
+      { href: "/admin/recomendados", label: "Top 3 (de pago)", hint: "Bloque patrocinado de la portada", icon: Trophy, city: true },
       // Informe para el local (27/11/2026): la hoja que se enseña o se envía a un club al proponerle ser local fundador.
-      { href: "/admin/informe", label: "Informe para locales", icon: FileText },
+      { href: "/admin/informe", label: "Informe para locales", hint: "La hoja para proponer a un club", icon: FileText },
+      { href: "/admin/datos", label: "Datos de negocio", hint: "Cifras de la noche para vender", icon: BarChart3, city: true },
+    ],
+  },
+  {
+    label: "Personas",
+    accent: "cyan",
+    items: [
+      { href: "/admin/users", label: "Usuarios", hint: "Cuentas registradas", icon: Users },
+      { href: "/admin/actividad", label: "Actividad por usuario", hint: "Qué hace cada cuenta en la web", icon: Activity },
+      { href: "/admin/entry-denials", label: "No dejan entrar", hint: "A quién no dejaron entrar", icon: Ban },
+      { href: "/admin/opinion", label: "Opiniones", hint: "Lo que opinan de Noctua", icon: Star },
+    ],
+  },
+  {
+    label: "Estadísticas",
+    accent: "coral",
+    items: [
+      { href: "/admin/visitas", label: "Visitas", hint: "De dónde llega y qué hace", icon: Footprints, city: true },
+      { href: "/admin/retencion", label: "Retención", hint: "¿Vuelve la gente?", icon: TrendingUp, city: true },
+      { href: "/admin/afluencia", label: "Cuándo sale la gente", hint: "Días y meses con más gente", icon: Moon, city: true },
+      { href: "/admin/encuestas", label: "Encuestas", hint: "«¿Qué preferirías?» de cada día", icon: Vote },
     ],
   },
   {
     label: "Sistema",
     accent: "violet",
     items: [
-      { href: "/admin/herramientas", label: "Ajustes y herramientas", icon: Wrench, city: true },
-      { href: "/admin/cambios", label: "Registro de cambios", icon: History },
+      { href: "/admin/herramientas", label: "Ajustes y herramientas", hint: "Tareas automáticas e importar", icon: Wrench, city: true },
+      { href: "/admin/cambios", label: "Registro de cambios", hint: "Quién cambió cada ficha", icon: History },
     ],
   },
 ]
@@ -151,7 +163,11 @@ function NavList({ pathname, badges, onNavigate }: { pathname: string; badges: B
                     >
                       {active && <span aria-hidden="true" className="absolute -left-3 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-brand-soft shadow-[0_0_12px_rgba(160,139,255,0.9)]" />}
                       <Icon size={16} aria-hidden="true" className={`shrink-0 transition ${active ? "text-brand-soft" : "text-zinc-500 group-hover:text-zinc-300"}`} />
-                      <span className="flex-1">{item.label}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block">{item.label}</span>
+                        {/* Qué hay dentro, en una línea (29/11/2026). */}
+                        <span className="block truncate text-[11px] font-normal leading-snug text-zinc-500">{item.hint}</span>
+                      </span>
                       {item.city && (
                         <>
                           <MapPin size={12} aria-hidden="true" className="shrink-0 text-zinc-500" />

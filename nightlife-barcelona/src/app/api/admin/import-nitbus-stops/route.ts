@@ -227,7 +227,25 @@ out;`
 
   const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 
-  // Reemplazar las importadas antes (las creadas a mano no llevan import_source = 'osm').
+  // 29/11/2026 («que ninguna herramienta pise mi trabajo manual»): volver a importar BORRABA las paradas importadas antes y las
+  // creaba de nuevo, así que cualquier cambio hecho a mano en una de ellas (nombre, ocultarla, una corrección) se perdía. Ahora,
+  // si ya hay paradas cargadas, no se toca nada: la vista previa sigue funcionando, pero «Importar de verdad» se niega.
+  const { count: alreadyLoaded, error: countErr } = await supabase
+    .from("essentials")
+    .select("id", { count: "exact", head: true })
+    .eq("category", "Nitbus")
+    .eq("import_source", "osm")
+  if (countErr) return NextResponse.json({ error: countErr.message }, { status: 500 })
+  if ((alreadyLoaded ?? 0) > 0) {
+    return NextResponse.json(
+      {
+        error: `Las paradas ya están cargadas (${alreadyLoaded}). Volver a cargarlas borraría los cambios hechos a mano en ellas, así que ya no se hace. Si cambian las líneas del Nitbus, pide que se actualicen sin pisar nada.`,
+      },
+      { status: 409 }
+    )
+  }
+
+  // Primera carga (no había ninguna importada).
   const { error: delErr } = await supabase.from("essentials").delete().eq("category", "Nitbus").eq("import_source", "osm")
   if (delErr) {
     return NextResponse.json(

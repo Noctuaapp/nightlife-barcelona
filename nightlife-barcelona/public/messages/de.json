@@ -82,12 +82,13 @@
     "stylesTitle": "Worauf hast du heute Nacht Lust?",
     "stylesSub": "Such dir eine Stimmung aus und wir zeigen dir, wo sie läuft",
     "searchTry": "Probier mal",
-    "picksKicker": "Von Noctua ausgewählt",
-    "picksTonight": "Unsere Top 3 für heute Nacht",
-    "picksWeek": "Unsere Top 3 der Woche",
+    "picksKicker": "Gesponsert",
+    "picksTonight": "Top 3 für heute Nacht",
+    "picksWeek": "Top 3 der Woche",
     "getHomeNitbusHint": "Nachtlinien mit allen Haltestellen in Reihenfolge",
     "getHomeNitbusHint_madrid": "Nachtbusse der EMT mit allen Haltestellen in Reihenfolge",
-    "getHomeTaxiHint": "Taxistände, Funktaxi und Apps"
+    "getHomeTaxiHint": "Taxistände, Funktaxi und Apps",
+    "picksDisclosure": "Die Lokale in den Top 3 bezahlen Noctua, um hier zu erscheinen."
   },
   "filters": {
     "all": "Alle"

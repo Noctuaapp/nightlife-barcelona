@@ -64,9 +64,9 @@
     "statsClubs_madrid": "clubs in Madrid",
     "statsEvents": "upcoming events",
     "statsEssentials": "essentials nearby",
-    "picksKicker": "Picked by Noctua",
-    "picksTonight": "Our top 3 for tonight",
-    "picksWeek": "Our top 3 this week",
+    "picksKicker": "Sponsored",
+    "picksTonight": "Tonight's top 3",
+    "picksWeek": "This week's top 3",
     "openNowIn": "Open now in {zone}",
     "tonightIn": "For tonight in {zone}",
     "zonesLabel": "Choose an area",
@@ -87,7 +87,8 @@
     "searchTry": "Try",
     "getHomeNitbusHint": "Night lines, with every stop in order",
     "getHomeNitbusHint_madrid": "EMT night buses, with every stop in order",
-    "getHomeTaxiHint": "Ranks, Radio Taxi and ride apps"
+    "getHomeTaxiHint": "Ranks, Radio Taxi and ride apps",
+    "picksDisclosure": "The venues in the top 3 pay Noctua to appear here."
   },
   "filters": {
     "all": "All"

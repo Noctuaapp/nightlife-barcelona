@@ -64,9 +64,9 @@
     "statsClubs_madrid": "clubs en Madrid",
     "statsEvents": "próximos eventos",
     "statsEssentials": "esenciales cerca de ti",
-    "picksKicker": "Elegidos por Noctua",
-    "picksTonight": "Nuestro top 3 para esta noche",
-    "picksWeek": "Nuestro top 3 de la semana",
+    "picksKicker": "Patrocinado",
+    "picksTonight": "Top 3 de esta noche",
+    "picksWeek": "Top 3 de la semana",
     "openNowIn": "Abierto ahora en {zone}",
     "tonightIn": "Para esta noche en {zone}",
     "zonesLabel": "Elegir zona",
@@ -87,7 +87,8 @@
     "searchTry": "Prueba con",
     "getHomeNitbusHint": "Líneas nocturnas, con las paradas en orden",
     "getHomeNitbusHint_madrid": "Líneas nocturnas de la EMT, con las paradas en orden",
-    "getHomeTaxiHint": "Paradas, Radio Taxi y apps"
+    "getHomeTaxiHint": "Paradas, Radio Taxi y apps",
+    "picksDisclosure": "Los locales del top 3 pagan a Noctua por salir aquí."
   },
   "filters": {
     "all": "Todos"

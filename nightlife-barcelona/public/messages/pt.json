@@ -82,12 +82,13 @@
     "stylesTitle": "O que te apetece esta noite?",
     "stylesSub": "Escolhe um ambiente e mostramos-te onde toca",
     "searchTry": "Experimenta",
-    "picksKicker": "Escolhidos pela Noctua",
-    "picksTonight": "O nosso top 3 para esta noite",
-    "picksWeek": "O nosso top 3 da semana",
+    "picksKicker": "Patrocinado",
+    "picksTonight": "Top 3 desta noite",
+    "picksWeek": "Top 3 da semana",
     "getHomeNitbusHint": "Linhas noturnas, com as paragens por ordem",
     "getHomeNitbusHint_madrid": "Autocarros noturnos da EMT, com as paragens por ordem",
-    "getHomeTaxiHint": "Praças, Rádio Táxi e apps"
+    "getHomeTaxiHint": "Praças, Rádio Táxi e apps",
+    "picksDisclosure": "Os locais do top 3 pagam à Noctua para aparecer aqui."
   },
   "filters": {
     "all": "Todos"

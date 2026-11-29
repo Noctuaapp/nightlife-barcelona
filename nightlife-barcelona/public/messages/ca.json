@@ -64,9 +64,9 @@
     "statsClubs_madrid": "clubs a Madrid",
     "statsEvents": "pròxims esdeveniments",
     "statsEssentials": "essencials a prop teu",
-    "picksKicker": "Triats per Noctua",
-    "picksTonight": "El nostre top 3 per aquesta nit",
-    "picksWeek": "El nostre top 3 de la setmana",
+    "picksKicker": "Patrocinat",
+    "picksTonight": "Top 3 d'aquesta nit",
+    "picksWeek": "Top 3 de la setmana",
     "openNowIn": "Obert ara a {zone}",
     "tonightIn": "Per aquesta nit a {zone}",
     "zonesLabel": "Triar zona",
@@ -87,7 +87,8 @@
     "searchTry": "Prova amb",
     "getHomeNitbusHint": "Línies nocturnes, amb les parades en ordre",
     "getHomeNitbusHint_madrid": "Línies nocturnes de l'EMT, amb les parades en ordre",
-    "getHomeTaxiHint": "Parades, Ràdio Taxi i apps"
+    "getHomeTaxiHint": "Parades, Ràdio Taxi i apps",
+    "picksDisclosure": "Els locals del top 3 paguen a Noctua per sortir aquí."
   },
   "filters": {
     "all": "Tots"

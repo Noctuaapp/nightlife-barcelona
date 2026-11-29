@@ -186,7 +186,7 @@ export default function AdminPicksPage() {
 
   if (checking) {
     return (
-      <AdminShell title="Top 3 de Noctua">
+      <AdminShell title="Top 3 (de pago)">
         <p className="text-sm text-zinc-400">Comprobando acceso…</p>
       </AdminShell>
     )
@@ -196,8 +196,8 @@ export default function AdminPicksPage() {
 
   return (
     <AdminShell
-      title="Top 3 de Noctua"
-      subtitle="Hasta tres clubs recomendados por vosotros para una noche o una semana. Sale en la portada mientras dure; si no ponéis ninguno, no sale nada. Si hay de la noche y de la semana a la vez, gana el de la noche."
+      title="Top 3 (de pago)"
+      subtitle="Hasta tres clubs que pagan por salir en la portada, para una noche o una semana. Salen con la etiqueta «Patrocinado» (obligatorio porque es de pago). Si no ponéis ninguno, no sale nada. Si hay de la noche y de la semana a la vez, gana el de la noche."
     >
       {tableMissing && (
         <p className="mb-6 rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm text-warn">

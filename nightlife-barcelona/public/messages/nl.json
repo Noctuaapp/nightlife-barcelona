@@ -82,12 +82,13 @@
     "stylesTitle": "Waar heb je vanavond zin in?",
     "stylesSub": "Kies een sfeer en wij laten zien waar die klinkt",
     "searchTry": "Probeer eens",
-    "picksKicker": "Gekozen door Noctua",
-    "picksTonight": "Onze top 3 voor vanavond",
-    "picksWeek": "Onze top 3 van de week",
+    "picksKicker": "Gesponsord",
+    "picksTonight": "Top 3 voor vanavond",
+    "picksWeek": "Top 3 van de week",
     "getHomeNitbusHint": "Nachtlijnen, met alle haltes op volgorde",
     "getHomeNitbusHint_madrid": "Nachtbussen van de EMT, met alle haltes op volgorde",
-    "getHomeTaxiHint": "Standplaatsen, Radio Taxi en apps"
+    "getHomeTaxiHint": "Standplaatsen, Radio Taxi en apps",
+    "picksDisclosure": "De zaken in de top 3 betalen Noctua om hier te staan."
   },
   "filters": {
     "all": "Alle"

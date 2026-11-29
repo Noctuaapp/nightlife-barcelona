@@ -82,12 +82,13 @@
     "stylesTitle": "Tu as envie de quoi ce soir ?",
     "stylesSub": "Choisis une ambiance et on te montre où ça joue",
     "searchTry": "Essaie avec",
-    "picksKicker": "Choisis par Noctua",
-    "picksTonight": "Notre top 3 pour ce soir",
-    "picksWeek": "Notre top 3 de la semaine",
+    "picksKicker": "Sponsorisé",
+    "picksTonight": "Le top 3 de ce soir",
+    "picksWeek": "Le top 3 de la semaine",
     "getHomeNitbusHint": "Lignes de nuit, avec tous les arrêts dans l'ordre",
     "getHomeNitbusHint_madrid": "Bus de nuit de l'EMT, avec tous les arrêts dans l'ordre",
-    "getHomeTaxiHint": "Stations, Radio Taxi et applis"
+    "getHomeTaxiHint": "Stations, Radio Taxi et applis",
+    "picksDisclosure": "Les lieux du top 3 paient Noctua pour apparaître ici."
   },
   "filters": {
     "all": "Tous"

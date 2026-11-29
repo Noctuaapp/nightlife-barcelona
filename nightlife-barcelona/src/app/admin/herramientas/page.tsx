@@ -152,7 +152,7 @@ const TOOLS: Tool[] = [
     path: "/api/admin/import-nitbus-stops",
     city: "barcelona", // el Nitbus es de Barcelona
     title: "Cargar paradas de Nitbus (OpenStreetMap)",
-    description: "Todas las paradas de las líneas N con sus líneas, para el mapa de Nitbus y las fichas de club. Reemplaza las que se cargaron antes desde aquí (las tuyas a mano no se tocan). Sin marcar «Importar de verdad» solo es una vista previa.",
+    description: "Todas las paradas de las líneas N con sus líneas, para el mapa de Nitbus y las fichas de club. Solo sirve para la primera carga: si ya hay paradas cargadas, no vuelve a cargarlas (así no se pierde nada que hayáis cambiado a mano en ellas). Sin marcar «Importar de verdad» solo es una vista previa.",
     nitbus: true,
   },
   {

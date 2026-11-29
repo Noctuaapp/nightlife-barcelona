@@ -14,6 +14,9 @@ const MEDAL = ["#f5c542", "#d6dbe4", "#e0915a"]
 
 // Top 3 de Noctua en la portada (25/10/2026). Solo existe si lo habéis puesto desde
 // /admin/recomendados: sin recomendados, este bloque no se pinta (ni un hueco vacío).
+// 29/11/2026: el Top 3 es de pago. Arriba pone «Patrocinado» (en el sitio, tamaño y color de lo que antes era «Elegidos por
+// Noctua») y debajo, en pequeño, una línea que explica que los locales pagan por salir: discreto, pero se ve. Lo exigen la
+// LSSI (art. 20) y la Ley de Competencia Desleal (art. 26): lo que se cobra tiene que poder reconocerse como publicidad.
 // Aquí la numeración sí significa algo (es un ranking), por eso el número es lo más grande.
 export default function TopPicks({ data }: { data: ActivePicks | null }) {
   const { t } = useLanguage()
@@ -82,6 +85,7 @@ export default function TopPicks({ data }: { data: ActivePicks | null }) {
             )
           })}
         </ol>
+        <p className="mt-3 text-xs text-zinc-500">{t("home.picksDisclosure")}</p>
       </div>
       </div>
       <style>{`@keyframes topFlame { 0%, 100% { transform: scale(1) rotate(-3deg) } 50% { transform: scale(1.08) rotate(3deg) } }`}</style>
