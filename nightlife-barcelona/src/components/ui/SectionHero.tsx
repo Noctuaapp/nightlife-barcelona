@@ -16,6 +16,9 @@ const PHOTO: Partial<Record<HeroSection, string>> = {
   clubs: "/heroes/clubs.webp",
   // Eventos: festival de noche con escenario, noria, fuegos artificiales y la Torre Glòries (sin repetir la Sagrada Família de Clubs).
   events: "/heroes/events.webp",
+  // Esenciales (30/11/2026): calle de noche con la cruz de farmacia, la boca de metro y un taxi. Hecha con GPT y retocada para que
+  // case con las otras dos: sombras hacia el azul violeta de Noctua y los árboles menos amarillos (la cruz y la M siguen con su color).
+  essentials: "/heroes/essentials.webp",
 }
 
 export default function SectionHero({

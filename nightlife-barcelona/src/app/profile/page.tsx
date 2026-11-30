@@ -9,8 +9,8 @@ import { isAdminEmail } from "../../lib/admin"
 import { useFavorites } from "../../context/FavoritesContext"
 import { EVENTS_HIDDEN } from "../../lib/featureFlags"
 import { useLanguage } from "../../context/LanguageContext"
-import { getLevelStatus } from "../../lib/xp"
-import { Heart, Trophy, CalendarDays, Gift, Building2, Music2, Camera, Pin, Trash2, MessageSquare, Megaphone, AlarmClock, Bell, ChevronRight } from "lucide-react"
+import { getLevelStatus, LEVELS } from "../../lib/xp"
+import { Heart, Building2, Camera, Pin, Trash2, MessageSquare, Megaphone, AlarmClock, Bell, ChevronRight } from "lucide-react"
 import BirthYearSelect from "../../components/ui/BirthYearSelect"
 import CountrySelect from "../../components/ui/CountrySelect"
 import { createSlug } from "../../lib/slug"
@@ -18,15 +18,25 @@ import { notifTexts } from "../../lib/followNotif"
 import CheckInDex from "../../components/gamification/CheckInDex"
 import { toDateLocale } from "../../lib/dateLocale"
 import { ADMIN_EMAIL } from "../../lib/admin"
-import NocOwl from "../../components/mascot/NocOwl"
 import DeniedVenuesCard from "../../components/profile/DeniedVenuesCard"
 import InstallAppButton from "../../components/system/InstallAppButton"
 import LoginWall from "../../components/ui/LoginWall"
 import Image from "next/image"
+import Wristband from "../../components/profile/Wristband"
+import { clubHoursStatus } from "../../lib/clubHours"
+import { nightDate } from "../../lib/picks"
 
 // Perfil. Rehecho tras la auditoría de octubre 2026: fuera las cifras de relleno ("BCN · Ciudad",
 // "🌙 Night owl", "Noctua Member") y los emojis como iconos; arriba, el acceso a todo lo de "tu
 // noche" (favoritos, Club Noctua, tu mes, invitar), que antes estaba repartido por la app.
+//
+// 30/11/2026, perfil nuevo («algo rompedor, de empresa de nivel»; diseño aprobado en Claude Design):
+//   · Arriba, tu pulsera de socio del Club Noctua (components/profile/Wristband) del color de tu nivel y con tu número de socio.
+//   · Tu historia en una frase: noches fuera, locales distintos, racha y lo que te falta para la siguiente pulsera.
+//   · «Esta noche»: lo que pasa hoy en los locales que sigues (si abren, promos de hoy y cambios) y el botón para montar el plan.
+//   · Cuatro pestañas en vez de un scroll eterno: Mi noche, Logros, Buzón y Cuenta (/profile#logros, #buzon, #cuenta).
+//   · En Cuenta, los interruptores para apagar los avisos de horario, promos o sesiones (profiles.follow_alerts, SQL 153).
+// Todo lo que había sigue: solo cambia dónde está.
 
 const timeAgo = (iso: string | null, t: (k: string) => string, locale: string) => {
   if (!iso) return ""
@@ -145,6 +155,34 @@ function ProfileInner() {
   const [ownerUnread, setOwnerUnread] = useState(0)
   const [hasLinkedFestival, setHasLinkedFestival] = useState(false)
 
+  // Pestañas del perfil (30/11/2026). Van en la dirección (#logros, #buzon, #cuenta) para que la campana pueda abrir el buzón
+  // directamente y para que «atrás» no te saque de la pestaña.
+  type ProfileTab = "noche" | "logros" | "buzon" | "cuenta"
+  const [tab, setTab] = useState<ProfileTab>("noche")
+  useEffect(() => {
+    const fromHash = () => {
+      const h = window.location.hash.replace("#", "")
+      if (h === "logros" || h === "buzon" || h === "cuenta") setTab(h)
+      else if (h === "" || h === "noche") setTab("noche")
+    }
+    fromHash()
+    window.addEventListener("hashchange", fromHash)
+    return () => window.removeEventListener("hashchange", fromHash)
+  }, [])
+  const openTab = (next: ProfileTab) => {
+    setTab(next)
+    try {
+      window.history.replaceState(null, "", next === "noche" ? window.location.pathname : `#${next}`)
+    } catch {}
+  }
+
+  // Número de socio y avisos apagados (SQL 153). Si aún no se ha ejecutado, la pulsera sale sin número y los avisos, todos encendidos.
+  const [memberNo, setMemberNo] = useState<number | null>(null)
+  const [followAlerts, setFollowAlerts] = useState<Record<string, boolean>>({})
+  const [alertsError, setAlertsError] = useState(false)
+  // Tu historia: noches distintas con check-in y locales distintos (club_checkins, lo mismo que cuenta «Donde más vas»).
+  const [checkinStats, setCheckinStats] = useState<{ nights: number; venues: number } | null>(null)
+
   useEffect(() => {
     const getUser = async () => {
       const { data } = await supabase.auth.getUser()
@@ -180,6 +218,22 @@ function ProfileInner() {
           setLevelSince(levelData.level_since || null)
         }
       } catch {}
+
+      try {
+        const { data: extra, error: extraError } = await supabase.from("profiles").select("member_no, follow_alerts").eq("id", data.user.id).maybeSingle()
+        if (!extraError && extra) {
+          setMemberNo(typeof extra.member_no === "number" ? extra.member_no : null)
+          setFollowAlerts(extra.follow_alerts && typeof extra.follow_alerts === "object" ? (extra.follow_alerts as Record<string, boolean>) : {})
+        }
+      } catch {}
+
+      try {
+        const { data: rows } = await supabase.from("club_checkins").select("club_id, checkin_date").eq("user_id", data.user.id)
+        const list = (rows || []) as { club_id: number; checkin_date: string }[]
+        setCheckinStats({ nights: new Set(list.map((r) => r.checkin_date)).size, venues: new Set(list.map((r) => r.club_id)).size })
+      } catch {
+        setCheckinStats({ nights: 0, venues: 0 })
+      }
 
       const [{ data: ownedClub }, { data: ownedFestival }] = await Promise.all([
         supabase.from("clubs").select("id, name, image, slug, hidden").eq("owner_user_id", data.user.id).maybeSingle(),
@@ -252,9 +306,19 @@ function ProfileInner() {
   // Cuántos favoritos hay de verdad (04/11/2026). El contador de arriba usaba favorites.length, que
   // incluye eventos ocultos y favoritos de locales que ya no existen; /favorites solo enseña los que
   // existen, y por eso el perfil decía 6 y la lista tenía 2. Ahora se cuentan igual que allí.
-  const [favShown, setFavShown] = useState<number | null>(null)
+  const [, setFavShown] = useState<number | null>(null)
   // «Locales que sigues» (29/11/2026): los mismos favoritos de locales de siempre, ahora con nombre y foto para enseñarlos en el perfil.
-  const [followedClubs, setFollowedClubs] = useState<{ id: number; name: string; slug: string | null; image: string | null }[] | null>(null)
+  type FollowedClub = {
+    id: number
+    name: string
+    slug: string | null
+    image: string | null
+    hours?: string | null
+    open_days?: string[] | null
+    flash_promo?: string | null
+    flash_promo_night?: string | null
+  }
+  const [followedClubs, setFollowedClubs] = useState<FollowedClub[] | null>(null)
   useEffect(() => {
     let cancelled = false
     const countShown = async () => {
@@ -269,10 +333,12 @@ function ProfileInner() {
       }
       const loadClubs = async () => {
         if (clubIds.length === 0) return []
-        const { data } = await supabase.from("clubs").select("id, name, slug, image").in("id", clubIds).eq("hidden", false)
+        // Con horario y promo flash para «Esta noche» (30/11/2026). Si esas columnas fallaran, se piden sin ellas.
+        let res = await supabase.from("clubs").select("id, name, slug, image, hours, open_days, flash_promo, flash_promo_night").in("id", clubIds).eq("hidden", false)
+        if (res.error) res = (await supabase.from("clubs").select("id, name, slug, image").in("id", clubIds).eq("hidden", false)) as typeof res
         // En el orden en que se siguieron, el último primero.
-        const byId = new Map(((data || []) as { id: number; name: string; slug: string | null; image: string | null }[]).map((c) => [c.id, c]))
-        return [...clubIds].reverse().map((id) => byId.get(id)).filter((c): c is { id: number; name: string; slug: string | null; image: string | null } => !!c)
+        const byId = new Map(((res.data || []) as FollowedClub[]).map((c) => [c.id, c]))
+        return [...clubIds].reverse().map((id) => byId.get(id)).filter((c): c is FollowedClub => !!c)
       }
       const [clubs, b, c] = await Promise.all([loadClubs(), count("club_events", clubEventIds), count("events", eventIds)])
       if (!cancelled) {
@@ -371,6 +437,19 @@ function ProfileInner() {
     if (!userId) return
     const { error } = await supabase.from("profiles").update({ [field]: value || null }).eq("id", userId)
     setAboutMsg(error ? t("profilePage.saveError") : t("profilePage.saved"))
+  }
+
+  // Encender o apagar un tipo de aviso de los locales que sigues (SQL 153).
+  const toggleAlert = async (key: "hours" | "promo" | "session") => {
+    if (!userId) return
+    const next = { ...followAlerts, [key]: followAlerts[key] === false }
+    setFollowAlerts(next)
+    setAlertsError(false)
+    const { error } = await supabase.from("profiles").update({ follow_alerts: next }).eq("id", userId)
+    if (error) {
+      setFollowAlerts(followAlerts)
+      setAlertsError(true)
+    }
   }
 
   const saveUsername = async () => {
@@ -552,6 +631,97 @@ function ProfileInner() {
   // que Noc se quedara fijo en el color de Élite y que el XP mostrado no coincidiera con la
   // insignia. Ahora el admin ve su nivel y su XP real, igual que cualquier usuario.
   const level = getLevelStatus(xp, levelKey, levelSince)
+  const fmtN = (n: number) => n.toLocaleString(toDateLocale(locale))
+
+  // Tu historia en una frase (30/11/2026): «14 noches fuera, 9 locales distintos y 4 días seguidos entrando.»
+  // Las partes se unen con la «y» de cada idioma (Intl.ListFormat) y los números van en la letra de los títulos.
+  const clause = (key: string, n: number) => {
+    const [a, b] = t(key).split("{n}")
+    return (
+      <>
+        {a}
+        <strong className="font-display font-bold text-ink">{fmtN(n)}</strong>
+        {b ?? ""}
+      </>
+    )
+  }
+  const clauses: React.ReactNode[] = []
+  if (checkinStats && checkinStats.nights > 0) clauses.push(clause(checkinStats.nights === 1 ? "profilePage.nightsOne" : "profilePage.nightsMany", checkinStats.nights))
+  if (checkinStats && checkinStats.venues > 0) clauses.push(clause(checkinStats.venues === 1 ? "profilePage.venuesOne" : "profilePage.venuesMany", checkinStats.venues))
+  if (loginStreakDays > 1) clauses.push(clause("profilePage.streakMany", loginStreakDays))
+  let storyLine: React.ReactNode = null
+  if (checkinStats !== null) {
+    if (clauses.length === 0) storyLine = t("profilePage.storyEmpty")
+    else {
+      let parts: { type: string; value: string }[]
+      try {
+        parts = new Intl.ListFormat(toDateLocale(locale), { style: "long", type: "conjunction" }).formatToParts(clauses.map((_, i) => `#${i}`))
+      } catch {
+        parts = clauses.flatMap((_, i) => [...(i ? [{ type: "literal", value: ", " }] : []), { type: "element", value: `#${i}` }])
+      }
+      let ci = 0
+      storyLine = (
+        <>
+          {parts.map((part, i) => (part.type === "element" ? <span key={i}>{clauses[ci++]}</span> : <span key={i}>{part.value}</span>))}.
+        </>
+      )
+    }
+  }
+  // «Te faltan 560 XP para Platino.» con «560 XP» en el color de tu pulsera.
+  const nextTpl = level.next ? t("profilePage.nextLevel").replace("{level}", t(`levels.${level.next.key}`)) : ""
+  const [nextBefore, nextAfterRaw] = nextTpl.split("{n}")
+  const nextParts = [nextBefore || "", `${fmtN(level.xpToNext ?? 0)} XP`, (nextAfterRaw || "").replace(/^\s*XP/, "")]
+
+  // Esta noche: lo que pasa hoy en los locales que sigues (cambios y promos de las últimas horas, promo flash de hoy y quién abre).
+  const night = nightDate()
+  const tonightDateLabel = (() => {
+    const d = new Date(`${night}T12:00:00`).toLocaleDateString(toDateLocale(locale), { weekday: "long", day: "numeric", month: "long" })
+    return d.charAt(0).toUpperCase() + d.slice(1)
+  })()
+  type TonightItem = { key: string; pre: string; club: string; post: string; tag: string; color: string; href: string }
+  const splitAround = (text: string, name: string) => {
+    const at = name ? text.indexOf(name) : -1
+    return at >= 0 ? { pre: text.slice(0, at), club: name, post: text.slice(at + name.length) } : { pre: "", club: "", post: text }
+  }
+  const clubHref = (c: { slug: string | null; name: string }) => `/clubs/${c.slug || createSlug(c.name)}`
+  const changes: TonightItem[] = []
+  const promos: TonightItem[] = []
+  const opens: TonightItem[] = []
+  const promoClubs = new Set<number>()
+  for (const n of notifHistory) {
+    if (n.type !== "follow_update" || !n.created_at || Date.now() - new Date(n.created_at).getTime() > 18 * 3600e3) continue
+    const isPromo = n.change_kind === "promo"
+    if (isPromo && n.club_id) promoClubs.add(n.club_id)
+    const item = {
+      key: `n${n.id}`,
+      ...splitAround(notifTexts(n, t).title, n.club_name || ""),
+      tag: isPromo ? t("profilePage.tagPromo") : t("profilePage.tagChange"),
+      color: isPromo ? "#f472b6" : "#fbbf24",
+      href: typeof n.link === "string" && n.link.startsWith("/") ? n.link : "/favorites",
+    }
+    if (isPromo) promos.push(item)
+    else changes.push(item)
+  }
+  for (const c of followedClubs || []) {
+    if (c.flash_promo && c.flash_promo_night === night && !promoClubs.has(c.id)) {
+      promos.push({ key: `p${c.id}`, pre: "", club: c.name, post: `: ${c.flash_promo}`, tag: t("profilePage.tagPromo"), color: "#f472b6", href: clubHref(c) })
+    }
+    const st = clubHoursStatus(c.hours, c.open_days)
+    if (st) {
+      const tpl = (st.open ? t("profilePage.tonightOpenNow") : t("profilePage.tonightOpens")).replace("{time}", st.at)
+      const [pre, post] = tpl.split("{club}")
+      opens.push({ key: `o${c.id}`, pre: pre || "", club: c.name, post: post || "", tag: st.open ? t("profilePage.tagOpenNow") : t("profilePage.tagOpen"), color: "#34d399", href: clubHref(c) })
+    }
+  }
+  const tonightItems = [...changes.slice(0, 2), ...promos.slice(0, 2), ...opens].slice(0, 5)
+
+  type TabDef = { id: "noche" | "logros" | "buzon" | "cuenta"; label: string; badge: number }
+  const tabs: TabDef[] = [
+    { id: "noche", label: t("profilePage.tabNight"), badge: 0 },
+    { id: "logros", label: t("profilePage.tabAchievements"), badge: 0 },
+    { id: "buzon", label: t("profilePage.tabInbox"), badge: unreadCount },
+    { id: "cuenta", label: t("profilePage.tabAccount"), badge: 0 },
+  ]
 
   const card = "rounded-card border border-white/10 bg-surface p-5 sm:p-6"
   const h2 = "text-lg font-semibold text-ink"
@@ -560,18 +730,11 @@ function ProfileInner() {
   const ghostBtn = "btn-pill btn-secondary px-5 py-2.5 text-sm"
   const iconBtn = "rounded-ctl p-1.5 transition"
 
-  const hub = [
-    { href: "/favorites", icon: Heart, title: t("profile.favorites"), sub: t("profilePage.favCount").replace("{n}", String(favShown ?? favorites.filter((f) => f.item_type === "club").length)) },
-    { href: "/club-noctua", icon: Trophy, title: "Club Noctua", sub: t("profilePage.clubSub") },
-    { href: "/mi-mes", icon: CalendarDays, title: t("profilePage.monthTitle"), sub: t("profilePage.monthSub") },
-    { href: "/invitar", icon: Gift, title: t("profilePage.inviteTitle"), sub: t("profilePage.inviteSub") },
-    ...(hasLinkedFestival ? [{ href: "/mi-festival", icon: Music2, title: t("profilePage.myFestivals"), sub: t("profilePage.myFestivalsSub") }] : []),
-  ]
 
   return (
     <>
       <Header />
-      <main className="min-h-screen bg-night pb-40 text-ink">
+      <main className="min-h-screen overflow-x-clip bg-night pb-40 text-ink">
         <section className="mx-auto max-w-3xl px-4 pt-8 sm:pt-12">
           <div className="flex items-center gap-4">
             {/* Ventaja propia de la app (no depende de ningún local): el aro del avatar lleva el
@@ -599,6 +762,44 @@ function ProfileInner() {
           </div>
           {avatarError && <p className="mt-3 text-sm text-red-300">{avatarError}</p>}
 
+        </section>
+
+        {/* La pulsera de socio: lo primero que se ve (30/11/2026). Al tocarla, la pestaña Logros. */}
+        <div className="mx-auto max-w-3xl">
+          <Wristband
+            color={level.current.color}
+            levelName={t(`levels.${level.current.key}`)}
+            clubLabel={t("profilePage.bandClub")}
+            memberLabel={memberNo ? t("profilePage.bandMember").replace("{n}", String(memberNo).padStart(4, "0")) : null}
+            ariaLabel={t("profilePage.bandAria").replace("{level}", t(`levels.${level.current.key}`))}
+            onClick={() => openTab("logros")}
+          />
+        </div>
+
+        {/* Tu historia, en una frase */}
+        <section className="mx-auto max-w-3xl px-4">
+          <p className="mt-9 text-[17px] leading-relaxed text-zinc-300">
+            {storyLine}{" "}
+            {level.unlocksAt ? (
+              <span className="text-zinc-300">
+                {t("levels.waitingUntil").replace("{date}", level.unlocksAt.toLocaleDateString(toDateLocale(locale), { day: "numeric", month: "short" }))}
+              </span>
+            ) : level.next ? (
+              <span>
+                {nextParts[0]}
+                <span className="font-bold" style={{ color: level.current.color }}>
+                  {nextParts[1]}
+                </span>
+                {nextParts[2]}
+              </span>
+            ) : (
+              <span>{t("levels.maxLevel")}</span>
+            )}
+          </p>
+        </section>
+
+        {/* Si eres dueño de un local, tu local va aquí, justo después de tu pulsera (30/11/2026). */}
+        <section className="mx-auto max-w-3xl px-4">
           {/* Propietario de un club: su club, a un toque (antes solo había una casilla pequeña más abajo). */}
           {ownerClub && (
             <section aria-label={t("profilePage.ownerCardKicker")} className="mt-6 overflow-hidden rounded-card border border-brand/40 bg-brand/[0.07]">
@@ -645,52 +846,76 @@ function ProfileInner() {
             </section>
           )}
 
-          <Link href="/club-noctua" className="mt-6 block rounded-card border border-white/10 bg-surface p-5 transition hover:border-white/25">
-            <div className="flex items-center justify-between gap-3">
-              <span className="flex items-center gap-2 text-base font-semibold text-ink">
-                <NocOwl size={28} levelColor={level.current.color} />
-                {t(`levels.${level.current.key}`)}
-              </span>
-              <span className="text-sm font-semibold text-zinc-300">
-                {xp} {t("levels.xpLabel")}
-              </span>
-            </div>
-            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-brand" style={{ width: `${level.progressPct}%` }} />
-            </div>
-            <p className="mt-2 text-xs text-zinc-400">
-              {level.unlocksAt
-                ? t("levels.waitingUntil").replace("{date}", level.unlocksAt.toLocaleDateString(toDateLocale(locale), { day: "numeric", month: "short" }))
-                : level.next
-                  ? `${t("levels.nextIn")} ${level.xpToNext} ${t("levels.toNextLevel")}`
-                  : t("levels.maxLevel")}
-            </p>
-            {loginStreakDays > 1 && (
-              <p className="mt-2 text-xs font-semibold text-amber-300">
-                🔥 {t("levels.streakDays").replace("{days}", String(loginStreakDays))}
-              </p>
-            )}
-          </Link>
         </section>
 
-        <section className="mx-auto mt-8 max-w-3xl px-4">
-          <h2 className={`${h2} mb-4`}>{t("profilePage.yourNight")}</h2>
-          <div className="grid grid-cols-2 gap-3">
-            {hub.map((item) => {
-              const I = item.icon
-              return (
-                <Link key={item.href} href={item.href} className="flex flex-col gap-3 rounded-card border border-white/10 bg-surface p-4 transition hover:border-white/25">
-                  <I size={22} className="text-brand-soft" />
-                  <span>
-                    <span className="block text-sm font-semibold text-ink">{item.title}</span>
-                    <span className="mt-0.5 block text-xs leading-snug text-zinc-400">{item.sub}</span>
-                  </span>
-                </Link>
-              )
-            })}
+        {/* Esta noche: lo que pasa hoy en los locales que sigues */}
+        <section aria-labelledby="tonight-title" className="mx-auto mt-8 max-w-3xl px-4">
+          <div className="rounded-[24px] bg-surface px-5 pb-4 pt-5">
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="tonight-title" className="font-display text-base font-bold">{t("profilePage.tonightTitle")}</h2>
+              <span className="text-[13px] text-zinc-400">{tonightDateLabel}</span>
+            </div>
+            <p className="mt-1 text-[13px] text-zinc-400">{t("profilePage.tonightSub")}</p>
+            {followedClubs !== null && followedClubs.length === 0 ? (
+              <p className="py-4 text-sm text-zinc-300">{t("profilePage.tonightNoFollow")}</p>
+            ) : tonightItems.length === 0 ? (
+              <p className="py-4 text-sm text-zinc-300">{followedClubs === null ? t("common.loading") : t("profilePage.tonightEmpty")}</p>
+            ) : (
+              <ul className="mt-1">
+                {tonightItems.map((it) => (
+                  <li key={it.key} className="border-b border-white/[0.06] last:border-b-0">
+                    <Link href={it.href} className="flex items-center gap-3 py-3 text-ink">
+                      <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: it.color, boxShadow: `0 0 0 4px color-mix(in srgb, ${it.color} 18%, transparent)` }} />
+                      <span className="min-w-0 flex-1 text-[15px] leading-snug">
+                        {it.pre}
+                        <strong className="font-bold">{it.club}</strong>
+                        {it.post}
+                      </span>
+                      <span className="shrink-0 text-[13px] font-semibold" style={{ color: it.color }}>
+                        {it.tag}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link
+              href="/plan"
+              className="mt-3 flex h-[50px] items-center justify-center rounded-2xl bg-brand text-[15px] font-bold text-white shadow-[0_10px_30px_rgba(124,92,255,0.35)] transition hover:bg-brand-strong"
+            >
+              {t("profilePage.planCta")}
+            </Link>
           </div>
         </section>
 
+        {/* Pestañas */}
+        <div className="mx-auto mt-8 max-w-3xl px-4">
+          <div role="tablist" aria-label={t("profilePage.tabsLabel")} className="grid grid-cols-4 gap-1 rounded-2xl bg-surface p-1">
+            {tabs.map((tb) => {
+              const on = tab === tb.id
+              return (
+                <button
+                  key={tb.id}
+                  type="button"
+                  role="tab"
+                  id={`tab-${tb.id}`}
+                  aria-selected={on}
+                  aria-controls={`panel-${tb.id}`}
+                  onClick={() => openTab(tb.id)}
+                  className={`flex h-11 items-center justify-center gap-1.5 rounded-xl text-[13px] transition ${on ? "bg-ink font-bold text-night" : "font-semibold text-zinc-300 hover:text-ink"}`}
+                >
+                  {tb.label}
+                  {tb.badge > 0 && (
+                    <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-white">{tb.badge}</span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        {tab === "noche" && (
+          <div id="panel-noche" role="tabpanel" aria-labelledby="tab-noche">
         {/* Locales que sigues (29/11/2026): los ves de un vistazo y entras a su ficha. Solo los ves tú. */}
         <section className="mx-auto mt-8 max-w-3xl px-4" aria-labelledby="following-title">
           <div className="mb-4 flex items-baseline justify-between gap-3">
@@ -800,6 +1025,149 @@ function ProfileInner() {
             )}
           </div>
 
+          {hasLinkedFestival && (
+            <Link href="/mi-festival" className={`${card} flex items-center justify-between gap-4 transition hover:border-white/25`}>
+              <span>
+                <span className="block font-semibold text-ink">{t("profilePage.myFestivals")}</span>
+                <span className="mt-0.5 block text-sm text-zinc-400">{t("profilePage.myFestivalsSub")}</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-zinc-500" />
+            </Link>
+          )}
+        </section>
+          </div>
+        )}
+
+        {tab === "logros" && (
+          <div id="panel-logros" role="tabpanel" aria-labelledby="tab-logros">
+            <section className="mx-auto mt-8 max-w-3xl px-4">
+              <h2 className="font-display text-4xl font-extrabold tracking-tight" style={{ color: level.current.color }}>
+                {t(`levels.${level.current.key}`)}
+              </h2>
+              <p className="mt-2 text-[15px] text-zinc-300">
+                {level.next
+                  ? t("profilePage.levelProgress")
+                      .replace("{xp}", xp.toLocaleString(toDateLocale(locale)))
+                      .replace("{n}", (level.xpToNext ?? 0).toLocaleString(toDateLocale(locale)))
+                      .replace("{next}", t(`levels.${level.next.key}`))
+                  : `${xp.toLocaleString(toDateLocale(locale))} XP. ${t("levels.maxLevel")}`}
+              </p>
+              <div
+                role="img"
+                aria-label={`${Math.round(level.progressPct)} %`}
+                className="mt-4 h-[34px] overflow-hidden rounded-[10px]"
+                style={{ background: `color-mix(in srgb, ${level.current.color} 12%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${level.current.color} 30%, transparent)` }}
+              >
+                <div
+                  className="h-full"
+                  style={{
+                    width: `${level.next ? level.progressPct : 100}%`,
+                    background: `repeating-linear-gradient(90deg, rgba(0,0,0,0.10) 0 2px, transparent 2px 7px), linear-gradient(180deg, color-mix(in srgb, ${level.current.color} 70%, white), color-mix(in srgb, ${level.current.color} 80%, black))`,
+                  }}
+                />
+              </div>
+              {level.next && (
+                <div className="mt-2 flex justify-between text-xs text-zinc-400">
+                  <span>{t("profilePage.levelFrom").replace("{level}", t(`levels.${level.current.key}`)).replace("{n}", level.current.min.toLocaleString(toDateLocale(locale)))}</span>
+                  <span>{t("profilePage.levelAt").replace("{level}", t(`levels.${level.next.key}`)).replace("{n}", level.next.min.toLocaleString(toDateLocale(locale)))}</span>
+                </div>
+              )}
+
+              {/* Qué te da tu pulsera y qué te dará la siguiente (las ventajas de Club Noctua; «Pronto» las que aún no están activas) */}
+              <ul className="mt-5 rounded-[18px] bg-surface px-4">
+                {[level.current, ...(level.next ? [level.next] : [])].map((lv, i) => {
+                  const soon = lv.key !== "bronce"
+                  return (
+                    <li key={lv.key} className="flex gap-3 border-b border-white/[0.06] py-3 last:border-b-0">
+                      <span
+                        aria-hidden="true"
+                        className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={i === 0 ? { background: lv.color } : { boxShadow: `inset 0 0 0 2px ${lv.color}` }}
+                      />
+                      <span className={`flex-1 text-sm leading-relaxed ${i === 0 ? "text-ink" : "text-zinc-300"}`}>
+                        <strong className="font-bold text-ink">{t("profilePage.perkWith").replace("{level}", t(`levels.${lv.key}`))}</strong>
+                        {": "}
+                        {soon ? t(`clubNoctua.perkSoon_${lv.key}`) : t("clubNoctua.perkBase")}
+                      </span>
+                      {soon && <span className="self-start rounded-lg bg-white/[0.08] px-2 py-0.5 text-[11px] font-bold text-zinc-300">{t("profilePage.soon")}</span>}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+
+            {/* La colección de pulseras */}
+            <section className="mx-auto mt-9 max-w-3xl px-4">
+              <h2 className={`${h2} mb-3`}>{t("profilePage.bandsTitle")}</h2>
+              <ul className="flex flex-col gap-2">
+                {LEVELS.map((lv) => {
+                  const curIdx = LEVELS.findIndex((x) => x.key === level.current.key)
+                  const i = LEVELS.findIndex((x) => x.key === lv.key)
+                  const got = i <= curIdx
+                  const wearing = i === curIdx
+                  const note = wearing
+                    ? t("profilePage.bandWearing")
+                    : got
+                      ? t("profilePage.bandGot")
+                      : i === curIdx + 1 && level.xpToNext !== null
+                        ? t("profilePage.bandNext").replace("{n}", (level.xpToNext ?? 0).toLocaleString(toDateLocale(locale)))
+                        : t("profilePage.bandFrom").replace("{n}", lv.min.toLocaleString(toDateLocale(locale)))
+                  return (
+                    <li
+                      key={lv.key}
+                      className="flex h-10 items-center gap-3 rounded-[10px] px-3.5"
+                      style={
+                        got
+                          ? {
+                              background: `linear-gradient(180deg, color-mix(in srgb, ${lv.color} 70%, white), color-mix(in srgb, ${lv.color} 82%, black))`,
+                              color: ["zafiro", "elite"].includes(lv.key) ? "#fff" : "#1f1600",
+                              boxShadow: wearing ? `0 0 0 2px #0a0910, 0 0 0 4px ${lv.color}` : undefined,
+                            }
+                          : { boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${lv.color} 55%, transparent)`, color: "#a19fad" }
+                      }
+                    >
+                      <span className="flex-1 font-display text-sm font-bold">{t(`levels.${lv.key}`)}</span>
+                      <span className="text-xs font-semibold opacity-85">{note}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+
+            {loginStreakDays > 1 && (
+              <section className="mx-auto mt-9 max-w-3xl px-4">
+                <div className="rounded-[20px] bg-surface p-5">
+                  <p className="text-[17px] font-bold">{t("levels.streakDays").replace("{days}", String(loginStreakDays))}</p>
+                  <p className="mt-1 text-[13px] text-zinc-400">{t("profilePage.streakHint")}</p>
+                  <div className="mt-4 grid grid-cols-7 gap-1.5" aria-hidden="true">
+                    {Array.from({ length: 7 }, (_, i) => (
+                      <span key={i} className="h-[30px] rounded-lg" style={{ background: i < Math.min(loginStreakDays, 7) ? level.current.color : "rgba(255,255,255,0.06)" }} />
+                    ))}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            <section className="mx-auto mt-9 max-w-3xl space-y-3 px-4">
+              {[
+                { href: "/club-noctua", title: t("profilePage.challenges"), sub: t("profilePage.challengesSub") },
+                { href: "/mi-mes", title: t("profilePage.monthTitle"), sub: t("profilePage.monthSub") },
+                { href: "/invitar", title: t("profilePage.inviteTitle"), sub: t("profilePage.inviteSub") },
+              ].map((l) => (
+                <Link key={l.href} href={l.href} className={`${card} flex items-center justify-between gap-4 transition hover:border-white/25`}>
+                  <span>
+                    <span className="block font-semibold text-ink">{l.title}</span>
+                    <span className="mt-0.5 block text-sm text-zinc-400">{l.sub}</span>
+                  </span>
+                  <ChevronRight size={18} className="shrink-0 text-zinc-500" />
+                </Link>
+              ))}
+            </section>
+          </div>
+        )}
+
+        {tab === "buzon" && (
+          <section id="panel-buzon" role="tabpanel" aria-labelledby="tab-buzon" className="mx-auto mt-8 max-w-3xl px-4">
           <div id="buzon" className={`${card} scroll-mt-24`}>
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className={h2}>{t("profilePage.inbox")}</h2>
@@ -928,6 +1296,47 @@ function ProfileInner() {
             )}
           </div>
 
+          </section>
+        )}
+
+        {tab === "cuenta" && (
+          <section id="panel-cuenta" role="tabpanel" aria-labelledby="tab-cuenta" className="mx-auto mt-8 max-w-3xl space-y-5 px-4">
+          {/* Avisos de los locales que sigues: se pueden apagar por tipo (SQL 153) */}
+          <div className={card}>
+            <h2 className={h2}>{t("profilePage.alertsTitle")}</h2>
+            <p className="mt-1 text-sm text-zinc-400">{t("profilePage.alertsSub")}</p>
+            <ul className="mt-3">
+              {(
+                [
+                  ["hours", t("profilePage.alertHours"), t("profilePage.alertHoursHint")],
+                  ["promo", t("profilePage.alertPromo"), t("profilePage.alertPromoHint")],
+                  ["session", t("profilePage.alertSession"), t("profilePage.alertSessionHint")],
+                ] as const
+              ).map(([key, label, hint]) => {
+                const on = followAlerts[key] !== false
+                return (
+                  <li key={key} className="flex min-h-[58px] items-center gap-3 border-b border-white/[0.06] py-2 last:border-b-0">
+                    <span className="flex-1">
+                      <span className="block font-semibold text-ink">{label}</span>
+                      <span className="block text-xs text-zinc-400">{hint}</span>
+                    </span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={on}
+                      aria-label={label}
+                      onClick={() => toggleAlert(key)}
+                      className={`relative h-[30px] w-[50px] shrink-0 rounded-full transition ${on ? "bg-brand" : "bg-white/15"}`}
+                    >
+                      <span className={`absolute top-[3px] h-6 w-6 rounded-full bg-white transition-all ${on ? "left-[23px]" : "left-[3px]"}`} />
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+            {alertsError && <p className="mt-2 text-sm text-red-300">{t("profilePage.alertsError")}</p>}
+          </div>
+
           {/* Locales donde no le dejaron entrar: no se le recomiendan hasta que los vuelva a mostrar. */}
           <DeniedVenuesCard cardClass={card} titleClass={h2} />
 
@@ -1033,7 +1442,8 @@ function ProfileInner() {
               {deleting ? t("profile.deleting") : t("profile.delete")}
             </button>
           </div>
-        </section>
+          </section>
+        )}
 
         {showDeleteModal && (
           <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/80 px-4" role="dialog" aria-modal="true" aria-labelledby="delete-title">
