@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { BadgeEuro, BarChart3, ExternalLink, FileText, QrCode, Sparkles, Store, Trophy, type LucideIcon } from "lucide-react"
+import { BadgeEuro, BarChart3, CalendarHeart, ExternalLink, FileText, QrCode, Sparkles, Store, Trophy, type LucideIcon } from "lucide-react"
 import AdminShell from "../../../components/admin/AdminShell"
 import { Panel, SectionTitle, StatTile, BTN_GHOST_SM } from "../../../components/admin/ui"
 import { supabase } from "../../../lib/supabase"
@@ -39,6 +39,14 @@ const SELL: Item[] = [
     when: "Lo más visible de la portada: para quien quiere salir en grande. Solo caben tres a la vez.",
     href: "/admin/recomendados",
     cta: "Poner el Top 3",
+  },
+  {
+    title: "Local del día",
+    icon: CalendarHeart,
+    what: "Una tarjeta suave que sube sola en la portada, una vez al día por persona, con la foto del local, «Ver local» y la etiqueta «Patrocinado».",
+    when: "Para vender días sueltos: uno por día y ciudad. Ideal para llamar a un local con «me queda un hueco este mes». Ves cuántos la vieron y la tocaron.",
+    href: "/admin/local-del-dia",
+    cta: "Repartir los días",
   },
 ]
 

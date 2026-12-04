@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react"
 import { supabase } from "./supabase"
 import { cityOfClub, type CityKey } from "./cities"
 
@@ -83,4 +84,92 @@ export async function cleanupExpiredStories(clubId: number): Promise<void> {
   const paths = rows.map((r) => storyPath(r.image_url)).filter((p): p is string => !!p)
   if (paths.length) await supabase.storage.from(STORY_BUCKET).remove(paths)
   await supabase.from("club_stories").delete().in("id", rows.map((r) => r.id))
+}
+
+// ── Historias vistas (04/12/2026) ────────────────────────────────────────────────────────────────────────────────────
+// «Que cambie el círculo de color si ya la has visto»: se guarda en este navegador qué historias has visto (hasta que caducan).
+// Un local con todas sus historias vistas sale con el anillo gris y al final de la fila; al abrirlo, empieza por la primera
+// que no has visto.
+const SEEN_KEY = "noctua:storiesSeen"
+
+export function seenStories(): Record<string, string> {
+  if (typeof window === "undefined") return {}
+  try {
+    const raw = JSON.parse(localStorage.getItem(SEEN_KEY) || "{}") as Record<string, unknown>
+    const now = Date.now()
+    const out: Record<string, string> = {}
+    for (const [id, exp] of Object.entries(raw)) if (typeof exp === "string" && new Date(exp).getTime() > now) out[id] = exp
+    return out
+  } catch {
+    return {}
+  }
+}
+
+export function markStorySeen(story: Pick<Story, "id" | "expires_at">): void {
+  try {
+    const seen = seenStories()
+    if (seen[String(story.id)]) return
+    seen[String(story.id)] = story.expires_at
+    localStorage.setItem(SEEN_KEY, JSON.stringify(seen))
+    window.dispatchEvent(new Event("noctua:stories-seen"))
+  } catch {}
+}
+
+export function allStoriesSeen(stories: Story[], seen: Record<string, string>): boolean {
+  return stories.length > 0 && stories.every((s) => !!seen[String(s.id)])
+}
+
+export function firstUnseenStory(stories: Story[], seen: Record<string, string>): number {
+  const i = stories.findIndex((s) => !seen[String(s.id)])
+  return i < 0 ? 0 : i
+}
+
+// Lo visto, al día: se actualiza al ver una historia aquí o en otra pestaña.
+export function useSeenStories(): Record<string, string> {
+  const [seen, setSeen] = useState<Record<string, string>>({})
+  useEffect(() => {
+    const refresh = () => setSeen(seenStories())
+    refresh()
+    window.addEventListener("noctua:stories-seen", refresh)
+    window.addEventListener("storage", refresh)
+    return () => {
+      window.removeEventListener("noctua:stories-seen", refresh)
+      window.removeEventListener("storage", refresh)
+    }
+  }, [])
+  return seen
+}
+
+// ── «Me gusta» (04/12/2026, supabase/154_historias_me_gusta.sql) ───────────────────────────────────────────────────────
+// Solo con cuenta. Cada uno ve los suyos; el dueño ve cuántos tiene cada historia suya en «Mi club».
+export async function fetchMyStoryLikes(storyIds: number[]): Promise<Set<number>> {
+  if (storyIds.length === 0) return new Set()
+  const { data: session } = await supabase.auth.getSession()
+  const uid = session.session?.user.id
+  if (!uid) return new Set()
+  const { data, error } = await supabase.from("club_story_likes").select("story_id").eq("user_id", uid).in("story_id", storyIds)
+  if (error || !data) return new Set()
+  return new Set((data as { story_id: number }[]).map((r) => r.story_id))
+}
+
+export async function setStoryLike(storyId: number, like: boolean): Promise<boolean> {
+  if (like) {
+    const { error } = await supabase.from("club_story_likes").insert({ story_id: storyId })
+    return !error || error.code === "23505"
+  }
+  const { data: session } = await supabase.auth.getSession()
+  const uid = session.session?.user.id
+  if (!uid) return false
+  const { error } = await supabase.from("club_story_likes").delete().eq("story_id", storyId).eq("user_id", uid)
+  return !error
+}
+
+// Cuántos «me gusta» tiene cada historia (para el dueño en «Mi club»; a los demás solo les cuenta los suyos).
+export async function fetchStoryLikeCounts(storyIds: number[]): Promise<Map<number, number>> {
+  const out = new Map<number, number>()
+  if (storyIds.length === 0) return out
+  const { data, error } = await supabase.from("club_story_likes").select("story_id").in("story_id", storyIds)
+  if (error || !data) return out
+  for (const r of data as { story_id: number }[]) out.set(r.story_id, (out.get(r.story_id) || 0) + 1)
+  return out
 }

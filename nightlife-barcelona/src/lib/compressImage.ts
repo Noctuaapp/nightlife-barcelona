@@ -31,6 +31,9 @@ export type PrepareOptions = {
 // Además, siempre en JPEG: WhatsApp no siempre enseña la vista previa si la foto es WebP.
 export const COVER_IMAGE: PrepareOptions = { maxSide: 1600, quality: 0.8, keepUnderBytes: 300 * 1024, jpegOnly: true }
 
+// Foto de perfil (04/12/2026): se ve como mucho a 80 px, así que 600 px sobran y pesa unos 60–120 KB.
+export const AVATAR_IMAGE: PrepareOptions = { maxSide: 600, quality: 0.85, keepUnderBytes: 250 * 1024 }
+
 export async function prepareImageForUpload(file: File, opts: PrepareOptions = {}): Promise<PreparedImage> {
   const maxSide = opts.maxSide ?? MAX_SIDE
   const quality = opts.quality ?? QUALITY

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "../system/CityLink"
-import { stripCityPath } from "../../lib/cities"
+import { stripCityPath, cityFromPath, cityPath } from "../../lib/cities"
 import Image from "next/image"
 import { useRouter, usePathname } from "next/navigation"
 import { supabase } from "../../lib/supabase"
@@ -126,6 +126,36 @@ export default function Header() {
 
   const showBack = !(["/", "/login", "/signup", "/map", "/events", "/clubs", "/essentials", "/favorites", "/profile", "/plan", "/admin", "/admin/events", "/admin/programacion", "/admin/essentials", "/admin/tickets", "/admin/messages", "/admin/dashboard"].includes(pathname)) && !pathname.startsWith("/admin/")
   const hideHeader = pathname === "/map"
+
+  // «Volver» cuando se entra directo a una página (desde Google, un enlace de Instagram…): 04/12/2026, «si entro directamente a un
+  // club desde Google no funciona el botón volver». Antes hacía router.back(), que en ese caso te sacaba de Noctua o no hacía nada.
+  // Ahora se cuenta cuántas páginas de Noctua se han visto en esta pestaña (sessionStorage): si esta es la primera, «Volver»
+  // lleva a la lista de su sección (de un club, a Clubs; de un evento, a Eventos…) para seguir mirando la web.
+  const rawPathname = usePathname()
+  useEffect(() => {
+    try {
+      const n = Number(sessionStorage.getItem("noctua:pages") || "0")
+      sessionStorage.setItem("noctua:pages", String(n + 1))
+    } catch {}
+  }, [rawPathname])
+  const goBack = () => {
+    let seen = 2
+    try {
+      seen = Number(sessionStorage.getItem("noctua:pages") || "0")
+    } catch {}
+    if (seen > 1 && window.history.length > 1) {
+      router.back()
+      return
+    }
+    const section = pathname.startsWith("/events/")
+      ? "/events"
+      : pathname.startsWith("/essentials/")
+        ? "/essentials"
+        : pathname.startsWith("/clubs/") || pathname.startsWith("/zona/") || pathname.startsWith("/barrio/")
+          ? "/clubs"
+          : "/"
+    router.push(cityPath(section, cityFromPath(rawPathname)))
+  }
 
   useEffect(() => {
     // Cuenta bloqueada desde el admin: si el usuario está marcado como is_blocked en su perfil,
@@ -610,7 +640,8 @@ export default function Header() {
           <div className="flex items-center gap-2">
             {showBack ? (
               <button
-                onClick={() => router.back()}
+                type="button"
+                onClick={goBack}
                 className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.07] py-2 pl-2.5 pr-4 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] transition hover:border-cyan-300/40 hover:bg-white/[0.12]"
               >
                 <ChevronLeft size={18} aria-hidden="true" />

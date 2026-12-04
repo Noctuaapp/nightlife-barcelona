@@ -97,6 +97,14 @@ export default function AdminDashboardPage() {
   // «Hoy» de Madrid, vivo: si la pantalla se queda abierta pasada la medianoche, se vuelve a pedir la semana (antes se quedaba en ayer).
   const todayNow = useMadridToday()
   const [users, setUsers] = useState<{ total: number; new7: number; active7: number } | null>(null)
+  // Personas con la app instalada (04/12/2026, supabase/155). null = cargando; "missing" = falta el SQL.
+  const [app, setApp] = useState<{ people: number; active_7d: number; new_7d: number; confirmed: number } | "missing" | null>(null)
+  useEffect(() => {
+    supabase.rpc("admin_app_installs").then(({ data, error }) => {
+      if (error || !data) setApp("missing")
+      else setApp(data as { people: number; active_7d: number; new_7d: number; confirmed: number })
+    })
+  }, [])
   const [signups, setSignups] = useState<Signup[]>([])
   // Quién ha entrado esta semana y dónde han pulsado en entradas (20/11/2026): el detalle de las pestañas «Cuentas» y «Entradas».
   const [accounts, setAccounts] = useState<ActiveAccount[] | null>(null)
@@ -636,6 +644,20 @@ export default function AdminDashboardPage() {
                 <dd className="mt-1 text-xl font-extrabold tabular-nums text-ink">{users ? users.active7 : "…"}</dd>
               </div>
             </dl>
+            {/* App instalada (04/12/2026): personas que han abierto Noctua desde el icono de su pantalla de inicio (en
+                iPhone es la única forma de saberlo). Con o sin cuenta. Tus móviles no cuentan. */}
+            <dl className="ui-well mt-3 grid grid-cols-2 divide-x divide-white/[0.06] text-sm">
+              <div className="px-4 py-3">
+                <dt className="text-xs text-zinc-400">Tienen la app instalada</dt>
+                <dd className="mt-1 text-xl font-extrabold tabular-nums text-ink">{app === null ? "…" : app === "missing" ? "—" : app.people}</dd>
+                {app && app !== "missing" && app.new_7d > 0 && <dd className="mt-0.5 text-xs text-zinc-500">+{app.new_7d} esta semana</dd>}
+              </div>
+              <div className="px-4 py-3">
+                <dt className="text-xs text-zinc-400">La abren esta semana</dt>
+                <dd className="mt-1 text-xl font-extrabold tabular-nums text-ink">{app === null ? "…" : app === "missing" ? "—" : app.active_7d}</dd>
+              </div>
+            </dl>
+            {app === "missing" && <p className="mt-2 text-xs text-warn">Falta ejecutar supabase/155_duenos_y_app_instalada.sql.</p>}
             <h3 className="mt-5 text-xs font-semibold text-zinc-500">Últimos registros</h3>
             {signups.length === 0 ? (
               <p className="mt-3 text-sm text-zinc-500">Todavía no hay usuarios.</p>

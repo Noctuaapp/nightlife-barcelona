@@ -36,6 +36,7 @@ import Stars from "./club/Stars"
 import Icon from "../ui/Icon"
 import { toast } from "../ui/Toast"
 import { supabase } from "../../lib/supabase"
+import { LIVE_STATUS_MAX_AGE_MS, type LiveStatus } from "../../lib/liveStatus"
 import { InlineEditText, InlineEditImage } from "../admin/InlineEdit"
 import { useCanEdit } from "../admin/EditAccess"
 import { FALLBACK_IMAGE as FALLBACK_CLUB_IMAGE } from "../../lib/fallbackImage"
@@ -55,6 +56,8 @@ import ClubStoriesBar from "../stories/ClubStoriesBar"
 import { parseOwnerFaq } from "../owner/OwnerFaqEditor"
 import { tonightStatus, type Tonight } from "../../lib/tonightStatus"
 import ClubHoursWeek from "./ClubHoursWeek"
+import ClubPriceList from "./club/ClubPriceList"
+import { parsePriceList } from "../../lib/priceList"
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 
@@ -71,7 +74,6 @@ const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 
 type Tab = "about" | "nights" | "sessions" | "reviews"
 
-const LIVE_STATUS_MAX_AGE_MS = 4 * 60 * 60 * 1000
 const CHECKINS_MIN_FOR_LIVE = 3
 const CHECKINS_FOR_FULL = 10
 
@@ -133,6 +135,7 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
   const [openFaq, setOpenFaq] = useState<number | null>(null)
   const [aboutOpen, setAboutOpen] = useState(false)
   const [liveCheckins, setLiveCheckins] = useState(0)
+  const [liveRow, setLiveRow] = useState<LiveStatus>({ live_status: club.live_status ?? null, live_status_updated_at: club.live_status_updated_at ?? null })
   const [userId, setUserId] = useState<string | null>(null)
   type LiveNote = { id: number; note: string; note_created_at: string; upvotes: number; downvotes: number; myVote: 1 | -1 | 0; reported: boolean }
   const [liveNotes, setLiveNotes] = useState<LiveNote[]>([])
@@ -262,6 +265,14 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
     supabase.rpc("club_live_checkins", { p_club_id: club.id }).then(({ data }) => {
       if (typeof data === "number") setLiveCheckins(data)
     })
+    supabase
+      .from("clubs")
+      .select("live_status, live_status_updated_at")
+      .eq("id", club.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) setLiveRow(data as LiveStatus)
+      })
     if (!initialRelated) loadRelated()
     loadUser().then(loadLiveNotes)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -336,16 +347,18 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
     : null
 
   // ---- Estado de esta noche: solo datos reales ----
-  const liveStatusAgeMs = club.live_status_updated_at ? Date.now() - new Date(club.live_status_updated_at).getTime() : Infinity
+  // 04/12/2026: el estado que marca el dueño se pide al abrir la ficha (la página está en caché 6 h y el estado dura 4).
+  const liveAge = liveRow.live_status_updated_at ? Date.now() - new Date(liveRow.live_status_updated_at).getTime() : Infinity
+  const liveStatusAgeMs = liveAge
   const LIVE_LABELS: Record<string, string> = {
     tranquilo: t("clubPage.vibeQuiet"),
     animado: t("clubPage.vibeBusy"),
     lleno: t("clubPage.vibeFull"),
   }
-  const isLiveStatus = !!(club.live_status && LIVE_LABELS[club.live_status] && liveStatusAgeMs < LIVE_STATUS_MAX_AGE_MS)
+  const isLiveStatus = !!(liveRow.live_status && LIVE_LABELS[liveRow.live_status] && liveStatusAgeMs < LIVE_STATUS_MAX_AGE_MS)
   const fromCheckins = !isLiveStatus && liveCheckins >= CHECKINS_MIN_FOR_LIVE
   const vibe = isLiveStatus
-    ? LIVE_LABELS[club.live_status]
+    ? LIVE_LABELS[liveRow.live_status as string]
     : fromCheckins
     ? liveCheckins >= CHECKINS_FOR_FULL
       ? LIVE_LABELS.lleno
@@ -356,6 +369,7 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
     : fromCheckins
     ? t("clubPage.liveFromCheckins").replace("{n}", String(liveCheckins))
     : null
+  const vibeLevel = isLiveStatus ? (liveRow.live_status as string) : fromCheckins ? (liveCheckins >= CHECKINS_FOR_FULL ? "lleno" : "animado") : null
 
   // ---- Próxima noche del club ----
   const nextEvent =
@@ -558,6 +572,7 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
             onCall={() => trackClick("phone_click")}
             onRoute={() => trackClick("directions_click")}
             onTicket={() => ticketUrl && trackClick("tickets_click", { host: outboundHost(ticketUrl) })}
+            vibe={vibe && vibeLevel ? { level: vibeLevel, label: vibe, detail: liveDetail } : null}
           />
         </div>
       </section>
@@ -571,19 +586,13 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
       {typeof club.hours === "string" && club.hours.trim() && <ClubHoursWeek clubId={club.id} hours={club.hours} openDays={club.open_days} isAdmin={isAdmin} />}
 
       {/* ESTA NOCHE (solo con datos reales: el local o check-ins de las últimas horas) y PRÓXIMA NOCHE */}
-      {(vibe || liveNotes.length > 0 || nextEvent) && (
+      {/* 04/12/2026: «tranquilo / animado / lleno» ha subido al pase de esta noche; aquí quedan las notas de la gente. */}
+      {((liveNotes.length > 0 && !notesHidden) || nextEvent) && (
         <section className="mx-auto mt-3 max-w-6xl space-y-3 px-4 sm:px-6">
-          {(vibe || liveNotes.length > 0) && (
+          {liveNotes.length > 0 && !notesHidden && (
             <div className="rounded-card border border-open/25 bg-open/[0.06] p-4 sm:p-5">
-              {vibe && (
-                <p className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="live-dot h-2 w-2 rounded-full bg-open" />
-                  <span className="font-semibold text-ink">{vibe}</span>
-                  {liveDetail && <span className="text-zinc-300">· {liveDetail}</span>}
-                </p>
-              )}
               {liveNotes.length > 0 && !notesHidden && (
-                <div className={vibe ? "mt-3" : ""}>
+                <div>
                   <div className="flex items-center justify-end">
                     <button
                       onClick={() => setNotesHidden(true)}
@@ -821,6 +830,14 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
                 {/* «Antes de ir» (club/ClubInsider) ya no sale en la ficha (03/11/2026: «lo quitamos»). El
                     componente, las columnas de supabase/52 y lib/clubInsider.ts siguen en el proyecto por si
                     se recupera: basta con volver a poner <ClubInsider club={club} /> aquí. */}
+                {/* Precios (04/12/2026, SQL 156): copas, botellas, shishas y servicios que pone el propio local en /mi-club. */}
+                {parsePriceList(club.price_list).length > 0 && (
+                  <Panel>
+                    <PanelTitle>{t("clubPage.pricesTitle")}</PanelTitle>
+                    <ClubPriceList items={parsePriceList(club.price_list)} />
+                  </Panel>
+                )}
+
                 {(featureCount > 0 || isAdmin) && (
                   <Panel>
                     <PanelTitle>{t("clubPage.features")}</PanelTitle>

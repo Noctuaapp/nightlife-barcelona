@@ -1087,7 +1087,13 @@
     "fgFun": "À faire",
     "fgServices": "Services",
     "flashLabel": "Ce soir seulement",
-    "fDj": "DJ"
+    "fDj": "DJ",
+    "pricesTitle": "Prix",
+    "pricesNote": "Indiqués par l'établissement. Ils peuvent changer selon la soirée.",
+    "priceCat_drinks": "Verres et boissons",
+    "priceCat_bottles": "Bouteilles et carrés VIP",
+    "priceCat_shisha": "Chichas",
+    "priceCat_services": "Services"
   },
   "eventPage": {
     "dateTbc": "Date à confirmer",
@@ -1170,7 +1176,8 @@
     "tileLive": "Live",
     "filters": "Filtres",
     "clearFilters": "Retirer les filtres",
-    "shareShort": "Partager le plan"
+    "shareShort": "Partager le plan",
+    "alikeTitle": "Lieux similaires"
   },
   "cookieBanner": {
     "title": "Cookies",
@@ -2003,7 +2010,21 @@
     "storyDelete": "Supprimer la story",
     "storyDeleteConfirm": "Supprimer cette story ?",
     "storyBadFile": "Cette photo ne peut pas être publiée. Essayez-en une autre, ou faites une capture d'écran de la photo et publiez la capture.",
-    "x": "X (ex-Twitter)"
+    "x": "X (ex-Twitter)",
+    "storyLikes": "{n} j'aime",
+    "pricesTitle": "Prix",
+    "pricesDesc": "Le prix d'un verre, d'une bouteille, d'une chicha ou du vestiaire. Il apparaît sur ta fiche, dans « Infos ».",
+    "priceName": "Quoi",
+    "priceValue": "Prix",
+    "pricePh": "10 €",
+    "priceAdd": "Autre",
+    "priceRemove": "Retirer",
+    "priceMax": "{n} prix maximum.",
+    "priceHint": "Écris juste le nombre (10) ou par exemple « dès 8 € ». Les lignes sans prix ne sont pas enregistrées.",
+    "priceIdeas_drinks": "Verre|Bière|Soda|Shot|Eau|Cocktail",
+    "priceIdeas_bottles": "Bouteille|Carré VIP avec bouteille|Bouteille de champagne",
+    "priceIdeas_shisha": "Chicha|Changement de foyer",
+    "priceIdeas_services": "Vestiaire|Casier|Réservation de table"
   },
   "ownerInbox": {
     "title": "Messages avec Noctua",
@@ -2638,7 +2659,11 @@
     "seeListing": "Voir la fiche",
     "rowTitle": "En ce moment",
     "nowAt": "En ce moment à {name}",
-    "watch": "Voir"
+    "watch": "Voir",
+    "openListing": "Ouvrir la fiche de {name}",
+    "like": "J'aime",
+    "unlike": "Je n'aime plus",
+    "likeLogin": "Connecte-toi pour aimer les stories"
   },
   "featured": {
     "badge": "À la une",
@@ -2653,5 +2678,11 @@
     "session": "{club} a modifié ses soirées",
     "body": "Vois les détails sur sa fiche.",
     "open": "Voir la fiche"
+  },
+  "localDelDia": {
+    "title": "Lieu du jour",
+    "sponsored": "Sponsorisé",
+    "cta": "Voir le lieu",
+    "close": "Fermer"
   }
 }

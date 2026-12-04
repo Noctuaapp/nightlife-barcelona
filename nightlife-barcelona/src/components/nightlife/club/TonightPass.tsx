@@ -23,9 +23,12 @@ export function TonightPassView({
   onCall,
   onRoute,
   onTicket,
+  vibe = null,
   t,
 }: {
   tonight: Tonight | null
+  // 04/12/2026: cómo está el local ahora (lo marca el dueño en «Mi club» o sale de los check-ins de las últimas horas).
+  vibe?: { level: string; label: string; detail: string | null } | null
   price: ReactNode | null
   minAge: ReactNode | null
   phone?: string | null
@@ -95,6 +98,13 @@ export function TonightPassView({
           </p>
           <p className="tp-headline">{headline}</p>
           {detail && <p className="tp-detail">{detail}</p>}
+          {vibe && (
+            <p className={`tp-vibe tp-vibe-${vibe.level}`}>
+              <span className="tp-vibe-dot" aria-hidden="true" />
+              <strong>{vibe.label}</strong>
+              {vibe.detail && <span>· {vibe.detail}</span>}
+            </p>
+          )}
         </div>
         {hasStub && (
           <div className="tp-stub">

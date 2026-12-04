@@ -1087,7 +1087,13 @@
     "fgFun": "Was man machen kann",
     "fgServices": "Service",
     "flashLabel": "Nur heute Nacht",
-    "fDj": "DJ"
+    "fDj": "DJ",
+    "pricesTitle": "Preise",
+    "pricesNote": "Vom Lokal selbst angegeben. Sie können je nach Abend variieren.",
+    "priceCat_drinks": "Drinks",
+    "priceCat_bottles": "Flaschen und Tische",
+    "priceCat_shisha": "Shisha",
+    "priceCat_services": "Services"
   },
   "eventPage": {
     "dateTbc": "Datum folgt",
@@ -1170,7 +1176,8 @@
     "tileLive": "Live",
     "filters": "Filter",
     "clearFilters": "Filter löschen",
-    "shareShort": "Plan teilen"
+    "shareShort": "Plan teilen",
+    "alikeTitle": "Ähnliche Lokale"
   },
   "cookieBanner": {
     "title": "Cookies",
@@ -2003,7 +2010,21 @@
     "storyDelete": "Story löschen",
     "storyDeleteConfirm": "Diese Story löschen?",
     "storyBadFile": "Dieses Foto kann nicht hochgeladen werden. Probier ein anderes oder mach einen Screenshot vom Foto und lade den hoch.",
-    "x": "X (früher Twitter)"
+    "x": "X (früher Twitter)",
+    "storyLikes": "{n} Likes",
+    "pricesTitle": "Preise",
+    "pricesDesc": "Was ein Drink, eine Flasche, eine Shisha oder die Garderobe kostet. Erscheint auf deiner Seite unter «Infos».",
+    "priceName": "Was",
+    "priceValue": "Preis",
+    "pricePh": "10 €",
+    "priceAdd": "Weiteres",
+    "priceRemove": "Entfernen",
+    "priceMax": "Höchstens {n} Preise.",
+    "priceHint": "Nur die Zahl (10) oder z. B. «ab 8 €». Zeilen ohne Preis werden nicht gespeichert.",
+    "priceIdeas_drinks": "Longdrink|Bier|Softdrink|Shot|Wasser|Cocktail",
+    "priceIdeas_bottles": "Flasche|Tisch mit Flasche|Flasche Champagner",
+    "priceIdeas_shisha": "Shisha|Neuer Kopf",
+    "priceIdeas_services": "Garderobe|Schließfach|Tischreservierung"
   },
   "ownerInbox": {
     "title": "Nachrichten mit Noctua",
@@ -2638,7 +2659,11 @@
     "seeListing": "Zum Lokal",
     "rowTitle": "Gerade los",
     "nowAt": "Gerade im {name}",
-    "watch": "Ansehen"
+    "watch": "Ansehen",
+    "openListing": "Seite von {name} öffnen",
+    "like": "Gefällt mir",
+    "unlike": "Gefällt mir nicht mehr",
+    "likeLogin": "Melde dich an, um Stories zu liken"
   },
   "featured": {
     "badge": "Hervorgehoben",
@@ -2653,5 +2678,11 @@
     "session": "{club} hat seine Sessions geändert",
     "body": "Details auf der Seite des Lokals.",
     "open": "Seite öffnen"
+  },
+  "localDelDia": {
+    "title": "Lokal des Tages",
+    "sponsored": "Gesponsert",
+    "cta": "Lokal ansehen",
+    "close": "Schließen"
   }
 }

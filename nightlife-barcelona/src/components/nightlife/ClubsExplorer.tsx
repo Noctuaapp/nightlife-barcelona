@@ -24,6 +24,7 @@ import { otherCityName } from "../../lib/cities"
 import { usePreviewClubs, useSelectedCity } from "../../lib/previewCity"
 import { cityTextKey } from "../../lib/cityText"
 import { featureLevels, featuredFirst, useActiveFeatures } from "../../lib/featured"
+import { freshLiveStatus, useRecentLiveStatuses } from "../../lib/liveStatus"
 import { zoneOf } from "../../lib/zones"
 
 // Rediseño del listado (03/11/2026). Antes: cabecera de 230 px con título gigante, una barra con seis
@@ -132,6 +133,8 @@ type ClubsFilterMemory = {
 export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] }) {
   // Con otra ciudad en vista previa (solo el admin, lib/previewCity.ts) el listado enseña los locales de esa ciudad.
   const clubs = usePreviewClubs<any>(initialClubs, LIST_CLUB_FIELDS)
+  // Estado que marca el dueño (tranquilo / animado / lleno), pedido al día: la lista está en caché (04/12/2026).
+  const liveNow = useRecentLiveStatuses()
   const cityNow = useSelectedCity()
   const cityPrev = useRef(cityNow)
   const [selectedGenres, setSelectedGenres] = useState<Set<string>>(new Set())
@@ -686,8 +689,8 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
                 verified={club.verified}
                 discountInfo={club.discount_info}
                 freeEntryInfo={club.free_entry_info}
-                liveStatus={club.live_status}
-                liveStatusUpdatedAt={club.live_status_updated_at}
+                liveStatus={freshLiveStatus(liveNow, club).live_status}
+                liveStatusUpdatedAt={freshLiveStatus(liveNow, club).live_status_updated_at}
                 temporarilyClosed={club.temporarily_closed === true}
                 scheduleNotices={club.schedule_notices}
                 priority={index < 4}

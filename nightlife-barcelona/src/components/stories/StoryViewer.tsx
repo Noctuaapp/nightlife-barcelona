@@ -2,13 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { X } from "lucide-react"
+import { Heart, X } from "lucide-react"
 import { useLanguage } from "../../context/LanguageContext"
-import { STORY_SECONDS, storyAgo, type StoryGroup } from "../../lib/stories"
+import { STORY_SECONDS, storyAgo, markStorySeen, fetchMyStoryLikes, setStoryLike, type StoryGroup } from "../../lib/stories"
+import { supabase } from "../../lib/supabase"
 
 // Visor de historias a pantalla completa (28/11/2026). Como en Instagram: barras de progreso arriba, pasa sola cada
 // 5 segundos, toque a la izquierda para volver y a la derecha para avanzar, mantener pulsado para pausar. Al acabar las
 // de un local pasa al siguiente; al acabar todas, se cierra.
+// 04/12/2026: cada historia que se ve queda marcada como vista (el anillo pasa a gris); corazón de «me gusta» abajo a la
+// derecha (con cuenta; SQL 154); y el nombre del local, arriba, lleva a su ficha (antes era un botón «Ver la ficha» abajo).
 
 export default function StoryViewer({
   groups,
@@ -30,9 +33,58 @@ export default function StoryViewer({
   const [paused, setPaused] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const last = useRef<number | null>(null)
+  const [liked, setLiked] = useState<Set<number>>(new Set())
+  const [loggedIn, setLoggedIn] = useState<boolean | null>(null)
+  const [likeHint, setLikeHint] = useState(false)
+  const [pop, setPop] = useState(0)
 
   const group = groups[gi]
   const story = group?.stories[si]
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setLoggedIn(!!data.session?.user))
+  }, [])
+
+  // Los «me gusta» que ya diste a las historias de este local.
+  useEffect(() => {
+    if (!group) return
+    let cancelled = false
+    fetchMyStoryLikes(group.stories.map((s) => s.id)).then((ids) => {
+      if (!cancelled) setLiked((prev) => new Set([...prev, ...ids]))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [group])
+
+  // Vista en cuanto se ha cargado la foto.
+  useEffect(() => {
+    if (loaded && story) markStorySeen(story)
+  }, [loaded, story])
+
+  const toggleLike = async () => {
+    if (!story) return
+    if (!loggedIn) {
+      setLikeHint(true)
+      return
+    }
+    const on = !liked.has(story.id)
+    setLiked((prev) => {
+      const next = new Set(prev)
+      if (on) next.add(story.id)
+      else next.delete(story.id)
+      return next
+    })
+    if (on) setPop((n) => n + 1)
+    const ok = await setStoryLike(story.id, on)
+    if (!ok)
+      setLiked((prev) => {
+        const next = new Set(prev)
+        if (on) next.delete(story.id)
+        else next.add(story.id)
+        return next
+      })
+  }
 
   const next = useCallback(() => {
     if (!group) return onClose()
@@ -131,31 +183,62 @@ export default function StoryViewer({
 
         {/* Cabecera: local, hace cuánto y cerrar */}
         <div className="absolute inset-x-3 top-7 flex items-center gap-2.5">
-          <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full ring-2 ring-white/80">
-            {group.club.image ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={group.club.image} alt="" className="h-full w-full object-cover" />
+          {(() => {
+            const who = (
+              <>
+                <span className="block h-9 w-9 shrink-0 overflow-hidden rounded-full ring-2 ring-white/80">
+                  {group.club.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={group.club.image} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="block h-full w-full bg-brand" />
+                  )}
+                </span>
+                <span className="min-w-0 leading-tight">
+                  <span className={`block truncate text-sm font-bold text-white ${showListingLink && href ? "underline-offset-2 group-hover:underline" : ""}`}>{group.club.name}</span>
+                  <span className="block text-xs text-white/75">{storyAgo(story.created_at, t)}</span>
+                </span>
+              </>
+            )
+            return showListingLink && href ? (
+              <Link href={href} onClick={onClose} aria-label={t("stories.openListing").replace("{name}", group.club.name)} className="group relative z-10 flex min-w-0 items-center gap-2.5 rounded-full pr-2">
+                {who}
+              </Link>
             ) : (
-              <div className="h-full w-full bg-brand" />
-            )}
-          </div>
-          <div className="min-w-0 flex-1 leading-tight">
-            <p className="truncate text-sm font-bold text-white">{group.club.name}</p>
-            <p className="text-xs text-white/75">{storyAgo(story.created_at, t)}</p>
-          </div>
+              <span className="flex min-w-0 items-center gap-2.5">{who}</span>
+            )
+          })()}
+          <span className="flex-1" />
           <button type="button" onClick={onClose} aria-label={t("stories.close")} className="relative z-10 grid h-10 w-10 place-items-center rounded-full bg-black/30 text-white backdrop-blur">
             <X size={20} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Texto y enlace a la ficha */}
-        <div className="pointer-events-none absolute inset-x-4 bottom-5">
-          {story.caption && <p className="text-lg font-bold leading-snug text-white drop-shadow">{story.caption}</p>}
-          {showListingLink && href && (
-            <Link href={href} onClick={onClose} className="pointer-events-auto mt-3 inline-flex rounded-full bg-white px-5 py-2.5 text-sm font-bold text-night">
-              {t("stories.seeListing")}
-            </Link>
-          )}
+        {/* Texto y «me gusta» */}
+        <div className="pointer-events-none absolute inset-x-4 bottom-5 flex items-end gap-3">
+          <div className="min-w-0 flex-1">
+            {story.caption && <p className="text-lg font-bold leading-snug text-white drop-shadow">{story.caption}</p>}
+            {likeHint && (
+              <Link href={`/login?next=${encodeURIComponent(typeof window !== "undefined" ? window.location.pathname + window.location.search : "/")}`} onClick={onClose} className="pointer-events-auto mt-2 inline-block text-sm font-semibold text-white underline underline-offset-4">
+                {t("stories.likeLogin")}
+              </Link>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={toggleLike}
+            aria-pressed={liked.has(story.id)}
+            aria-label={liked.has(story.id) ? t("stories.unlike") : t("stories.like")}
+            className="pointer-events-auto relative z-10 grid h-12 w-12 shrink-0 place-items-center rounded-full bg-black/30 text-white backdrop-blur"
+          >
+            <Heart
+              key={pop}
+              size={26}
+              aria-hidden="true"
+              className={liked.has(story.id) ? "fill-[#ff4f7a] text-[#ff4f7a] motion-safe:animate-[noc-heart_0.35s_ease-out]" : ""}
+            />
+            <style>{`@keyframes noc-heart{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}`}</style>
+          </button>
         </div>
       </div>
     </div>

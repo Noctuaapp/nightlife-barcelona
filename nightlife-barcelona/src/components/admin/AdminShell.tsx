@@ -5,7 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   LayoutDashboard, BarChart3, BadgeCheck, Headphones, Users, Vote,
-  MessageSquare, Ban, Wrench, Flag, Star, Activity, Menu, X, ExternalLink, Trophy, Sparkles, Wallet, BadgeEuro, History, Bell, Footprints, TrendingUp, Inbox, Lightbulb, Moon, Sunrise, MapPin, FileText, type LucideIcon,
+  MessageSquare, Ban, Wrench, Flag, Star, Activity, Menu, X, ExternalLink, Trophy, Sparkles, Wallet, BadgeEuro, History, Bell, Footprints, TrendingUp, Inbox, Lightbulb, Moon, Sunrise, MapPin, FileText, KeyRound, CalendarHeart, type LucideIcon,
 } from "lucide-react"
 import { supabase } from "../../lib/supabase"
 import { SECTION_ICONS } from "../../lib/sectionIcons"
@@ -82,6 +82,7 @@ const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/destacados", label: "Destacados (de pago)", hint: "Que un local salga el primero", icon: Sparkles, city: true },
       { href: "/admin/planes", label: "Planes de los locales", hint: "Qué plan tiene cada local y si paga", icon: BadgeEuro },
       { href: "/admin/recomendados", label: "Top 3 (de pago)", hint: "Bloque patrocinado de la portada", icon: Trophy, city: true },
+      { href: "/admin/local-del-dia", label: "Local del día (de pago)", hint: "Un local por día en la portada", icon: CalendarHeart, city: true },
       // Informe para el local (27/11/2026): la hoja que se enseña o se envía a un club al proponerle ser local fundador.
       { href: "/admin/informe", label: "Informe para locales", hint: "La hoja para proponer a un club", icon: FileText },
       { href: "/admin/datos", label: "Datos de negocio", hint: "Cifras de la noche para vender", icon: BarChart3, city: true },
@@ -93,6 +94,7 @@ const ADMIN_NAV: NavGroup[] = [
     color: "#2dd4bf",
     items: [
       { href: "/admin/users", label: "Usuarios", hint: "Cuentas registradas", icon: Users },
+      { href: "/admin/duenos", label: "Dueños vinculados", hint: "Qué clubs tienen dueño y si lo usan", icon: KeyRound },
       { href: "/admin/actividad", label: "Actividad por usuario", hint: "Qué hace cada cuenta en la web", icon: Activity },
       { href: "/admin/entry-denials", label: "No dejan entrar", hint: "A quién no dejaron entrar", icon: Ban },
       { href: "/admin/opinion", label: "Opiniones", hint: "Lo que opinan de Noctua", icon: Star },

@@ -7,18 +7,16 @@ import Image from "../ui/SafeImage" // <Image> que nunca deja una foto rota
 import Header from "../layout/Header"
 import BottomNav from "../layout/BottomNav"
 import Footer from "../layout/Footer"
-import FavoriteButton from "../favorites/FavoriteButton"
 import AutoScrollRow from "./AutoScrollRow"
 import SurpriseMe from "./SurpriseMe"
 import HomeMessages from "./HomeMessages"
 import ReferralBanner from "./ReferralBanner"
 import WelcomeChallenge from "../nightlife/WelcomeChallenge"
 import TopPicks from "./TopPicks"
+import LocalDelDia from "./LocalDelDia"
 import type { ActivePicks } from "../../lib/picks"
-import AreasSection from "./AreasSection"
-import ExploreDoors from "./ExploreDoors"
-import HomeGetHome from "./HomeGetHome"
 import StylesSection from "./StylesSection"
+import HomeGetHome from "./HomeGetHome"
 import TonightTile from "./TonightTile"
 import Icon from "../ui/Icon"
 import { SECTION_ICONS } from "../../lib/sectionIcons"
@@ -56,15 +54,6 @@ import StoriesRow from "../stories/StoriesRow"
 
 type Club = Record<string, any>
 
-const TABS = [
-  { key: "all", label: "home.tabAll" },
-  { key: "near", label: "home.tabNear" },
-  { key: "open", label: "home.tabOpen" },
-  { key: "top", label: "home.tabTop" },
-  { key: "lgtbi", label: "home.tabLgtbi" },
-  { key: "free", label: "home.tabFree" },
-] as const
-
 // Redondea hacia abajo para que la cifra sea siempre "aproximada por debajo" (nunca promete más
 // locales de los que realmente hay): a la decena por debajo de 200, a la media centena a partir
 // de ahí.
@@ -77,62 +66,6 @@ function roughly(n: number, fixedStep?: number): number {
 function quality(c: Club): number {
   const rating = Number(c.google_rating || c.rating || 0)
   return (c.image ? 2 : 0) + (rating >= 4 ? rating : rating / 2) + (c.trending ? 1 : 0)
-}
-
-function ClubTile({ club, openNow, distance, section }: { club: Club; openNow: boolean | null; distance?: string | null; section: "featured" }) {
-  const { t } = useLanguage()
-  const ct = useClubText()
-  const rating = club.google_rating || club.rating
-  // El corazón va fuera del enlace (un botón dentro de un <a> no es válido): guardar un local desde
-  // el listado es el momento natural para pedir la cuenta (si no hay sesión, sale el aviso de registro).
-  return (
-    <div className="relative h-60 sm:h-64">
-    <Link
-      href={`/clubs/${club.slug || createSlug(club.name)}`}
-      onClick={() => track("home_tile_click", { itemType: "club", itemId: club.id, itemName: club.name, meta: { section } })}
-      className="group relative flex h-full w-full flex-col justify-end overflow-hidden rounded-card border border-white/10 bg-surface"
-    >
-      <Image
-        src={club.image || FALLBACK_IMAGE}
-        alt={club.name}
-        fill
-        sizes="(max-width: 768px) 50vw, 33vw"
-        unoptimized={!club.image}
-        className="object-cover transition duration-500 group-hover:scale-[1.03]"
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-night via-night/50 to-transparent" />
-      {openNow !== null && (
-        <span
-          className={`absolute left-2.5 top-2.5 flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-xs ${
-            openNow ? "bg-night/80 text-open" : "bg-night/70 text-zinc-300"
-          }`}
-        >
-          <span className={`h-1.5 w-1.5 rounded-full ${openNow ? "live-dot bg-open" : "bg-off"}`} />
-          {openNow ? t("clubPage.openNow") : t("home.closed")}
-        </span>
-      )}
-      <div className="relative p-3 sm:p-4">
-        <p className="truncate text-base font-semibold text-ink sm:text-lg">{club.name}</p>
-        <p className="mt-0.5 truncate text-xs text-zinc-300 sm:text-sm">
-          {[club.neighborhood || otherCityName(club) || "Barcelona", distance, ct.music(club.music)].filter(Boolean).join(" · ")}
-        </p>
-        {(rating || club.price) && (
-          <p className="mt-1 flex items-center gap-2 text-xs text-zinc-300">
-            {rating && (
-              <span className="flex items-center gap-1 font-semibold text-ink">
-                <Icon name="star" className="h-3 w-3 text-warn" /> {Number(rating).toFixed(1)}
-              </span>
-            )}
-            {club.price && <span className="truncate">{ct.price(club.price)}</span>}
-          </p>
-        )}
-      </div>
-    </Link>
-    <div className="absolute right-2 top-2 z-10 sm:right-3 sm:top-3">
-      <FavoriteButton itemType="club" itemId={club.id} variant="overlay" />
-    </div>
-    </div>
-  )
 }
 
 export default function HomeClient({
@@ -160,7 +93,6 @@ export default function HomeClient({
   // Semilla de la rotación de «Abierto ahora» (lib/rotation.ts). 0 hasta montar: el servidor y el
   // primer pintado salen en orden fijo y no hay desajuste de hidratación.
   const [seed, setSeed] = useState(0)
-  const [activeTab, setActiveTab] = useState<(typeof TABS)[number]["key"]>("all")
   // Zona elegida en «Esta noche» (slug del barrio) o null = toda Barcelona / cerca de mí.
   const [zone, setZone] = useState<string | null>(null)
   const [search, setSearch] = useState("")
@@ -265,23 +197,6 @@ export default function HomeClient({
     track("zone_pick", { itemType: "zone", itemName: "near" })
   }
 
-  const displayed = useMemo(() => {
-    let list = ranked
-    if (activeTab === "top") list = clubs.filter((c) => !c.temporarily_closed).sort((a, b) => Number(b.google_rating || b.rating || 0) - Number(a.google_rating || a.rating || 0))
-    else if (activeTab === "lgtbi") list = ranked.filter((c) => c.lgtbi_friendly)
-    else if (activeTab === "free") list = ranked.filter((c) => String(c.price || "").toLowerCase().includes("gratis"))
-    else if (activeTab === "open") list = ranked.filter((c) => isOpen(c) === true)
-    else if (activeTab === "near")
-      list = geo.pos ? ranked.filter((c) => dist(c) !== null).sort((a, b) => (dist(a) as number) - (dist(b) as number)) : ranked
-    return list.slice(0, 6)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, ranked, clubs, openMap, geo.pos])
-
-  const selectTab = (key: (typeof TABS)[number]["key"]) => {
-    setActiveTab(key)
-    if (key === "near" && !geo.pos && !geo.locating) geo.request()
-  }
-
   const matches = useMemo(() => {
     const q = search.trim()
     if (!q) return []
@@ -356,8 +271,9 @@ export default function HomeClient({
     { href: "/events", Glyph: SECTION_ICONS.events, label: t("home.quickEvents"), soon: EVENTS_HIDDEN },
   ]
 
-  // Accesos rápidos: solo en escritorio, arriba en la portada. En el móvil los sustituye el bloque
-  // «Explora Noctua» (ExploreDoors), que va debajo del carrusel de «Esta noche».
+  // Accesos rápidos arriba en la portada: mapa, esenciales, plan y eventos. 04/12/2026: también en el móvil (en fila
+  // deslizable), porque el bloque «Explora Noctua» con las tres puertas grandes se ha quitado de la portada («lo sigo
+  // viendo todo muy sobrecargado»).
   const renderQuickLinks = (cls: string) => (
     <nav aria-label={t("home.quickTitle")} className={cls}>
       {quickLinks.map((q) => (
@@ -569,7 +485,7 @@ export default function HomeClient({
               )}
             </div>
 
-            {renderQuickLinks("scrollbar-none -mx-4 mt-5 hidden gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex sm:flex-wrap sm:px-0")}
+            {renderQuickLinks("scrollbar-none -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0")}
           </div>
         </section>
 
@@ -657,69 +573,23 @@ export default function HomeClient({
         {/* CÓMO VOLVER A CASA: estado del metro de esta noche, NitBus (en Madrid, búhos) y taxi; en Madrid, con su metro y sus búhos (15/11/2026) */}
         <HomeGetHome />
 
-        {/* EXPLORA NOCTUA: puertas a mapa, plan y esenciales */}
-        <ExploreDoors />
+        {/* ¿QUÉ TE APETECE? un ambiente = una puerta a los locales donde suena. 04/12/2026: las puertas grandes de «Explora
+            Noctua» (mapa, plan y esenciales) y el bloque de Esenciales de abajo ya no salen en la portada: se llega a ellos
+            por los accesos de arriba, la barra de abajo y el menú. */}
+        <StylesSection clubs={clubs} openMap={openMap} mounted={mounted} />
 
         {/* MENSAJES en el móvil (16/11/2026): antes iban justo debajo del carrusel de «Esta noche», pegados a la tarjeta de Sorpréndeme.
-            Ahora van aquí, entre las puertas de Explora y los ambientes (con el metro y Explora de por medio). En pantalla grande no se ve: ahí
+            Ahora van aquí, después de los ambientes. En pantalla grande no se ve: ahí
             el mismo componente va arriba a la derecha de la portada. Si no hay mensaje (o se cerró con la X) el contenedor queda
             vacío y `empty:hidden` lo quita con su margen. */}
         <div className="mx-auto mt-12 max-w-7xl px-4 empty:hidden sm:hidden">
           <HomeMessages />
         </div>
 
-        {/* ¿QUÉ TE APETECE? un ambiente = una puerta a los locales donde suena */}
-        <StylesSection clubs={clubs} openMap={openMap} mounted={mounted} />
-
         <section className="mx-auto mt-10 max-w-7xl px-4 sm:px-6">
           <ReferralBanner />
         </section>
 
-        {/* DESTACADOS con filtros */}
-        <section className="mx-auto mt-14 max-w-7xl px-4 sm:px-6" aria-labelledby="featured-title">
-          <h2 id="featured-title" className="font-display text-3xl sm:text-4xl">
-            {t("home.featured")}
-          </h2>
-          <div role="tablist" className="scrollbar-none -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-            {TABS.map((tab) => (
-              <button
-                key={tab.key}
-                role="tab"
-                aria-selected={activeTab === tab.key}
-                onClick={() => selectTab(tab.key)}
-                className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
-                  activeTab === tab.key ? "bg-ink text-night" : "border border-transparent bg-[#23202d] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:bg-[#2c2937]"
-                }`}
-              >
-                {t(tab.label)}
-              </button>
-            ))}
-          </div>
-
-          {activeTab === "near" && geo.error && <p className="mt-4 text-sm text-warn">{geo.error}</p>}
-
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
-            {displayed.length === 0 ? (
-              <p className="col-span-full py-12 text-center text-zinc-400">{t("home.noResults")}</p>
-            ) : (
-              displayed.map((club) => {
-                const d = dist(club)
-                return <ClubTile key={club.id} club={club} openNow={isOpen(club)} distance={activeTab === "near" && d !== null ? formatDistance(d) : null} section="featured" />
-              })
-            )}
-          </div>
-
-          <div className="mt-8 text-center">
-            <Link
-              href="/clubs"
-              className="btn-pill btn-secondary inline-flex items-center gap-2 px-6 py-3 text-sm"
-            >
-              {t("home.exploreAll").replace("{n}", String(clubs.length))} <Icon name="arrow" className="h-4 w-4" />
-            </Link>
-          </div>
-        </section>
-
-        <AreasSection />
 
         {/* Qué es Noctua — visible (antes estaba oculto solo para la verificación de Google) */}
         <section className="mx-auto mt-16 max-w-7xl px-4 sm:px-6" aria-labelledby="about-title">
@@ -738,6 +608,8 @@ export default function HomeClient({
       </main>
 
       <Footer />
+      {/* Local del día (04/12/2026, SQL 157): tarjeta patrocinada que sube sola una vez al día. */}
+      <LocalDelDia />
       <BottomNav />
     </>
   )

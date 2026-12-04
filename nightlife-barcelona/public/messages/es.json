@@ -1087,7 +1087,13 @@
     "fgFun": "Qué hacer",
     "fgServices": "Servicios",
     "flashLabel": "Solo esta noche",
-    "fDj": "DJ"
+    "fDj": "DJ",
+    "pricesTitle": "Precios",
+    "pricesNote": "Los pone el propio local. Pueden cambiar según la noche.",
+    "priceCat_drinks": "Copas y bebidas",
+    "priceCat_bottles": "Botellas y reservados",
+    "priceCat_shisha": "Shishas",
+    "priceCat_services": "Servicios"
   },
   "eventPage": {
     "dateTbc": "Fecha por confirmar",
@@ -1170,7 +1176,8 @@
     "tileLive": "Directo",
     "filters": "Filtros",
     "clearFilters": "Quitar filtros",
-    "shareShort": "Compartir plan"
+    "shareShort": "Compartir plan",
+    "alikeTitle": "Otros parecidos"
   },
   "cookieBanner": {
     "title": "Cookies",
@@ -2072,7 +2079,21 @@
     "storyDelete": "Borrar historia",
     "storyDeleteConfirm": "¿Borrar esta historia?",
     "storyBadFile": "Esa foto no se puede subir. Prueba con otra o haz una captura de pantalla de la foto y sube la captura.",
-    "x": "X (antes Twitter)"
+    "x": "X (antes Twitter)",
+    "storyLikes": "{n} me gusta",
+    "pricesTitle": "Precios",
+    "pricesDesc": "Lo que cuesta una copa, una botella, una shisha o el guardarropa. Sale en tu ficha, en «Información».",
+    "priceName": "Qué es",
+    "priceValue": "Precio",
+    "pricePh": "10 €",
+    "priceAdd": "Otro",
+    "priceRemove": "Quitar",
+    "priceMax": "Como mucho {n} precios.",
+    "priceHint": "Escribe solo el número (10) o algo como «desde 8 €». Las filas sin precio no se guardan.",
+    "priceIdeas_drinks": "Copa|Cerveza|Refresco|Chupito|Agua|Cóctel",
+    "priceIdeas_bottles": "Botella|Reservado con botella|Botella de champán",
+    "priceIdeas_shisha": "Shisha|Cambio de cazoleta",
+    "priceIdeas_services": "Guardarropa|Taquilla|Reserva de mesa"
   },
   "ownerInbox": {
     "title": "Mensajes con Noctua",
@@ -2638,7 +2659,11 @@
     "seeListing": "Ver la ficha",
     "rowTitle": "Ahora en los locales",
     "nowAt": "Ahora en {name}",
-    "watch": "Ver"
+    "watch": "Ver",
+    "openListing": "Abrir la ficha de {name}",
+    "like": "Me gusta",
+    "unlike": "Quitar me gusta",
+    "likeLogin": "Inicia sesión para dar «me gusta»"
   },
   "featured": {
     "badge": "Destacado",
@@ -2653,5 +2678,11 @@
     "session": "{club} ha cambiado sus sesiones",
     "body": "Míralo en su ficha.",
     "open": "Ver la ficha"
+  },
+  "localDelDia": {
+    "title": "Local del día",
+    "sponsored": "Patrocinado",
+    "cta": "Ver local",
+    "close": "Cerrar"
   }
 }

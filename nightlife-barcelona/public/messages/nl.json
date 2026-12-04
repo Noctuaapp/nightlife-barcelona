@@ -1087,7 +1087,13 @@
     "fgFun": "Wat te doen",
     "fgServices": "Voorzieningen",
     "flashLabel": "Alleen vanavond",
-    "fDj": "DJ"
+    "fDj": "DJ",
+    "pricesTitle": "Prijzen",
+    "pricesNote": "Opgegeven door de zaak zelf. Ze kunnen per avond verschillen.",
+    "priceCat_drinks": "Drankjes",
+    "priceCat_bottles": "Flessen en tafels",
+    "priceCat_shisha": "Waterpijp",
+    "priceCat_services": "Diensten"
   },
   "eventPage": {
     "dateTbc": "Datum nog niet bekend",
@@ -1170,7 +1176,8 @@
     "tileLive": "Live",
     "filters": "Filters",
     "clearFilters": "Filters wissen",
-    "shareShort": "Plan delen"
+    "shareShort": "Plan delen",
+    "alikeTitle": "Vergelijkbare zaken"
   },
   "cookieBanner": {
     "title": "Cookies",
@@ -2003,7 +2010,21 @@
     "storyDelete": "Verhaal verwijderen",
     "storyDeleteConfirm": "Dit verhaal verwijderen?",
     "storyBadFile": "Deze foto kan niet worden geüpload. Probeer een andere, of maak een screenshot van de foto en upload die.",
-    "x": "X (voorheen Twitter)"
+    "x": "X (voorheen Twitter)",
+    "storyLikes": "{n} likes",
+    "pricesTitle": "Prijzen",
+    "pricesDesc": "Wat een drankje, een fles, een waterpijp of de garderobe kost. Staat op je pagina, onder «Info».",
+    "priceName": "Wat",
+    "priceValue": "Prijs",
+    "pricePh": "10 €",
+    "priceAdd": "Nog een",
+    "priceRemove": "Verwijderen",
+    "priceMax": "Maximaal {n} prijzen.",
+    "priceHint": "Typ alleen het getal (10) of iets als «vanaf 8 €». Regels zonder prijs worden niet opgeslagen.",
+    "priceIdeas_drinks": "Mixdrankje|Bier|Frisdrank|Shotje|Water|Cocktail",
+    "priceIdeas_bottles": "Fles|Tafel met fles|Fles champagne",
+    "priceIdeas_shisha": "Waterpijp|Nieuwe kop",
+    "priceIdeas_services": "Garderobe|Kluisje|Tafelreservering"
   },
   "ownerInbox": {
     "title": "Berichten met Noctua",
@@ -2638,7 +2659,11 @@
     "seeListing": "Bekijk de zaak",
     "rowTitle": "Nu in de zaken",
     "nowAt": "Nu bij {name}",
-    "watch": "Bekijk"
+    "watch": "Bekijk",
+    "openListing": "Pagina van {name} openen",
+    "like": "Vind ik leuk",
+    "unlike": "Niet meer leuk",
+    "likeLogin": "Log in om stories leuk te vinden"
   },
   "featured": {
     "badge": "Uitgelicht",
@@ -2653,5 +2678,11 @@
     "session": "{club} heeft zijn sessies aangepast",
     "body": "Bekijk het op de pagina van de zaak.",
     "open": "Pagina openen"
+  },
+  "localDelDia": {
+    "title": "Zaak van de dag",
+    "sponsored": "Gesponsord",
+    "cta": "Bekijk de zaak",
+    "close": "Sluiten"
   }
 }

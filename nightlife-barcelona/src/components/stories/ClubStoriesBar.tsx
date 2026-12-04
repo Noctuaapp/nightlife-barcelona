@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useLanguage } from "../../context/LanguageContext"
-import { fetchClubStories, storyAgo, type Story } from "../../lib/stories"
+import { allStoriesSeen, fetchClubStories, firstUnseenStory, storyAgo, useSeenStories, type Story } from "../../lib/stories"
 import StoryRing from "./StoryRing"
 import StoryViewer from "./StoryViewer"
 
@@ -12,7 +12,8 @@ import StoryViewer from "./StoryViewer"
 export default function ClubStoriesBar({ clubId, name, image }: { clubId: number; name: string; image: string | null }) {
   const { t } = useLanguage()
   const [stories, setStories] = useState<Story[]>([])
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState<number | null>(null)
+  const seen = useSeenStories()
 
   useEffect(() => {
     fetchClubStories(clubId).then(setStories)
@@ -25,10 +26,10 @@ export default function ClubStoriesBar({ clubId, name, image }: { clubId: number
     <section className="mx-auto mt-4 max-w-6xl px-4 sm:px-6">
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => setOpen(firstUnseenStory(stories, seen))}
         className="flex w-full items-center gap-3 rounded-card bg-surface p-3 text-left ring-1 ring-white/10 transition hover:ring-white/20 sm:p-4"
       >
-        <StoryRing image={newest.image_url || image} name={name} size={56} />
+        <StoryRing image={newest.image_url || image} name={name} size={56} seen={allStoriesSeen(stories, seen)} />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold text-ink">{t("stories.nowAt").replace("{name}", name)}</span>
           <span className="block truncate text-xs text-zinc-400">
@@ -38,7 +39,9 @@ export default function ClubStoriesBar({ clubId, name, image }: { clubId: number
         </span>
         <span className="shrink-0 rounded-full bg-white px-4 py-2 text-xs font-bold text-night">{t("stories.watch")}</span>
       </button>
-      {open && <StoryViewer groups={[{ club: { id: clubId, name, slug: null, image }, stories }]} onClose={() => setOpen(false)} showListingLink={false} />}
+      {open !== null && (
+        <StoryViewer groups={[{ club: { id: clubId, name, slug: null, image }, stories }]} startStory={open} onClose={() => setOpen(null)} showListingLink={false} />
+      )}
     </section>
   )
 }

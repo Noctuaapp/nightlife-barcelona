@@ -22,6 +22,8 @@ import OwnerFlashPromo from "../../components/owner/OwnerFlashPromo"
 import OwnerStories from "../../components/owner/OwnerStories"
 import VenueReviews from "../../components/nightlife/club/VenueReviews"
 import OwnerFaqEditor, { parseOwnerFaq, type OwnerFaq } from "../../components/owner/OwnerFaqEditor"
+import PriceListEditor from "../../components/owner/PriceListEditor"
+import { cleanPriceList, parsePriceList, type PriceItem } from "../../lib/priceList"
 import { madridToday } from "../../lib/madridDay"
 import { addDays } from "../../lib/scheduleNotices"
 import { touchCache, clubPaths, clubEventPaths } from "../../lib/touchCache"
@@ -55,6 +57,7 @@ type Club = {
   rating?: number
   google_rating?: number | null
   owner_faq?: unknown
+  price_list?: unknown
   flash_promo?: string | null
   flash_promo_night?: string | null
   people?: string
@@ -164,6 +167,8 @@ type ClubFormData = {
   phone: string
   // Preguntas del local (28/11/2026, supabase/141).
   owner_faq: OwnerFaq[]
+  // Precios de copas, botellas, shishas y servicios (04/12/2026, supabase/156).
+  price_list: PriceItem[]
 }
 
 const clubToForm = (club: Club): ClubFormData => ({
@@ -203,6 +208,7 @@ const clubToForm = (club: Club): ClubFormData => ({
   website: club.website || "",
   phone: club.phone || "",
   owner_faq: parseOwnerFaq(club.owner_faq),
+  price_list: parsePriceList(club.price_list),
 })
 
 const formToPayload = (form: ClubFormData, row: Club) => ({
@@ -250,6 +256,8 @@ const formToPayload = (form: ClubFormData, row: Club) => ({
         return { owner_faq: faq.length ? faq : null }
       })()
     : {}),
+  // Precios (04/12/2026, SQL 156): solo las filas con nombre y precio; solo si la columna ya existe.
+  ...("price_list" in row ? { price_list: cleanPriceList(form.price_list) } : {}),
 })
 
 // Noches del club. No llevan su propio owner_user_id: pertenecen automáticamente al dueño del
@@ -434,9 +442,10 @@ export default function MiClubPage() {
   const uploadEventImage = async (file: File) => {
     setUploadingEventImage(true)
     try {
-      const fileExt = file.name.split(".").pop()
-      const fileName = `club/${club?.id}/owner-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`
-      const { error } = await supabase.storage.from("event-photos").upload(fileName, file)
+      // 04/12/2026: comprimida antes de subirla (antes iba la foto del móvil tal cual).
+      const prepared = await prepareImageForUpload(file)
+      const fileName = `club/${club?.id}/owner-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${prepared.ext}`
+      const { error } = await supabase.storage.from("event-photos").upload(fileName, prepared.blob, { contentType: prepared.contentType })
       if (error) { fail("ownerPortal.errUpload", error.message); return null }
       const { data } = supabase.storage.from("event-photos").getPublicUrl(fileName)
       return data.publicUrl
@@ -606,9 +615,10 @@ export default function MiClubPage() {
     // no controlada habría dejado uploadingGallery en true para siempre.
     try {
       for (const file of Array.from(files)) {
-        const fileExt = file.name.split(".").pop()
-        const fileName = `club/${club?.id}/manual-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`
-        const { error } = await supabase.storage.from("club-photos").upload(fileName, file)
+        // 04/12/2026: comprimida antes de subirla (2000 px, ~300–600 KB) como la portada. Antes iba la foto del móvil tal cual.
+        const prepared = await prepareImageForUpload(file)
+        const fileName = `club/${club?.id}/manual-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${prepared.ext}`
+        const { error } = await supabase.storage.from("club-photos").upload(fileName, prepared.blob, { contentType: prepared.contentType })
         if (error) {
           if (!firstError) firstError = error.message
           continue
@@ -1146,6 +1156,12 @@ export default function MiClubPage() {
             {"owner_faq" in club && (
               <Card id="preguntas" title={t("ownerPortal.faqTitle")} desc={t("ownerPortal.faqDesc")}>
                 <OwnerFaqEditor value={form.owner_faq} onChange={(next) => set("owner_faq", next)} />
+              </Card>
+            )}
+            {/* Precios (04/12/2026, SQL 156): salen en la ficha, en «Información». */}
+            {"price_list" in club && (
+              <Card id="precios" title={t("ownerPortal.pricesTitle")} desc={t("ownerPortal.pricesDesc")}>
+                <PriceListEditor value={form.price_list} onChange={(next) => set("price_list", next)} />
               </Card>
             )}
           </section>

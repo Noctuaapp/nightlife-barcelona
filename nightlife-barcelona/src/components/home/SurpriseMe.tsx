@@ -108,6 +108,32 @@ function directionsUrl(club: Club, pos: { lat: number; lon: number } | null): st
 
 const shortZone = (z: string) => z.replace(" de Llobregat", "").replace(" de Besòs", "").replace(" de Gramenet", "")
 
+// «Otros parecidos» (04/12/2026): bajo el resultado de la ruleta, una fila que se desliza de lado con locales que también
+// encajan con lo elegido, los más parecidos al que ha salido primero (misma música, mismo barrio, abiertos ahora, con foto).
+// Tocar uno lo enseña como resultado, sin volver a girar.
+const ALTS_MAX = 8
+function musicTokens(c: Club): string[] {
+  return String(c.music || "")
+    .toLowerCase()
+    .split(/[,/]/)
+    .map((m) => m.trim())
+    .filter(Boolean)
+}
+function similarClubs(chosen: Club, pool: Club[]): Club[] {
+  const mine = new Set(musicTokens(chosen))
+  const score = (c: Club) =>
+    musicTokens(c).filter((m) => mine.has(m)).length * 3 +
+    (chosen.neighborhood && c.neighborhood === chosen.neighborhood ? 2 : 0) +
+    (effectiveOpenNow(c) === true ? 1 : 0) +
+    (c.image ? 1 : 0)
+  return pool
+    .filter((c) => c.id !== chosen.id)
+    .map((c) => ({ c, s: score(c) + Math.random() * 0.5 }))
+    .sort((a, b) => b.s - a.s)
+    .slice(0, ALTS_MAX)
+    .map((x) => x.c)
+}
+
 export default function SurpriseMe({ clubs: baseClubs }: { clubs: Club[] }) {
   const { t } = useLanguage()
   const city = useSelectedCity()
@@ -152,6 +178,8 @@ export default function SurpriseMe({ clubs: baseClubs }: { clubs: Club[] }) {
   const [spinKey, setSpinKey] = useState(0)
   const [trail, setTrail] = useState<{ items: Club[]; at: number }>({ items: [], at: -1 })
   const [seen, setSeen] = useState<number[]>([])
+  const [alts, setAlts] = useState<Club[]>([])
+  const bodyRef = useRef<HTMLDivElement>(null)
   const [note, setNote] = useState<SurpriseNote>("")
   const [revealed, setRevealed] = useState(false)
   const [openCount, setOpenCount] = useState(0)
@@ -231,6 +259,7 @@ export default function SurpriseMe({ clubs: baseClubs }: { clubs: Club[] }) {
       const chosen = res.club
       const finish = () => {
         setNote(res.note)
+        setAlts(similarClubs(chosen, res.candidates))
         setSeen((s) => (fresh ? [chosen.id] : [...s, chosen.id]))
         setTrail((tr) => (fresh ? { items: [chosen], at: 0 } : { items: [...tr.items.slice(0, tr.at + 1), chosen], at: tr.at + 1 }))
         setPhase("result")
@@ -359,6 +388,14 @@ export default function SurpriseMe({ clubs: baseClubs }: { clubs: Club[] }) {
     setRollHidden(false)
     setZoneOpen(false)
     setTimeout(() => triggerRef.current?.focus(), 0)
+  }
+
+  const pickAlt = (c: Club) => {
+    setNote("")
+    setSeen((s) => [...s, c.id])
+    setTrail((tr) => ({ items: [...tr.items.slice(0, tr.at + 1), c], at: tr.at + 1 }))
+    bodyRef.current?.scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" })
+    track("surprise_result", { itemType: "surprise", itemName: String(c.name).slice(0, 120), meta: { club_id: c.id, mood, alt: true } })
   }
 
   const back = () => {
@@ -618,7 +655,7 @@ export default function SurpriseMe({ clubs: baseClubs }: { clubs: Club[] }) {
               )}
 
               {/* Escenario */}
-              <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4 pt-4">
+              <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-5 pb-4 pt-4">
                 {phase === "spin" && (
                   <CasinoFelt>
                     <SurpriseRoulette key={spinKey} names={strip} durationMs={ROULETTE_MS} label={t("surprise.thinking")} />
@@ -729,6 +766,43 @@ export default function SurpriseMe({ clubs: baseClubs }: { clubs: Club[] }) {
                         ]}
                       />
                     </div>
+
+                    {/* Otros parecidos (04/12/2026): si no convence, se elige otro aquí sin volver a girar. */}
+                    {alts.filter((a) => a.id !== card.id).length > 0 && (
+                      <section className="mt-6" aria-labelledby="surprise-alts">
+                        <h4 id="surprise-alts" className="text-sm font-bold text-white">
+                          {t("surprise.alikeTitle")}
+                        </h4>
+                        <ul className="scrollbar-none -mx-5 mt-2.5 flex snap-x gap-2.5 overflow-x-auto px-5 pb-1">
+                          {alts
+                            .filter((a) => a.id !== card.id)
+                            .map((a) => {
+                              const open = effectiveOpenNow(a)
+                              return (
+                                <li key={a.id} className="w-[38%] min-w-[128px] max-w-[160px] shrink-0 snap-start">
+                                  <button type="button" onClick={() => pickAlt(a)} className="group block w-full text-left">
+                                    <span className="relative block overflow-hidden rounded-xl ring-1 ring-white/10">
+                                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                                      <img
+                                        src={a.image || FALLBACK_IMAGE}
+                                        alt=""
+                                        loading="lazy"
+                                        className="aspect-[4/3] w-full object-cover transition duration-300 group-hover:scale-[1.04]"
+                                        onError={(e) => {
+                                          ;(e.currentTarget as HTMLImageElement).src = FALLBACK_IMAGE
+                                        }}
+                                      />
+                                      {open === true && <span aria-hidden="true" className="live-dot absolute left-2 top-2 h-2 w-2 rounded-full bg-open ring-2 ring-black/40" />}
+                                    </span>
+                                    <span className="mt-1.5 block truncate text-[13px] font-semibold text-white">{a.name}</span>
+                                    <span className="block truncate text-[11px] text-zinc-400">{[a.neighborhood || otherCityName(a), musicTokens(a)[0]].filter(Boolean).join(" · ")}</span>
+                                  </button>
+                                </li>
+                              )
+                            })}
+                        </ul>
+                      </section>
+                    )}
                   </div>
                 )}
               </div>

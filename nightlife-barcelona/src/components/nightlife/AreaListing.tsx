@@ -12,6 +12,7 @@ import type { AreaFacts } from "../../lib/areaFacts"
 import NightBackdrop from "../ui/NightBackdrop"
 import { effectiveOpenNow } from "../../lib/scheduleNotices"
 import { featureLevels, featuredFirst, useActiveFeatures } from "../../lib/featured"
+import { freshLiveStatus, useRecentLiveStatuses } from "../../lib/liveStatus"
 
 // Listado de una página de barrio (/barrio/[slug]), de zona (/zona/[slug]) o de estilo musical
 // (/musica/[slug]). El servidor ya filtra y ordena los locales; aquí solo se pinta con los textos
@@ -32,6 +33,8 @@ type Props = {
 
 export default function AreaListing({ kind, slug, name, clubs, neighborhoods, styles, zones = [], facts = null }: Props) {
   const { t, locale } = useLanguage()
+  // Estado que marca el dueño, pedido al día (la página está en caché; 04/12/2026).
+  const liveNow = useRecentLiveStatuses()
   // Textos que nombran la ciudad (títulos, introducciones, cifras): en Madrid salen los de Madrid (lib/cityText.ts).
   const tc = useCityT()
   const translated = (key: string, fallback: string) => {
@@ -209,8 +212,8 @@ export default function AreaListing({ kind, slug, name, clubs, neighborhoods, st
             verified={club.verified}
             discountInfo={club.discount_info}
             freeEntryInfo={club.free_entry_info}
-            liveStatus={club.live_status}
-            liveStatusUpdatedAt={club.live_status_updated_at}
+            liveStatus={freshLiveStatus(liveNow, club).live_status}
+            liveStatusUpdatedAt={freshLiveStatus(liveNow, club).live_status_updated_at}
             temporarilyClosed={club.temporarily_closed === true}
             scheduleNotices={club.schedule_notices}
             showHours

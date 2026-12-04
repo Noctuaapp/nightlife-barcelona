@@ -437,6 +437,12 @@ button, a {
 }
 .tp-detail { margin-top: 6px; font-size: 13.5px; font-weight: 600; color: rgb(var(--tp)); }
 .is-closed .tp-detail, .is-unknown .tp-detail { color: rgb(161 161 170); font-weight: 500; }
+/* Cómo está el local ahora (04/12/2026): tranquilo / animado / lleno, dentro del pase. */
+.tp-vibe { margin-top: 12px; font-size: 13.5px; line-height: 1.45; color: var(--color-zinc-400); }
+.tp-vibe strong { margin: 0 4px 0 7px; color: var(--color-ink); font-size: 15px; font-weight: 700; }
+.tp-vibe-dot { display: inline-block; vertical-align: 1px; width: 8px; height: 8px; border-radius: 999px; background: var(--color-open); box-shadow: 0 0 0 3px rgb(52 211 153 / 0.18); }
+.tp-vibe-animado .tp-vibe-dot { background: var(--color-warn); box-shadow: 0 0 0 3px rgb(251 191 36 / 0.18); }
+.tp-vibe-lleno .tp-vibe-dot { background: #f87171; box-shadow: 0 0 0 3px rgb(248 113 113 / 0.2); }
 .tp-stub {
   position: relative;
   flex: 0 0 auto;
@@ -1182,3 +1188,12 @@ a.ess-pin:hover, a.ess-pin:focus-visible { transform: translate(-50%, -50%) scal
   --color-zinc-500: #9895a8;
 }
 .ficha .border-white\/10 { border-color: rgb(255 255 255 / 0.12); }
+/* Perfil (04/12/2026): el fondo es un violeta noche más claro que el resto de la web, así que sus tarjetas pasan de
+   negras a un velo claro (si no, se veían como agujeros oscuros). La ventana de borrar cuenta se queda opaca. */
+.noc-profile .bg-surface:not([role="dialog"] .bg-surface) { background-color: rgb(255 255 255 / 0.055); }
+/* Local del día (04/12/2026): sube suave desde abajo y baja al cerrarla. */
+@keyframes ldd-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@keyframes ldd-out { to { opacity: 0; transform: translateY(16px); } }
+.ldd-card { animation: ldd-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ldd-card.ldd-out { animation: ldd-out 0.22s ease-in both; }
+@media (prefers-reduced-motion: reduce) { .ldd-card, .ldd-card.ldd-out { animation: none; } }

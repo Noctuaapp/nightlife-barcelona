@@ -520,9 +520,10 @@ export default function AdminPage() {
     // pase, el estado se libera y se ve algún mensaje.
     try {
       for (const file of Array.from(files)) {
-        const fileExt = file.name.split(".").pop()
-        const fileName = `admin/manual-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${fileExt}`
-        const { error } = await supabase.storage.from("club-photos").upload(fileName, file)
+        // 04/12/2026: comprimida antes de subirla (2000 px, ~300–600 KB) como la portada. Antes iba la foto del móvil tal cual.
+        const prepared = await prepareImageForUpload(file)
+        const fileName = `admin/manual-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${prepared.ext}`
+        const { error } = await supabase.storage.from("club-photos").upload(fileName, prepared.blob, { contentType: prepared.contentType })
         if (error) {
           // Antes este error se tragaba en silencio (continue) y la foto simplemente no
           // aparecía, como si el botón no reaccionara. Lo mostramos para saber la causa real

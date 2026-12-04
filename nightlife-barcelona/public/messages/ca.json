@@ -1087,7 +1087,13 @@
     "fgFun": "Què fer",
     "fgServices": "Serveis",
     "flashLabel": "Només aquesta nit",
-    "fDj": "DJ"
+    "fDj": "DJ",
+    "pricesTitle": "Preus",
+    "pricesNote": "Els posa el mateix local. Poden canviar segons la nit.",
+    "priceCat_drinks": "Copes i begudes",
+    "priceCat_bottles": "Ampolles i reservats",
+    "priceCat_shisha": "Xixes",
+    "priceCat_services": "Serveis"
   },
   "eventPage": {
     "dateTbc": "Data per confirmar",
@@ -1170,7 +1176,8 @@
     "tileLive": "Directe",
     "filters": "Filtres",
     "clearFilters": "Treure filtres",
-    "shareShort": "Compartir pla"
+    "shareShort": "Compartir pla",
+    "alikeTitle": "Altres semblants"
   },
   "cookieBanner": {
     "title": "Galetes",
@@ -2072,7 +2079,21 @@
     "storyDelete": "Esborrar història",
     "storyDeleteConfirm": "Vols esborrar aquesta història?",
     "storyBadFile": "Aquesta foto no es pot pujar. Prova amb una altra o fes una captura de pantalla de la foto i puja la captura.",
-    "x": "X (abans Twitter)"
+    "x": "X (abans Twitter)",
+    "storyLikes": "{n} m'agrada",
+    "pricesTitle": "Preus",
+    "pricesDesc": "El que costa una copa, una ampolla, una xixa o el guarda-roba. Surt a la teva fitxa, a «Informació».",
+    "priceName": "Què és",
+    "priceValue": "Preu",
+    "pricePh": "10 €",
+    "priceAdd": "Un altre",
+    "priceRemove": "Treure",
+    "priceMax": "Com a màxim {n} preus.",
+    "priceHint": "Escriu només el número (10) o alguna cosa com «des de 8 €». Les files sense preu no es desen.",
+    "priceIdeas_drinks": "Copa|Cervesa|Refresc|Xupito|Aigua|Còctel",
+    "priceIdeas_bottles": "Ampolla|Reservat amb ampolla|Ampolla de xampany",
+    "priceIdeas_shisha": "Xixa|Canvi de cassoleta",
+    "priceIdeas_services": "Guarda-roba|Taquilla|Reserva de taula"
   },
   "ownerInbox": {
     "title": "Missatges amb Noctua",
@@ -2638,7 +2659,11 @@
     "seeListing": "Veure la fitxa",
     "rowTitle": "Ara als locals",
     "nowAt": "Ara a {name}",
-    "watch": "Veure"
+    "watch": "Veure",
+    "openListing": "Obrir la fitxa de {name}",
+    "like": "M'agrada",
+    "unlike": "Treure m'agrada",
+    "likeLogin": "Inicia sessió per donar «m'agrada»"
   },
   "featured": {
     "badge": "Destacat",
@@ -2653,5 +2678,11 @@
     "session": "{club} ha canviat les seves sessions",
     "body": "Mira-ho a la seva fitxa.",
     "open": "Veure la fitxa"
+  },
+  "localDelDia": {
+    "title": "Local del dia",
+    "sponsored": "Patrocinat",
+    "cta": "Veure el local",
+    "close": "Tancar"
   }
 }

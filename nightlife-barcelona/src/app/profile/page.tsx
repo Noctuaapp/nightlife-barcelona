@@ -23,6 +23,7 @@ import InstallAppButton from "../../components/system/InstallAppButton"
 import LoginWall from "../../components/ui/LoginWall"
 import Image from "next/image"
 import Wristband from "../../components/profile/Wristband"
+import { AVATAR_IMAGE, prepareImageForUpload } from "../../lib/compressImage"
 import { clubHoursStatus } from "../../lib/clubHours"
 import { nightDate } from "../../lib/picks"
 
@@ -490,15 +491,20 @@ function ProfileInner() {
     setAvatarError("")
 
     if (!file.type.startsWith("image/")) { setAvatarError(t("profile.avatar_must_be_image")); return }
-    if (file.size > 5 * 1024 * 1024) { setAvatarError(t("profile.avatar_too_big")); return }
 
     setUploadingAvatar(true)
-    const fileExt = file.name.split(".").pop()
+    // 04/12/2026: se reduce a 600 px antes de subirla (una foto del móvil pesaba varios MB para verse a 80 px).
+    const prepared = await prepareImageForUpload(file, AVATAR_IMAGE)
+    if (prepared.blob.size > 5 * 1024 * 1024) {
+      setUploadingAvatar(false)
+      setAvatarError(t("profile.avatar_too_big"))
+      return
+    }
     // Carpeta = userId, así las políticas de Storage solo dejan a cada usuario subir/borrar
     // dentro de su propia carpeta (auth.uid() = primer segmento de la ruta).
-    const fileName = `${userId}/avatar-${Date.now()}.${fileExt}`
+    const fileName = `${userId}/avatar-${Date.now()}.${prepared.ext}`
 
-    const { error: uploadError } = await supabase.storage.from("avatars").upload(fileName, file, { upsert: true })
+    const { error: uploadError } = await supabase.storage.from("avatars").upload(fileName, prepared.blob, { upsert: true, contentType: prepared.contentType })
     if (uploadError) {
       setUploadingAvatar(false)
       setAvatarError(uploadError.message)
@@ -734,7 +740,21 @@ function ProfileInner() {
   return (
     <>
       <Header />
-      <main className="min-h-screen overflow-x-clip bg-night pb-40 text-ink">
+      {/* Fondo (04/12/2026, «es muy oscuro el fondo del perfil… destaca mucho el color de la pulsera»): en vez del negro de
+          la web, un violeta noche algo más claro con un brillo suave del color de tu nivel detrás de la pulsera, que se
+          apaga al bajar. Así la pulsera queda dentro de su luz y no salta tanto. */}
+      <main
+        className="noc-profile min-h-screen overflow-x-clip pb-40 text-ink"
+        style={{
+          backgroundColor: "#16132a",
+          backgroundImage: [
+            `radial-gradient(95% 300px at 50% 240px, color-mix(in oklab, ${level.current.color} 16%, transparent) 0%, transparent 72%)`,
+            "radial-gradient(120% 520px at 15% 0%, rgba(124, 92, 255, 0.22) 0%, transparent 70%)",
+            "linear-gradient(180deg, #231c40 0px, #1c1734 560px, #16132a 1200px)",
+          ].join(", "),
+          backgroundRepeat: "no-repeat",
+        }}
+      >
         <section className="mx-auto max-w-3xl px-4 pt-8 sm:pt-12">
           <div className="flex items-center gap-4">
             {/* Ventaja propia de la app (no depende de ningún local): el aro del avatar lleva el

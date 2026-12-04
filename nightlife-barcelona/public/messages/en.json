@@ -1087,7 +1087,13 @@
     "fgFun": "Things to do",
     "fgServices": "Services",
     "flashLabel": "Tonight only",
-    "fDj": "DJ"
+    "fDj": "DJ",
+    "pricesTitle": "Prices",
+    "pricesNote": "Set by the venue itself. They may change depending on the night.",
+    "priceCat_drinks": "Drinks",
+    "priceCat_bottles": "Bottles and tables",
+    "priceCat_shisha": "Shisha",
+    "priceCat_services": "Services"
   },
   "eventPage": {
     "dateTbc": "Date to be confirmed",
@@ -1170,7 +1176,8 @@
     "tileLive": "Live",
     "filters": "Filters",
     "clearFilters": "Clear filters",
-    "shareShort": "Share plan"
+    "shareShort": "Share plan",
+    "alikeTitle": "Similar places"
   },
   "cookieBanner": {
     "title": "Cookies",
@@ -2072,7 +2079,21 @@
     "storyDelete": "Delete story",
     "storyDeleteConfirm": "Delete this story?",
     "storyBadFile": "That photo can't be uploaded. Try another one, or take a screenshot of the photo and upload the screenshot.",
-    "x": "X (formerly Twitter)"
+    "x": "X (formerly Twitter)",
+    "storyLikes": "{n} likes",
+    "pricesTitle": "Prices",
+    "pricesDesc": "What a drink, a bottle, a shisha or the cloakroom costs. It shows on your listing, under «Info».",
+    "priceName": "Item",
+    "priceValue": "Price",
+    "pricePh": "10 €",
+    "priceAdd": "Another",
+    "priceRemove": "Remove",
+    "priceMax": "Up to {n} prices.",
+    "priceHint": "Type just the number (10) or something like «from 8 €». Rows without a price are not saved.",
+    "priceIdeas_drinks": "Mixed drink|Beer|Soft drink|Shot|Water|Cocktail",
+    "priceIdeas_bottles": "Bottle|Table with bottle|Champagne bottle",
+    "priceIdeas_shisha": "Shisha|Bowl refill",
+    "priceIdeas_services": "Cloakroom|Locker|Table booking"
   },
   "ownerInbox": {
     "title": "Messages with Noctua",
@@ -2638,7 +2659,11 @@
     "seeListing": "See the venue",
     "rowTitle": "Happening now",
     "nowAt": "Now at {name}",
-    "watch": "Watch"
+    "watch": "Watch",
+    "openListing": "Open {name} listing",
+    "like": "Like",
+    "unlike": "Unlike",
+    "likeLogin": "Log in to like stories"
   },
   "featured": {
     "badge": "Featured",
@@ -2653,5 +2678,11 @@
     "session": "{club} has updated its sessions",
     "body": "See the details on its page.",
     "open": "Open the page"
+  },
+  "localDelDia": {
+    "title": "Venue of the day",
+    "sponsored": "Sponsored",
+    "cta": "See venue",
+    "close": "Close"
   }
 }

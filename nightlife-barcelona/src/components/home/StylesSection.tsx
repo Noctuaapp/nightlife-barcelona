@@ -36,23 +36,35 @@ export default function StylesSection({
   clubs,
   openMap,
   mounted,
+  embedded = false,
 }: {
   clubs: Club[]
   openMap: Record<string, boolean | null>
   mounted: boolean
+  /** Dentro del bloque Explora (04/12/2026): sin sección propia y con el título más pequeño. */
+  embedded?: boolean
 }) {
   const { t } = useLanguage()
   const cards = useMemo(() => homeStyleCards(clubs), [clubs])
   if (cards.length === 0) return null
 
+  const Wrap = embedded ? "div" : "section"
   return (
-    <section className="mx-auto mt-14 max-w-7xl px-4 sm:px-6" aria-labelledby="styles-title">
-      <h2 id="styles-title" className="font-display text-3xl sm:text-4xl">
-        {t("home.stylesTitle")}
-      </h2>
-      <p className="mt-2 text-sm text-zinc-300">{t("home.stylesSub")}</p>
+    <Wrap className={embedded ? "" : "mx-auto mt-14 max-w-7xl px-4 sm:px-6"} aria-labelledby="styles-title">
+      {embedded ? (
+        <h3 id="styles-title" className="text-lg font-bold text-ink sm:text-xl">
+          {t("home.stylesTitle")}
+        </h3>
+      ) : (
+        <>
+          <h2 id="styles-title" className="font-display text-3xl sm:text-4xl">
+            {t("home.stylesTitle")}
+          </h2>
+          <p className="mt-2 text-sm text-zinc-300">{t("home.stylesSub")}</p>
+        </>
+      )}
 
-      <div className="relative -mx-4 mt-6 sm:mx-0">
+      <div className={`relative -mx-4 sm:mx-0 ${embedded ? "mt-3" : "mt-6"}`}>
         {/* Se desliza solo, despacio (se para al tocarlo o con el ratón encima); la tarjeta «Ver todos» entra en el bucle */}
         <AutoScrollRow className="scroll-x-thin flex gap-3 overflow-x-auto px-4 pb-3 sm:px-0">
           {cards.map((card) => {
@@ -126,6 +138,6 @@ export default function StylesSection({
         </AutoScrollRow>
         <div aria-hidden="true" className="pointer-events-none absolute bottom-3 right-0 top-0 w-10 bg-gradient-to-l from-night to-transparent sm:hidden" />
       </div>
-    </section>
+    </Wrap>
   )
 }

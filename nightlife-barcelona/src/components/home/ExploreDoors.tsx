@@ -78,17 +78,23 @@ function Tile({
   )
 }
 
-export default function ExploreDoors() {
+export default function ExploreDoors({ embedded = false }: { embedded?: boolean }) {
   const { t } = useLanguage()
 
+  // Dentro del bloque Explora (04/12/2026) el título y la sección los pone ExploreBlock.
+  const Wrap = embedded ? "div" : "section"
   return (
-    <section className="mx-auto mt-12 max-w-7xl px-4 sm:px-6" aria-labelledby="explore-title">
-      <h2 id="explore-title" className="font-display text-3xl sm:text-4xl">
-        {t("home.exploreTitle")}
-      </h2>
-      <p className="mt-2 text-sm text-zinc-300">{t("home.exploreSub")}</p>
+    <Wrap className={embedded ? "" : "mx-auto mt-12 max-w-7xl px-4 sm:px-6"} aria-labelledby={embedded ? undefined : "explore-title"}>
+      {!embedded && (
+        <>
+          <h2 id="explore-title" className="font-display text-3xl sm:text-4xl">
+            {t("home.exploreTitle")}
+          </h2>
+          <p className="mt-2 text-sm text-zinc-300">{t("home.exploreSub")}</p>
+        </>
+      )}
 
-      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:h-[27rem] lg:grid-cols-12 lg:grid-rows-2 lg:gap-4">
+      <div className={`${embedded ? "mt-0" : "mt-6"} grid grid-cols-1 gap-3 sm:grid-cols-2 lg:h-[27rem] lg:grid-cols-12 lg:grid-rows-2 lg:gap-4`}>
         {/* Mapa: la pieza grande. La foto de la bahía con los sitios y la ruta encima. */}
         <Tile
           href="/map"
@@ -132,6 +138,6 @@ export default function ExploreDoors() {
           <EssentialsOverlay />
         </Tile>
       </div>
-    </section>
+    </Wrap>
   )
 }
