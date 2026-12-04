@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import Header from "../../components/layout/Header"
 import BottomNav from "../../components/layout/BottomNav"
@@ -10,7 +10,7 @@ import { useFavorites } from "../../context/FavoritesContext"
 import { EVENTS_HIDDEN } from "../../lib/featureFlags"
 import { useLanguage } from "../../context/LanguageContext"
 import { getLevelStatus, LEVELS } from "../../lib/xp"
-import { Heart, Building2, Camera, Pin, Trash2, MessageSquare, Megaphone, AlarmClock, Bell, ChevronRight } from "lucide-react"
+import { Heart, Building2, Camera, Pin, Trash2, MessageSquare, Megaphone, AlarmClock, Bell, ChevronRight, Share2 } from "lucide-react"
 import BirthYearSelect from "../../components/ui/BirthYearSelect"
 import CountrySelect from "../../components/ui/CountrySelect"
 import { createSlug } from "../../lib/slug"
@@ -23,9 +23,16 @@ import InstallAppButton from "../../components/system/InstallAppButton"
 import LoginWall from "../../components/ui/LoginWall"
 import Image from "next/image"
 import Wristband from "../../components/profile/Wristband"
+import OwnerPass from "../../components/profile/OwnerPass"
 import { AVATAR_IMAGE, prepareImageForUpload } from "../../lib/compressImage"
 import { clubHoursStatus } from "../../lib/clubHours"
 import { nightDate } from "../../lib/picks"
+import { TASTE_MUSIC, hasTastes, parseTastes, saveTastes, type Budget, type Tastes } from "../../lib/tastes"
+import { drawStoryImage, shareStoryImage, type StoryLine } from "../../lib/storyImage"
+import { homeZoneChips } from "../../lib/homeZones"
+import { selectAllPages } from "../../lib/fetchAll"
+import { CITIES, cityOfClub } from "../../lib/cities"
+import { readRememberedCity } from "../../lib/cityMemory"
 
 // Perfil. Rehecho tras la auditoría de octubre 2026: fuera las cifras de relleno ("BCN · Ciudad",
 // "🌙 Night owl", "Noctua Member") y los emojis como iconos; arriba, el acceso a todo lo de "tu
@@ -155,6 +162,8 @@ function ProfileInner() {
   const [ownerClub, setOwnerClub] = useState<{ name: string; image: string | null; slug: string | null; hidden: boolean } | null>(null)
   const [ownerUnread, setOwnerUnread] = useState(0)
   const [hasLinkedFestival, setHasLinkedFestival] = useState(false)
+  // Organizador de eventos (04/12/2026): como los dueños, sin pulsera ni XP; lleva la acreditación de organizador.
+  const [organizer, setOrganizer] = useState<{ title: string; image: string | null; count: number } | null>(null)
 
   // Pestañas del perfil (30/11/2026). Van en la dirección (#logros, #buzon, #cuenta) para que la campana pueda abrir el buzón
   // directamente y para que «atrás» no te saque de la pestaña.
@@ -176,6 +185,18 @@ function ProfileInner() {
       window.history.replaceState(null, "", next === "noche" ? window.location.pathname : `#${next}`)
     } catch {}
   }
+
+  // Tus gustos (04/12/2026, SQL 159): música, barrios y presupuesto. Se guardan al tocarlos.
+  const [tastes, setTastes] = useState<Tastes>({ music: [], zones: [], budget: null })
+  const [tastesError, setTastesError] = useState(false)
+  const [zoneOptions, setZoneOptions] = useState<{ slug: string; name: string }[] | null>(null)
+  // Check-ins con su noche (para la imagen de stories: las noches y los locales de este mes).
+  const [checkinRows, setCheckinRows] = useState<{ club_id: number; checkin_date: string }[]>([])
+  // Imagen para stories (04/12/2026): se prepara al abrir Logros para que «Compartir» abra el menú al momento.
+  const [story, setStory] = useState<{ blob: Blob; url: string } | null>(null)
+  const [storyBusy, setStoryBusy] = useState(false)
+  const [storyNote, setStoryNote] = useState("")
+  const storyJob = useRef(false)
 
   // Número de socio y avisos apagados (SQL 153). Si aún no se ha ejecutado, la pulsera sale sin número y los avisos, todos encendidos.
   const [memberNo, setMemberNo] = useState<number | null>(null)
@@ -228,17 +249,24 @@ function ProfileInner() {
         }
       } catch {}
 
+      // Gustos aparte (SQL 159): si aún no está la columna, el resto del perfil carga igual.
+      try {
+        const { data: tRow, error: tErr } = await supabase.from("profiles").select("tastes").eq("id", data.user.id).maybeSingle()
+        if (!tErr && tRow) setTastes(parseTastes((tRow as { tastes?: unknown }).tastes))
+      } catch {}
+
       try {
         const { data: rows } = await supabase.from("club_checkins").select("club_id, checkin_date").eq("user_id", data.user.id)
         const list = (rows || []) as { club_id: number; checkin_date: string }[]
+        setCheckinRows(list)
         setCheckinStats({ nights: new Set(list.map((r) => r.checkin_date)).size, venues: new Set(list.map((r) => r.club_id)).size })
       } catch {
         setCheckinStats({ nights: 0, venues: 0 })
       }
 
-      const [{ data: ownedClub }, { data: ownedFestival }] = await Promise.all([
+      const [{ data: ownedClub }, { data: ownedFestivals, count: festCount }] = await Promise.all([
         supabase.from("clubs").select("id, name, image, slug, hidden").eq("owner_user_id", data.user.id).maybeSingle(),
-        supabase.from("events").select("id").eq("owner_user_id", data.user.id).limit(1).maybeSingle(),
+        supabase.from("events").select("id, title, image", { count: "exact" }).eq("owner_user_id", data.user.id).order("date", { ascending: false }).limit(1),
       ])
       if (ownedClub) {
         setOwnerClub({
@@ -248,7 +276,10 @@ function ProfileInner() {
           hidden: !!ownedClub.hidden,
         })
       }
+      const festRows = (ownedFestivals || []) as { id: number; title: string | null; image: string | null }[]
+      const ownedFestival = festRows[0] || null
       setHasLinkedFestival(!!ownedFestival)
+      if (ownedFestival) setOrganizer({ title: ownedFestival.title || "", image: ownedFestival.image || null, count: festCount ?? festRows.length })
 
       // Mensajes de Noctua sin leer en el buzón de propietarios (supabase/59). Si falla, no se avisa.
       if (ownedClub || ownedFestival) {
@@ -453,6 +484,33 @@ function ProfileInner() {
     }
   }
 
+  const updateTastes = async (next: Tastes) => {
+    if (!userId) return
+    const before = tastes
+    setTastes(next)
+    setTastesError(false)
+    const ok = await saveTastes(userId, next)
+    if (!ok) {
+      setTastes(before)
+      setTastesError(true)
+    }
+  }
+  const toggleTaste = (kind: "music" | "zones", value: string) => {
+    const list = tastes[kind]
+    const next = list.includes(value) ? list.filter((v) => v !== value) : [...list, value].slice(0, kind === "zones" ? 6 : 12)
+    updateTastes({ ...tastes, [kind]: next })
+  }
+  const pickBudget = (b: Budget) => updateTastes({ ...tastes, budget: tastes.budget === b ? null : b })
+  // «música latina» → «Música latina» (las claves areas.style.* van en minúscula para usarlas dentro de frases).
+  const styleName = (slug: string) => {
+    const v = t(`areas.style.${slug}`)
+    return v.charAt(0).toUpperCase() + v.slice(1)
+  }
+  const goToTastes = () => {
+    openTab("cuenta")
+    setTimeout(() => document.getElementById("gustos")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60)
+  }
+
   const saveUsername = async () => {
     setUsernameError("")
     setUsernameSuccess("")
@@ -618,6 +676,86 @@ function ProfileInner() {
     await supabase.from("contact_messages").delete().eq("id", id)
   }
 
+  // Barrios para «Por dónde sales» (04/12/2026): los que tienen más locales en tu ciudad. Se piden al abrir Cuenta.
+  useEffect(() => {
+    if (tab !== "cuenta" || zoneOptions !== null) return
+    let cancelled = false
+    const city = readRememberedCity() ?? "barcelona"
+    selectAllPages((from, to) => supabase.from("clubs").select("neighborhood, city, latitude, longitude").eq("hidden", false).order("id").range(from, to))
+      .then((res) => {
+        if (cancelled) return
+        const rows = ((res.data || []) as unknown as Record<string, unknown>[]).filter((c) => cityOfClub(c as never) === city)
+        setZoneOptions(homeZoneChips(rows as never, 12).map((z) => ({ slug: z.slug, name: z.name })))
+        // (en tus gustos se guarda el nombre del barrio)
+      })
+      .catch(() => !cancelled && setZoneOptions([]))
+    return () => {
+      cancelled = true
+    }
+  }, [tab, zoneOptions])
+
+  // Imagen para stories (04/12/2026): se dibuja al abrir Logros con tus noches y tus locales de este mes (o de siempre, si este
+  // mes aún no has salido) para que al tocar «Compartir» se abra el menú del móvil al instante.
+  useEffect(() => {
+    if (tab !== "logros" || ownerClub || organizer || story || storyJob.current || checkinStats === null) return
+    storyJob.current = true
+    setStoryBusy(true)
+    ;(async () => {
+      const lv = getLevelStatus(xp, levelKey, levelSince)
+      const cityName = CITIES[readRememberedCity() ?? "barcelona"].name
+      const monthKey = nightDate().slice(0, 7)
+      const monthRows = checkinRows.filter((r) => r.checkin_date?.startsWith(monthKey))
+      const rows = monthRows.length > 0 ? monthRows : checkinRows
+      const monthName = new Date(`${monthKey}-15T12:00:00`).toLocaleDateString(toDateLocale(locale), { month: "long" })
+      const title = (monthRows.length > 0 ? t("profilePage.shareMonthTitle").replace("{month}", monthName) : t("profilePage.shareAllTitle")).replace("{city}", cityName)
+      const lines: StoryLine[] = []
+      if (rows.length === 0) {
+        lines.push({ text: t("profilePage.shareNew") })
+      } else {
+        const nights = new Set(rows.map((r) => r.checkin_date)).size
+        const counts = new Map<number, number>()
+        for (const r of rows) counts.set(r.club_id, (counts.get(r.club_id) || 0) + 1)
+        lines.push({ big: String(nights), text: nights === 1 ? t("profilePage.shareNight") : t("profilePage.shareNights") })
+        lines.push({ big: String(counts.size), text: counts.size === 1 ? t("profilePage.shareVenue") : t("profilePage.shareVenues") })
+        const topId = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
+        if (topId) {
+          const { data: top } = await supabase.from("clubs").select("name").eq("id", topId).maybeSingle()
+          const name = (top as { name?: string } | null)?.name
+          if (name) lines.push({ text: t("profilePage.shareTop"), strong: name })
+        }
+      }
+      const blob = await drawStoryImage({
+        title,
+        username: username ? `@${username}` : t("profilePage.bandClub"),
+        levelName: t(`levels.${lv.current.key}`),
+        levelColor: lv.current.color,
+        clubLabel: t("profilePage.bandClub"),
+        memberLabel: memberNo ? t("profilePage.bandMember").replace("{n}", String(memberNo).padStart(4, "0")) : null,
+        lines,
+        footer: t("profilePage.shareFooter"),
+        site: "noctuaapp.com",
+      })
+      if (blob) setStory({ blob, url: URL.createObjectURL(blob) })
+    })()
+      .catch(() => {})
+      .finally(() => {
+        storyJob.current = false
+        setStoryBusy(false)
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, checkinStats, story])
+
+  useEffect(() => () => {
+    if (story) URL.revokeObjectURL(story.url)
+  }, [story])
+
+  const shareStory = async () => {
+    if (!story) return
+    setStoryNote("")
+    const res = await shareStoryImage(story.blob, "noctua-mi-noche.png")
+    if (res === "downloaded") setStoryNote(t("profilePage.shareSaved"))
+  }
+
   if (loading) {
     return (
       <>
@@ -637,6 +775,10 @@ function ProfileInner() {
   // que Noc se quedara fijo en el color de Élite y que el XP mostrado no coincidiera con la
   // insignia. Ahora el admin ve su nivel y su XP real, igual que cualquier usuario.
   const level = getLevelStatus(xp, levelKey, levelSince)
+  // Dueño de un local (04/12/2026): no lleva pulsera ni gana XP (supabase/160); lleva la acreditación de su local, sin la
+  // pestaña Logros. Su color es el violeta de Noctua en vez del de un nivel.
+  const isOwner = !!ownerClub || !!organizer
+  const accent = isOwner ? "#a08bff" : level.current.color
   const fmtN = (n: number) => n.toLocaleString(toDateLocale(locale))
 
   // Tu historia en una frase (30/11/2026): «14 noches fuera, 9 locales distintos y 4 días seguidos entrando.»
@@ -724,7 +866,7 @@ function ProfileInner() {
   type TabDef = { id: "noche" | "logros" | "buzon" | "cuenta"; label: string; badge: number }
   const tabs: TabDef[] = [
     { id: "noche", label: t("profilePage.tabNight"), badge: 0 },
-    { id: "logros", label: t("profilePage.tabAchievements"), badge: 0 },
+    ...(isOwner ? [] : [{ id: "logros" as const, label: t("profilePage.tabAchievements"), badge: 0 }]),
     { id: "buzon", label: t("profilePage.tabInbox"), badge: unreadCount },
     { id: "cuenta", label: t("profilePage.tabAccount"), badge: 0 },
   ]
@@ -748,7 +890,7 @@ function ProfileInner() {
         style={{
           backgroundColor: "#16132a",
           backgroundImage: [
-            `radial-gradient(95% 300px at 50% 240px, color-mix(in oklab, ${level.current.color} 16%, transparent) 0%, transparent 72%)`,
+            `radial-gradient(95% 300px at 50% 240px, color-mix(in oklab, ${accent} 16%, transparent) 0%, transparent 72%)`,
             "radial-gradient(120% 520px at 15% 0%, rgba(124, 92, 255, 0.22) 0%, transparent 70%)",
             "linear-gradient(180deg, #231c40 0px, #1c1734 560px, #16132a 1200px)",
           ].join(", "),
@@ -761,7 +903,7 @@ function ProfileInner() {
                 color de tu nivel, así se nota de un vistazo sin tener que entrar a mirarlo. */}
             <label
               className="group relative flex h-20 w-20 shrink-0 cursor-pointer items-center justify-center rounded-full ring-[3px] ring-offset-2 ring-offset-night"
-              style={{ ["--tw-ring-color" as any]: level.current.color }}
+              style={{ ["--tw-ring-color" as any]: accent }}
               aria-label={t("profilePage.changePhoto")}
             >
               {avatarUrl ? (
@@ -784,7 +926,42 @@ function ProfileInner() {
 
         </section>
 
-        {/* La pulsera de socio: lo primero que se ve (30/11/2026). Al tocarla, la pestaña Logros. */}
+        {/* La pulsera de socio: lo primero que se ve (30/11/2026). Al tocarla, la pestaña Logros.
+            Si eres dueño de un local, en su lugar tu acreditación de local (04/12/2026), que lleva a «Mi club». */}
+        {organizer && !ownerClub ? (
+          <div className="mx-auto max-w-3xl">
+            <OwnerPass
+              clubName={organizer.count > 1 ? t("profilePage.passEvents").replace("{n}", String(organizer.count)) : organizer.title}
+              clubImage={organizer.image}
+              passLabel={t("profilePage.passLabelOrganizer")}
+              roleLabel={t("profilePage.passRoleOrganizer")}
+              status={ownerUnread > 0 ? (ownerUnread === 1 ? t("profilePage.ownerCardUnreadOne") : t("profilePage.ownerCardUnreadMany").replace("{n}", String(ownerUnread))) : null}
+              statusTone={ownerUnread > 0 ? "warn" : "dim"}
+              href="/mi-festival"
+              ariaLabel={t("profilePage.passAriaOrganizer")}
+            />
+          </div>
+        ) : ownerClub ? (
+          <div className="mx-auto max-w-3xl">
+            <OwnerPass
+              clubName={ownerClub.name}
+              clubImage={ownerClub.image}
+              passLabel={t("profilePage.passLabel")}
+              roleLabel={t("profilePage.passRole")}
+              status={
+                ownerClub.hidden
+                  ? t("profilePage.ownerCardHidden")
+                  : ownerUnread > 0
+                    ? ownerUnread === 1
+                      ? t("profilePage.ownerCardUnreadOne")
+                      : t("profilePage.ownerCardUnreadMany").replace("{n}", String(ownerUnread))
+                    : null
+              }
+              statusTone={ownerClub.hidden || ownerUnread > 0 ? "warn" : "dim"}
+              ariaLabel={t("profilePage.passAria").replace("{club}", ownerClub.name)}
+            />
+          </div>
+        ) : (
         <div className="mx-auto max-w-3xl">
           <Wristband
             color={level.current.color}
@@ -795,9 +972,11 @@ function ProfileInner() {
             onClick={() => openTab("logros")}
           />
         </div>
+        )}
 
-        {/* Tu historia, en una frase */}
+        {/* Tu historia, en una frase (los dueños no: no tienen nivel ni XP) */}
         <section className="mx-auto max-w-3xl px-4">
+          {!isOwner && (
           <p className="mt-9 text-[17px] leading-relaxed text-zinc-300">
             {storyLine}{" "}
             {level.unlocksAt ? (
@@ -807,7 +986,7 @@ function ProfileInner() {
             ) : level.next ? (
               <span>
                 {nextParts[0]}
-                <span className="font-bold" style={{ color: level.current.color }}>
+                <span className="font-bold" style={{ color: accent }}>
                   {nextParts[1]}
                 </span>
                 {nextParts[2]}
@@ -816,6 +995,41 @@ function ProfileInner() {
               <span>{t("levels.maxLevel")}</span>
             )}
           </p>
+          )}
+
+          {/* Tus gustos (04/12/2026): de un vistazo, y a un toque de cambiarlos en Cuenta. */}
+          <div className={`${isOwner ? "mt-7" : "mt-4"} flex flex-wrap items-center gap-2`}>
+            {hasTastes(tastes) ? (
+              <>
+                {tastes.music.map((m) => (
+                  <span key={`m-${m}`} className="rounded-2xl bg-[#f472b6]/[0.14] px-3 py-1.5 text-[13px] font-semibold text-[#f9a8d4]">
+                    {styleName(m)}
+                  </span>
+                ))}
+                {tastes.zones.map((z) => (
+                  <span key={`z-${z}`} className="rounded-2xl bg-[#60a5fa]/[0.14] px-3 py-1.5 text-[13px] font-semibold text-[#93c5fd]">
+                    {z}
+                  </span>
+                ))}
+                {tastes.budget && tastes.budget !== "any" && (
+                  <span className="rounded-2xl bg-[#34d399]/[0.14] px-3 py-1.5 text-[13px] font-semibold text-[#6ee7b7]">
+                    {tastes.budget === "free" ? t("profilePage.budgetFree") : t("profilePage.budget15")}
+                  </span>
+                )}
+                <button type="button" onClick={goToTastes} className="px-1 py-1.5 text-[13px] font-semibold text-brand-soft hover:underline">
+                  {t("profilePage.tastesChange")}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={goToTastes}
+                className="rounded-2xl border border-dashed border-white/25 px-3.5 py-2 text-[13px] font-semibold text-zinc-200 transition hover:border-brand/60 hover:bg-white/[0.04]"
+              >
+                {t("profilePage.tastesEmpty")}
+              </button>
+            )}
+          </div>
         </section>
 
         {/* Si eres dueño de un local, tu local va aquí, justo después de tu pulsera (30/11/2026). */}
@@ -823,30 +1037,8 @@ function ProfileInner() {
           {/* Propietario de un club: su club, a un toque (antes solo había una casilla pequeña más abajo). */}
           {ownerClub && (
             <section aria-label={t("profilePage.ownerCardKicker")} className="mt-6 overflow-hidden rounded-card border border-brand/40 bg-brand/[0.07]">
-              <div className="flex items-center gap-4 p-4 sm:p-5">
-                {ownerClub.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={ownerClub.image} alt="" className="h-16 w-16 shrink-0 rounded-card border border-white/10 object-cover" />
-                ) : (
-                  <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-card border border-white/10 bg-white/[0.04] text-zinc-300">
-                    <Building2 size={26} aria-hidden="true" />
-                  </span>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-semibold text-brand-soft">{t("profilePage.ownerCardKicker")}</p>
-                  <h2 className="truncate text-lg font-semibold text-ink">{ownerClub.name}</h2>
-                  {ownerClub.hidden ? (
-                    <p className="mt-0.5 text-sm text-warn">{t("profilePage.ownerCardHidden")}</p>
-                  ) : ownerUnread > 0 ? (
-                    <Link href="/mi-club#mensajes" className="mt-0.5 inline-block text-sm font-semibold text-warn underline underline-offset-4">
-                      {ownerUnread === 1 ? t("profilePage.ownerCardUnreadOne") : t("profilePage.ownerCardUnreadMany").replace("{n}", String(ownerUnread))}
-                    </Link>
-                  ) : (
-                    <p className="mt-0.5 text-sm text-zinc-400">{t("profilePage.ownerCardSub")}</p>
-                  )}
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2 border-t border-white/10 p-3 sm:grid-cols-4">
+              {/* 04/12/2026: el nombre, la foto y los avisos del local van ya en la acreditación de arriba; aquí, los atajos. */}
+              <div className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-4">
                 <Link href="/mi-club" className="btn-pill btn-primary px-3 py-2.5 text-center text-sm">
                   {t("profilePage.ownerCardManage")}
                 </Link>
@@ -910,9 +1102,9 @@ function ProfileInner() {
 
         {/* Pestañas */}
         <div className="mx-auto mt-8 max-w-3xl px-4">
-          <div role="tablist" aria-label={t("profilePage.tabsLabel")} className="grid grid-cols-4 gap-1 rounded-2xl bg-surface p-1">
+          <div role="tablist" aria-label={t("profilePage.tabsLabel")} className={`grid ${isOwner ? "grid-cols-3" : "grid-cols-4"} gap-1 rounded-2xl bg-surface p-1`}>
             {tabs.map((tb) => {
-              const on = tab === tb.id
+              const on = (isOwner && tab === "logros" ? "noche" : tab) === tb.id
               return (
                 <button
                   key={tb.id}
@@ -934,7 +1126,7 @@ function ProfileInner() {
           </div>
         </div>
 
-        {tab === "noche" && (
+        {(tab === "noche" || (isOwner && tab === "logros")) && (
           <div id="panel-noche" role="tabpanel" aria-labelledby="tab-noche">
         {/* Locales que sigues (29/11/2026): los ves de un vistazo y entras a su ficha. Solo los ves tú. */}
         <section className="mx-auto mt-8 max-w-3xl px-4" aria-labelledby="following-title">
@@ -1015,7 +1207,7 @@ function ProfileInner() {
           </div>
 
           {/* Noctadex: los locales donde has hecho check-in y cuántas veces (ocultable). */}
-          {userId && <CheckInDex userId={userId} />}
+          {userId && !isOwner && <CheckInDex userId={userId} />}
 
           <div className={card}>
             <h2 className={`${h2} mb-4`}>{t("profilePage.recent")}</h2>
@@ -1058,7 +1250,7 @@ function ProfileInner() {
           </div>
         )}
 
-        {tab === "logros" && (
+        {tab === "logros" && !isOwner && (
           <div id="panel-logros" role="tabpanel" aria-labelledby="tab-logros">
             <section className="mx-auto mt-8 max-w-3xl px-4">
               <h2 className="font-display text-4xl font-extrabold tracking-tight" style={{ color: level.current.color }}>
@@ -1092,6 +1284,30 @@ function ProfileInner() {
                   <span>{t("profilePage.levelAt").replace("{level}", t(`levels.${level.next.key}`)).replace("{n}", level.next.min.toLocaleString(toDateLocale(locale)))}</span>
                 </div>
               )}
+
+              {/* Compartir en stories (04/12/2026): la imagen con tu pulsera, tus noches y tus locales de este mes. */}
+              <div className="mt-6 flex items-center gap-4 rounded-[20px] border border-white/10 bg-white/[0.04] p-4">
+                <div className="relative aspect-[9/16] w-[72px] shrink-0 overflow-hidden rounded-xl bg-[#1a1530] ring-1 ring-white/10">
+                  {story && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={story.url} alt={t("profilePage.shareAlt")} className="h-full w-full object-cover" />
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold text-ink">{t("profilePage.shareTitle")}</p>
+                  <p className="mt-0.5 text-sm leading-snug text-zinc-400">{t("profilePage.shareSub")}</p>
+                  <button
+                    type="button"
+                    onClick={shareStory}
+                    disabled={!story}
+                    className="mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-night transition hover:bg-zinc-200 disabled:opacity-60"
+                  >
+                    <Share2 size={15} aria-hidden="true" />
+                    {story ? t("profilePage.shareCta") : t("profilePage.sharePreparing")}
+                  </button>
+                  {storyNote && <p className="mt-2 text-xs text-zinc-300">{storyNote}</p>}
+                </div>
+              </div>
 
               {/* Qué te da tu pulsera y qué te dará la siguiente (las ventajas de Club Noctua; «Pronto» las que aún no están activas) */}
               <ul className="mt-5 rounded-[18px] bg-surface px-4">
@@ -1321,6 +1537,81 @@ function ProfileInner() {
 
         {tab === "cuenta" && (
           <section id="panel-cuenta" role="tabpanel" aria-labelledby="tab-cuenta" className="mx-auto mt-8 max-w-3xl space-y-5 px-4">
+          {/* Tus gustos (04/12/2026, SQL 159): lo que encaja sale antes en «Esta noche» y tiene más papeletas en Sorpréndeme. */}
+          <div id="gustos" className={`${card} scroll-mt-24`}>
+            <h2 className={h2}>{t("profilePage.tastesTitle")}</h2>
+            <p className="mt-1 text-sm text-zinc-400">{t("profilePage.tastesSub")}</p>
+
+            <h3 className="mb-2 mt-5 text-[13px] font-semibold text-zinc-300">{t("profilePage.tastesMusic")}</h3>
+            <div className="flex flex-wrap gap-2">
+              {TASTE_MUSIC.map((m) => {
+                const on = tastes.music.includes(m)
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => toggleTaste("music", m)}
+                    className={`h-[38px] rounded-full px-3.5 text-[13px] font-semibold transition ${
+                      on ? "bg-[#f472b6] text-[#2a0716]" : "border border-white/15 text-zinc-200 hover:bg-white/5"
+                    }`}
+                  >
+                    {styleName(m)}
+                  </button>
+                )
+              })}
+            </div>
+
+            <h3 className="mb-2 mt-5 text-[13px] font-semibold text-zinc-300">{t("profilePage.tastesZones")}</h3>
+            <div className="flex flex-wrap gap-2">
+              {zoneOptions === null ? (
+                <p className="text-sm text-zinc-500">{t("common.loading")}</p>
+              ) : (
+                [...zoneOptions.map((z) => z.name), ...tastes.zones.filter((z) => !zoneOptions.some((o) => o.name === z))].map((name) => {
+                  const on = tastes.zones.includes(name)
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleTaste("zones", name)}
+                      className={`h-[38px] rounded-full px-3.5 text-[13px] font-semibold transition ${
+                        on ? "bg-[#60a5fa] text-[#051a33]" : "border border-white/15 text-zinc-200 hover:bg-white/5"
+                      }`}
+                    >
+                      {name}
+                    </button>
+                  )
+                })
+              )}
+            </div>
+
+            <h3 className="mb-2 mt-5 text-[13px] font-semibold text-zinc-300">{t("profilePage.tastesBudget")}</h3>
+            <div role="group" aria-label={t("profilePage.tastesBudget")} className="grid grid-cols-3 gap-1 rounded-2xl bg-white/[0.05] p-1">
+              {(
+                [
+                  ["free", t("profilePage.budgetFree")],
+                  ["15", t("profilePage.budget15")],
+                  ["any", t("profilePage.budgetAny")],
+                ] as const
+              ).map(([key, label]) => {
+                const on = tastes.budget === key
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => pickBudget(key)}
+                    className={`h-10 rounded-xl text-[13px] font-semibold transition ${on ? "bg-[#34d399] text-[#062b1e]" : "text-zinc-200 hover:bg-white/5"}`}
+                  >
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
+            {tastesError && <p className="mt-3 text-sm text-red-300">{t("profilePage.tastesError")}</p>}
+          </div>
+
           {/* Avisos de los locales que sigues: se pueden apagar por tipo (SQL 153) */}
           <div className={card}>
             <h2 className={h2}>{t("profilePage.alertsTitle")}</h2>

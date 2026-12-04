@@ -115,12 +115,14 @@ export type SurpriseInput = {
   seen: number[]
   rand?: () => number
   isOpen?: (club: Club) => boolean | null
+  /** Tus gustos (lib/tastes.ts, 04/12/2026): cuánto encaja cada local. Solo da más papeletas; no quita a nadie. */
+  tasteBoost?: (club: Club) => number
 }
 
 export type SurpriseResult = { club: Club; note: SurpriseNote; candidates: Club[] }
 
 export function pickSurprise(input: SurpriseInput): SurpriseResult | null {
-  const { clubs, mood, extras, zone, near, pos, denied, seen, rand = Math.random, isOpen = effectiveOpenNow } = input
+  const { clubs, mood, extras, zone, near, pos, denied, seen, rand = Math.random, isOpen = effectiveOpenNow, tasteBoost } = input
 
   // Los locales de ambiente LGTBI+ solo salen si se marca ese filtro, y los clubs swinger nunca: aquí no hay filtro para ellos
   // y no son una sorpresa para cualquiera (28/11/2026). Se quitan antes de todo, así tampoco salen en los planes de reserva.
@@ -179,6 +181,7 @@ export function pickSurprise(input: SurpriseInput): SurpriseResult | null {
   const weight = (c: Club) => {
     let w = 1 + (c.trending ? 1.5 : 0) + (c.verified ? 0.5 : 0) + (Number(c.rating) || 3.5) / 5
     if (mood !== "any") w *= 1 + Math.min(moodScore(c, mood), 3) * 0.5
+    if (tasteBoost) w *= 1 + Math.min(tasteBoost(c), 3) * 0.6
     if (near) {
       const d = clubDistance(c, pos)
       if (d !== null) w *= 1 + 1.5 * (1 - Math.min(d, 6000) / 6000)

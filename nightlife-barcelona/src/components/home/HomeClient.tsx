@@ -14,6 +14,7 @@ import ReferralBanner from "./ReferralBanner"
 import WelcomeChallenge from "../nightlife/WelcomeChallenge"
 import TopPicks from "./TopPicks"
 import LocalDelDia from "./LocalDelDia"
+import { tasteScore, useTastes } from "../../lib/tastes"
 import type { ActivePicks } from "../../lib/picks"
 import StylesSection from "./StylesSection"
 import HomeGetHome from "./HomeGetHome"
@@ -165,10 +166,15 @@ export default function HomeClient({
   }
   const featureOf = (c: Club): FeatureLevel | null => (featured.get(Number(c.id)) === "top" ? "top" : null)
 
+  // Tus gustos (Perfil › Cuenta, 04/12/2026): lo que encaja con tu música, tus barrios y tu presupuesto sale antes en el
+  // carrusel. No quita nada: solo pesa más al barajar. Los «Muy destacados» de pago siguen los primeros.
+  const tastes = useTastes()
+
   const tonight = useMemo(() => {
     const byDistance = (arr: Club[]) =>
       geo.pos ? [...arr].filter((c) => dist(c) !== null).sort((a, b) => (dist(a) as number) - (dist(b) as number)) : arr
-    const weighted = (arr: Club[]) => weightedOrder(arr, { seed, id: (c) => c.id, weight: (c) => Math.max(1, quality(c)) ** 1.5 })
+    const weighted = (arr: Club[]) =>
+      weightedOrder(arr, { seed, id: (c) => c.id, weight: (c) => Math.max(1, quality(c)) ** 1.5 * (1 + Math.min(tasteScore(c, tastes), 3) * 0.8) })
 
     if (zoneName && zone) {
       const inside = ranked.filter((c) => inZone(c, zone))
@@ -184,7 +190,7 @@ export default function HomeClient({
     const pool = anyOpen ? weighted(open) : weighted(ranked)
     return { anyOpen, list: topFeatured(byDistance(pool).slice(0, 10)) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ranked, openMap, geo.pos, seed, zone, zoneName, featured])
+  }, [ranked, openMap, geo.pos, seed, zone, zoneName, featured, tastes])
 
   const pickZone = (slug: string, name: string) => {
     const next = zone === slug ? null : slug

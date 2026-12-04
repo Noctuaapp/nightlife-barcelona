@@ -108,6 +108,24 @@ export const XP_AMOUNTS = {
   dailyLogin: 2, // entrar en la app un día más seguido del anterior (racha diaria de inicios de sesión)
 }
 
+// Dueños de un local y organizadores de eventos (04/12/2026, supabase/160 y 161): no ganan XP ni llevan pulsera. La base de
+// datos ya no les suma nada; esto además evita llamar a award_xp y enseñar un «+5 XP» que no se va a sumar. Se mira una vez
+// por sesión.
+const ownerCache = new Map<string, Promise<boolean>>()
+export function ownsVenue(supabase: SupabaseClient, userId: string): Promise<boolean> {
+  let p = ownerCache.get(userId)
+  if (!p) {
+    const has = (table: "clubs" | "events") =>
+      Promise.resolve(supabase.from(table).select("id").eq("owner_user_id", userId).limit(1)).then(
+        ({ data, error }) => !error && Array.isArray(data) && data.length > 0,
+        () => false,
+      )
+    p = Promise.all([has("clubs"), has("events")]).then(([club, event]) => club || event)
+    ownerCache.set(userId, p)
+  }
+  return p
+}
+
 // Llama a la función de Postgres award_xp(), que inserta la fila en xp_events (con protección
 // de duplicados vía índice único) y solo si es la primera vez suma el XP a profiles.xp.
 // Devuelve awarded:true si esta llamada concretó una subida de XP nueva (útil para mostrar un
@@ -122,6 +140,7 @@ export async function awardXp(
     amount: number
   }
 ): Promise<{ awarded: boolean; error: any }> {
+  if (await ownsVenue(supabase, params.userId)) return { awarded: false, error: null }
   const { data, error } = await supabase.rpc("award_xp", {
     p_user_id: params.userId,
     p_action_type: params.actionType,

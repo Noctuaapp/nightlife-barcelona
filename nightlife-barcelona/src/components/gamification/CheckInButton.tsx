@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { supabase } from "../../lib/supabase"
-import { awardXp, XP_AMOUNTS } from "../../lib/xp"
+import { awardXp, ownsVenue, XP_AMOUNTS } from "../../lib/xp"
 import XpBurst from "../mascot/XpBurst"
 import BadgeToast from "../mascot/BadgeToast"
 import { evaluateBadges } from "../../lib/badges"
@@ -47,6 +47,8 @@ function distanceInMeters(lat1: number, lon1: number, lat2: number, lon2: number
 export default function CheckInButton({ clubId, latitude, longitude, variant = "full" }: CheckInButtonProps) {
   const { t } = useLanguage()
   const [userId, setUserId] = useState<string | null>(null)
+  // Dueño de un local: hace check-in como cualquiera, pero sin XP (supabase/160), así que no se le promete XP.
+  const [owner, setOwner] = useState(false)
   const [checkedInToday, setCheckedInToday] = useState(false)
   const [loading, setLoading] = useState(true)
   const [working, setWorking] = useState(false)
@@ -70,6 +72,7 @@ export default function CheckInButton({ clubId, latitude, longitude, variant = "
       const { data } = await supabase.auth.getUser()
       if (!data.user) { setLoading(false); return }
       setUserId(data.user.id)
+      ownsVenue(supabase, data.user.id).then(setOwner)
 
       const today = nightDate()
       const { data: existing } = await supabase
@@ -213,7 +216,8 @@ export default function CheckInButton({ clubId, latitude, longitude, variant = "
 
         setCheckedInToday(true)
         setWorking(false)
-        if (res.awarded) {
+        // Los dueños de un local no ganan XP (supabase/160): no se les enseña el «+XP».
+        if (res.awarded && !(userId && (await ownsVenue(supabase, userId)))) {
           setJustEarned(true)
           setTimeout(() => setJustEarned(false), 2500)
         }
@@ -239,7 +243,7 @@ export default function CheckInButton({ clubId, latitude, longitude, variant = "
       <button
         onClick={handleCheckIn}
         disabled={working || checkedInToday}
-        title={!checkedInToday ? t("checkin.hint").replace("{xp}", String(XP_AMOUNTS.checkin)) : undefined}
+        title={!checkedInToday && !owner ? t("checkin.hint").replace("{xp}", String(XP_AMOUNTS.checkin)) : undefined}
         className={`${
           tile
             ? "relative flex h-full w-full flex-col items-center justify-center gap-1.5 rounded-ctl px-2 py-3 text-xs"
@@ -282,7 +286,7 @@ export default function CheckInButton({ clubId, latitude, longitude, variant = "
       {checkedInToday && noteSaved && (
         <p className={`mt-2 text-center text-xs text-open ${tile ? "col-span-full mt-0" : ""}`}>{t("checkin.noteDone")}</p>
       )}
-      {!checkedInToday && !tile && (
+      {!checkedInToday && !tile && !owner && (
         <p className="mt-2 text-center text-xs leading-snug text-zinc-400">
           {t("checkin.hint").replace("{xp}", String(XP_AMOUNTS.checkin))}
           {" · "}

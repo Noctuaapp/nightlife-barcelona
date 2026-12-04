@@ -20,6 +20,7 @@ import { effectiveHoursStatus, effectiveOpenNow } from "../../lib/scheduleNotice
 import { createSlug } from "../../lib/slug"
 import { zonesPresent } from "../../lib/zones"
 import { FALLBACK_IMAGE } from "../../lib/fallbackImage"
+import { tasteScore, useTastes } from "../../lib/tastes"
 import { formatDistance, walkingDirectionsUrl, walkingMinutes } from "../../lib/geo"
 import { clubDistance, hasFreeEntry, MOOD_IDS, moodScore, NO_EXTRAS, pickSurprise, type Extras, type Mood, type SurpriseNote } from "../../lib/surprise"
 import { fetchCityClubsFor, useSelectedCity } from "../../lib/previewCity"
@@ -179,6 +180,8 @@ export default function SurpriseMe({ clubs: baseClubs }: { clubs: Club[] }) {
   const [trail, setTrail] = useState<{ items: Club[]; at: number }>({ items: [], at: -1 })
   const [seen, setSeen] = useState<number[]>([])
   const [alts, setAlts] = useState<Club[]>([])
+  // Tus gustos (Perfil › Cuenta, 04/12/2026): lo que encaja tiene más papeletas en la ruleta.
+  const tastes = useTastes()
   const bodyRef = useRef<HTMLDivElement>(null)
   const [note, setNote] = useState<SurpriseNote>("")
   const [revealed, setRevealed] = useState(false)
@@ -250,7 +253,17 @@ export default function SurpriseMe({ clubs: baseClubs }: { clubs: Club[] }) {
   const draw = useCallback(
     (over: Partial<Filters> = {}, fresh = false) => {
       const f: Filters = { mood, extras, zone, near, pos, ...over }
-      const res = pickSurprise({ clubs, mood: f.mood, extras: f.extras, zone: f.zone, near: f.near, pos: f.pos, denied, seen: fresh ? [] : seen })
+      const res = pickSurprise({
+        clubs,
+        mood: f.mood,
+        extras: f.extras,
+        zone: f.zone,
+        near: f.near,
+        pos: f.pos,
+        denied,
+        seen: fresh ? [] : seen,
+        tasteBoost: (c) => tasteScore(c, tastes),
+      })
       clearSpin()
       if (!res) {
         setPhase("empty")
@@ -291,7 +304,7 @@ export default function SurpriseMe({ clubs: baseClubs }: { clubs: Club[] }) {
       setPhase("spin")
       timers.current.push(setTimeout(finish, ROULETTE_MS + ROULETTE_HOLD))
     },
-    [clubs, mood, extras, zone, near, pos, denied, seen, clearSpin]
+    [clubs, mood, extras, zone, near, pos, denied, seen, clearSpin, tastes]
   )
 
   // Al abrir ya hay sitio: no hay formulario previo.

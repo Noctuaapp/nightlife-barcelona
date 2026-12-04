@@ -1196,4 +1196,7 @@ a.ess-pin:hover, a.ess-pin:focus-visible { transform: translate(-50%, -50%) scal
 @keyframes ldd-out { to { opacity: 0; transform: translateY(16px); } }
 .ldd-card { animation: ldd-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .ldd-card.ldd-out { animation: ldd-out 0.22s ease-in both; }
+/* Marco dorado fino de la tarjeta (04/12/2026): la distingue del resto sin gritar. */
+.ldd-frame { box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(245, 197, 66, 0.28); }
+.ldd-frame::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1px rgba(245, 197, 66, 0.28); }
 @media (prefers-reduced-motion: reduce) { .ldd-card, .ldd-card.ldd-out { animation: none; } }
