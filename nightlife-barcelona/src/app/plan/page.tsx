@@ -394,6 +394,15 @@ function seededJitter(id: unknown, seed: number): number {
   return ((h >>> 0) % 1000) / 125 // 0–8, como el Math.random() * 8 de antes
 }
 
+// Columnas que pide el plan (05/12/2026, aviso de Supabase por tráfico de salida). Antes pedía "*" de clubs, eventos y esenciales:
+// también la galería de fotos y la descripción larga de cada local (más de 1 MB por visita) que el plan no enseña. Son todas las
+// columnas menos esas pesadas y los datos internos. Si una columna nueva hace falta en el plan, hay que añadirla aquí.
+const PLAN_CLUB_FIELDS =
+  "id, name, slug, image, music, neighborhood, city, address, latitude, longitude, hidden, live_status, live_status_updated_at, queue, price, hours, open_days, trending, sold_out, age_min, lgtbi_friendly, swinger_friendly, metro_lines, night_buses, rating, google_rating, google_review_count, dress_code, verified, vip_tables, people, terrace, smoking_area, table_booking, venue_type, has_foosball, discount_info, free_entry_info, audience, cigarette_machine, darts, karaoke, live_music, latin_music, dj, dance_floor, cloakroom, food, shisha, wheelchair_accessible, sports_tv, hot_shows, cocktails, games, temporarily_closed, schedule_notices, birthdays, private_events, venue_rental, tickets_url, flash_promo, flash_promo_night"
+const PLAN_EVENT_FIELDS =
+  "id, title, slug, club_id, club_name, artist, music, date, date_end, start_time, end_time, price, price_tiers, ticket_url, image, featured, sold_out, address, latitude, longitude, vip_tables, recurring, google_rating"
+const PLAN_ESSENTIAL_FIELDS = "id, name, category, latitude, longitude"
+
 export default function PlanPage() {
   const { t, locale } = useLanguage()
   // Barcelona, o la ciudad que el admin tenga en vista previa (lib/previewCity.ts): el plan solo propone locales de esa ciudad.
@@ -438,15 +447,26 @@ export default function PlanPage() {
     let alive = true
     const empty = Promise.resolve({ data: [] as any[] })
     Promise.all([
-      fetchCityClubsFor(city, "*").then((rows) => ({ data: rows as any[] })),
+      fetchCityClubsFor(city, PLAN_CLUB_FIELDS).then((rows) => ({ data: rows as any[] })),
       // Eventos oculto (lib/featureFlags.ts): el plan solo propone clubs y esenciales.
-      EVENTS_HIDDEN || city !== "barcelona" ? empty : supabase.from("events").select("*").eq("hidden", false).order("date", { ascending: true }),
-      scopeToCity(supabase.from("essentials").select("*").in("category", ["Food", "Supermarket"]), city),
+      // Si falta alguna columna de la lista (no debería), se repite con todas, como antes.
+      EVENTS_HIDDEN || city !== "barcelona"
+        ? empty
+        : (async () => {
+            const ask = (cols: string) => supabase.from("events").select(cols).eq("hidden", false).order("date", { ascending: true })
+            const res = await ask(PLAN_EVENT_FIELDS)
+            return res.error ? await ask("*") : res
+          })(),
+      (async () => {
+        const ask = (cols: string) => scopeToCity(supabase.from("essentials").select(cols).in("category", ["Food", "Supermarket"]), city)
+        const res = await ask(PLAN_ESSENTIAL_FIELDS)
+        return res.error ? await ask("*") : res
+      })(),
     ]).then(([{ data: clubsData }, { data: eventsData }, { data: essentialsData }]) => {
       if (!alive) return
       setClubs((clubsData || []).filter((c: any) => cityOfClub(c) === city))
-      setEvents(eventsData || [])
-      setNearbyEssentials(essentialsOfCity((essentialsData || []).map(cleanEssential), city))
+      setEvents((eventsData || []) as any[])
+      setNearbyEssentials(essentialsOfCity(((essentialsData || []) as any[]).map(cleanEssential), city))
       setLoading(false)
     })
     return () => {

@@ -97,6 +97,30 @@ export default function AdminDashboardPage() {
   // «Hoy» de Madrid, vivo: si la pantalla se queda abierta pasada la medianoche, se vuelve a pedir la semana (antes se quedaba en ayer).
   const todayNow = useMadridToday()
   const [users, setUsers] = useState<{ total: number; new7: number; active7: number } | null>(null)
+  // Ahora mismo (05/12/2026, supabase/163): personas con Noctua abierto en los últimos 5 minutos. Se refresca cada 30 s
+  // mientras la pestaña está a la vista. null = cargando; "missing" = falta el SQL.
+  type Live = { now: number; with_account: number; from_app: number; last_30m: number; pages: { path: string; people: number }[]; countries: { country: string; people: number }[] }
+  const [live, setLive] = useState<Live | "missing" | null>(null)
+  useEffect(() => {
+    let alive = true
+    const load = () => {
+      if (document.visibilityState !== "visible") return
+      supabase.rpc("admin_live_now").then(({ data, error }) => {
+        if (!alive) return
+        if (error || !data) setLive("missing")
+        else setLive(data as Live)
+      })
+    }
+    load()
+    const id = window.setInterval(load, 30000)
+    document.addEventListener("visibilitychange", load)
+    return () => {
+      alive = false
+      window.clearInterval(id)
+      document.removeEventListener("visibilitychange", load)
+    }
+  }, [])
+
   // Personas con la app instalada (04/12/2026, supabase/155). null = cargando; "missing" = falta el SQL.
   const [app, setApp] = useState<{ people: number; active_7d: number; new_7d: number; confirmed: number } | "missing" | null>(null)
   useEffect(() => {
@@ -374,6 +398,38 @@ export default function AdminDashboardPage() {
 
   return (
     <AdminShell title="Resumen" subtitle="Lo que pide atención, cómo va la semana y el estado de la web.">
+      {/* 0. Ahora mismo (05/12/2026): cuánta gente hay en la web en este momento. */}
+      <section aria-label="Ahora mismo" className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[20px] border border-open/25 bg-open/[0.06] px-5 py-4 sm:px-6">
+        <div className="flex items-center gap-3">
+          <span aria-hidden="true" className="relative flex h-3 w-3">
+            <span className="absolute inline-flex h-full w-full rounded-full bg-open opacity-60 motion-safe:animate-ping" />
+            <span className="relative inline-flex h-3 w-3 rounded-full bg-open" />
+          </span>
+          <p className="text-sm text-zinc-300">
+            <span className="mr-1.5 text-3xl font-extrabold tabular-nums text-ink">{live === null ? "…" : live === "missing" ? "—" : live.now}</span>
+            {live !== null && live !== "missing" && live.now === 1 ? "persona en Noctua ahora mismo" : "personas en Noctua ahora mismo"}
+          </p>
+        </div>
+        {live && live !== "missing" && (
+          <>
+            <p className="text-xs leading-relaxed text-zinc-400">
+              {live.with_account} con cuenta · {live.from_app} desde la app · {live.last_30m} en la última media hora
+            </p>
+            {live.pages.length > 0 && (
+              <ul className="flex flex-wrap gap-1.5" aria-label="Qué están mirando">
+                {live.pages.map((p) => (
+                  <li key={p.path} className="rounded-full bg-white/[0.06] px-2.5 py-1 text-[11px] text-zinc-300">
+                    {p.path === "/" ? "Portada" : p.path} <span className="font-bold text-ink">{p.people}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+        {live === "missing" && <p className="text-xs text-warn">Falta ejecutar supabase/163_personas_ahora_mismo.sql.</p>}
+        <p className="ml-auto text-[11px] text-zinc-500">Últimos 5 min · se actualiza solo · cuentas tú también</p>
+      </section>
+
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* 1. Pendiente: lo primero en móvil; a la derecha de la gráfica en ordenador */}
         <Panel aria-labelledby="pending-h" pad="p-0" className="lg:col-start-2 lg:row-start-1">

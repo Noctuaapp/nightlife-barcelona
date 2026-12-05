@@ -34,14 +34,32 @@ export type NitbusSummary = { codes: string[]; first: { stop: string; d: number 
 type StopRow = { name: string; lines: string[]; lat: number; lon: number }
 type LineRow = { code: string; stop: (StopRow & { d: number }) | null }
 
-// Paradas en memoria durante la visita: si se abren varias fichas seguidas no se vuelven a pedir.
-let stopsCache: StopRow[] | null = null
-async function loadStops(): Promise<StopRow[]> {
-  if (stopsCache) return stopsCache
+// Paradas alrededor del sitio (05/12/2026, aviso de Supabase por tráfico de salida). Antes se pedían las más de mil paradas de
+// Nitbus de la ciudad en cada ficha; ahora solo las de un cuadrado de MAX_STOP_FOR_LINE_METERS alrededor, que son las únicas que
+// se usan (las líneas salen de las paradas a menos de NEAR_METERS y la parada que se enseña está a menos de 1,5 km). Se
+// recuerdan durante la visita por si se vuelve a la misma ficha.
+const stopsCache = new Map<string, StopRow[]>()
+async function loadStops(lat: number, lng: number): Promise<StopRow[]> {
+  const key = `${lat.toFixed(4)},${lng.toFixed(4)}`
+  const hit = stopsCache.get(key)
+  if (hit) return hit
+  const meters = MAX_STOP_FOR_LINE_METERS + 100
+  const dLat = meters / 111_000
+  const dLon = meters / (111_000 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)))
   const data = await fetchAllPages((from, to) =>
-    supabase.from("essentials").select("name, subcategory, latitude, longitude").eq("category", "Nitbus").eq("hidden", false).order("id").range(from, to)
+    supabase
+      .from("essentials")
+      .select("name, subcategory, latitude, longitude")
+      .eq("category", "Nitbus")
+      .eq("hidden", false)
+      .gte("latitude", lat - dLat)
+      .lte("latitude", lat + dLat)
+      .gte("longitude", lng - dLon)
+      .lte("longitude", lng + dLon)
+      .order("id")
+      .range(from, to)
   )
-  stopsCache = (data as Record<string, unknown>[])
+  const stops = (data as Record<string, unknown>[])
     .filter((e) => e.latitude && e.longitude && e.subcategory)
     .map((e) => ({
       name: String(e.name || ""),
@@ -49,7 +67,8 @@ async function loadStops(): Promise<StopRow[]> {
       lat: Number(e.latitude),
       lon: Number(e.longitude),
     }))
-  return stopsCache
+  if (stops.length > 0) stopsCache.set(key, stops)
+  return stops
 }
 
 // Paradas y tiempo aproximado de cada línea (tabla de recorridos, supabase/61). Solo se piden las
@@ -108,7 +127,7 @@ export default function NitbusNearby({
 
   useEffect(() => {
     let cancelled = false
-    loadStops().then((stops) => {
+    loadStops(lat, lng).then((stops) => {
       if (cancelled) return
       const withDist = stops.map((s) => ({ ...s, d: distanceInMeters(lat, lng, s.lat, s.lon) }))
       const codes = new Set<string>()

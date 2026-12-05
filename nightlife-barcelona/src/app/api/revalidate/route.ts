@@ -1,6 +1,7 @@
 import { revalidatePath } from "next/cache"
 import { NextRequest } from "next/server"
 import { createClient } from "@supabase/supabase-js"
+import { clearServerClubsMemo } from "../../../lib/clubQueries"
 
 // El admin y "mi club" guardan directamente contra Supabase desde el navegador, así que Next no
 // se entera del cambio: las páginas públicas (listados y fichas) son estáticas con un `revalidate`
@@ -59,6 +60,8 @@ export async function POST(request: NextRequest) {
   const paths = Array.isArray((body as { paths?: unknown })?.paths) ? (body as { paths: unknown[] }).paths : []
   const valid = paths.filter(isAllowedPath)
 
+  // La lista de locales que el servidor guarda 90 s (lib/clubQueries.ts) se vacía: la página que se regenere ahora lee el cambio.
+  clearServerClubsMemo()
   for (const path of valid.slice(0, MAX_PATHS)) revalidatePath(path)
 
   return Response.json({ revalidated: true, paths: valid })

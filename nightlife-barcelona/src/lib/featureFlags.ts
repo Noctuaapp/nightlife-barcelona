@@ -14,8 +14,9 @@
 //     (components/system/EventsPreviewCookie.tsx).
 //   - Siguen igual las noches de club (/club-event/...) y su bloque «Qué está pasando» en la portada.
 // Cuando la agenda esté lista, pon esto en false y todo vuelve a la normalidad.
+// 05/12/2026: abierto («cómo activo los eventos para que ya sean visibles»). Para volver a esconderlo, true.
 // (Tipado como boolean para que TypeScript no trate el valor como una constante fija.)
-export const EVENTS_HIDDEN: boolean = true
+export const EVENTS_HIDDEN: boolean = false
 
 // MANANEO_HIDDEN (05/11/2026): el apartado «Mañaneo» (sitios de afterhour para seguir cuando sale el sol) vive
 // dentro de Eventos y está en construcción. Mientras valga true:

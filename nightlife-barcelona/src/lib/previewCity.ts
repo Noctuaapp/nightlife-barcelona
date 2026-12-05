@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { CITIES, type CityKey } from "./cities"
 import { useCityScope } from "./cityScope"
 import { supabase } from "./supabase"
-import { clubsOfCity, type DbRow } from "./clubQueries"
+import { clubsOfCity, missingColumnFrom, type DbRow } from "./clubQueries"
 import { selectAllPages } from "./fetchAll"
 
 // Ciudad en pantalla y vista previa (14/11/2026).
@@ -24,6 +24,21 @@ export function useSelectedCity(): CityKey {
 
 const PAGE = 1000
 
+// Si alguna columna pedida no existe en la base de datos, se repite la consulta sin ella (05/12/2026). Antes se pedía directamente
+// "*" (todas las columnas, con la galería de fotos y la descripción larga de cada local: más de 1 MB en cada visita), y eso pasaba
+// siempre porque la lista del listado llevaba una columna («badges») que no existe. Solo si aun así falla se piden todas.
+async function askWithoutMissing<R extends { error: unknown }>(fields: string, ask: (cols: string) => PromiseLike<R>): Promise<R> {
+  let cols = fields.split(",").map((c) => c.trim()).filter(Boolean)
+  for (let attempt = 0; attempt < 6 && cols.length > 0; attempt++) {
+    const res = await ask(cols.join(", "))
+    if (!res.error) return res
+    const missing = missingColumnFrom(String((res.error as { message?: string })?.message || ""))
+    if (!missing || !cols.includes(missing)) break
+    cols = cols.filter((c) => c !== missing)
+  }
+  return ask("*")
+}
+
 /**
  * Todos los locales de una ciudad (por el texto de su ciudad), ocultos incluidos. Pide de 1000 en 1000 (el tope de
  * Supabase por consulta). Si alguna columna de la lista no existe todavía en la base de datos, repite con todas.
@@ -33,8 +48,7 @@ export async function fetchCityClubs(cityName: string, fields: string): Promise<
   for (let page = 0; page < 8; page++) {
     const from = page * PAGE
     const ask = (cols: string) => supabase.from("clubs").select(cols).ilike("city", cityName).order("id").range(from, from + PAGE - 1)
-    let res: { data: unknown; error: unknown } = await ask(fields)
-    if (res.error) res = await ask("*")
+    const res: { data: unknown; error: unknown } = await askWithoutMissing(fields, ask)
     if (res.error) break
     const rows = (res.data || []) as DbRow[]
     out.push(...rows)
@@ -51,8 +65,7 @@ export async function fetchCityClubs(cityName: string, fields: string): Promise<
 export async function fetchCityClubsFor(city: CityKey, fields: string): Promise<DbRow[]> {
   if (CITIES[city].prelaunch) return clubsOfCity(await fetchCityClubs(CITIES[city].name, fields), city)
   const ask = (cols: string) => selectAllPages((from, to) => supabase.from("clubs").select(cols).eq("hidden", false).order("id").range(from, to))
-  let res = await ask(fields)
-  if (res.error) res = await ask("*")
+  const res = await askWithoutMissing(fields, ask)
   return clubsOfCity(((res.data || []) as unknown as DbRow[]), city)
 }
 

@@ -5,7 +5,7 @@ import EventsExplorer from "../../components/nightlife/EventsExplorer"
 import EventsComingSoon from "../../components/nightlife/EventsComingSoon"
 import MananeoSection from "../../components/nightlife/MananeoSection"
 import { fetchCityEvents } from "../../lib/cityEvents"
-import { EVENT_IMAGE_FALLBACK, parsePriceEUR, safeJsonLd } from "../../lib/structuredData"
+import { EVENT_IMAGE_FALLBACK, eventEndDateTime, eventEndedDaysAgo, madridDateTime, parsePriceEUR, safeJsonLd } from "../../lib/structuredData"
 import { createSlug } from "../../lib/slug"
 import { EVENTS_HIDDEN } from "../../lib/featureFlags"
 
@@ -57,7 +57,8 @@ export default async function EventsPage() {
     "@context": "https://schema.org",
     "@type": "ItemList",
     itemListElement: (events || [])
-      .filter((event) => !!event.date && !!event.title)
+      // 05/12/2026: sin los ya acabados (Google no quiere eventos pasados en la lista).
+      .filter((event) => !!event.date && !!event.title && !eventEndedDaysAgo(event, 0))
       .slice(0, 30)
       .map((event, index) => {
         const price = parsePriceEUR(event.price)
@@ -69,7 +70,8 @@ export default async function EventsPage() {
             name: event.title,
             url: `https://www.noctuaapp.com/event/${event.slug || createSlug(event.title)}`,
             image: event.image || EVENT_IMAGE_FALLBACK,
-            startDate: event.date,
+            startDate: madridDateTime(event.date, event.start_time),
+            endDate: eventEndDateTime(event),
             eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
             eventStatus: "https://schema.org/EventScheduled",
             location: {

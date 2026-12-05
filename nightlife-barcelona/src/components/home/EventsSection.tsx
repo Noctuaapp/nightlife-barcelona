@@ -12,7 +12,7 @@ import { useGeolocation } from "../../lib/useGeolocation"
 import { distanceInMeters, formatDistance } from "../../lib/geo"
 import Icon from "../ui/Icon"
 import { EVENTS_HIDDEN } from "../../lib/featureFlags"
-import { eventHappensOn, eventInHomeWindow, nightDateMadrid } from "../../lib/homeEvents"
+import { addDaysYmd, eventHappensOn, eventInHomeWindow, HOME_EVENTS_DAYS_AHEAD, nightDateMadrid } from "../../lib/homeEvents"
 
 type Event = {
   id: number
@@ -41,6 +41,13 @@ type Event = {
   kind: "event" | "club_event"
 }
 
+// Columnas de las tarjetas (05/12/2026, aviso de Supabase por tráfico de salida). Antes se pedían todas las columnas de TODOS los
+// eventos (también los pasados y los de dentro de meses) en cada visita a la portada, para enseñar como mucho tres de los próximos
+// días. Ahora solo llegan los que caen cerca de esa ventana (con un día de margen por cada lado) y las columnas que se usan; el
+// filtro exacto de «Qué está pasando» se hace igual que antes, aquí abajo.
+const HOME_EVENT_FIELDS =
+  "id, title, slug, club_id, club_name, artist, music, date, date_end, start_time, end_time, price, ticket_url, image, featured, sold_out, latitude, longitude"
+
 export default function EventsSection() {
   const [events, setEvents] = useState<Event[]>([])
   const [selectedCategory, setSelectedCategory] = useState("All")
@@ -67,10 +74,23 @@ export default function EventsSection() {
       // pasando esta noche. club_events no tiene columna "hidden" (nada la filtra en ningún sitio
       // del código) ni lat/lng propia, así que esas se añaden sin coordenadas: no entran en el
       // filtro "Cerca" pero sí en el resto.
+      const night = nightDateMadrid()
+      const from = addDaysYmd(night, -1)
+      const to = addDaysYmd(night, HOME_EVENTS_DAYS_AHEAD + 1)
+      const askEvents = (cols: string) =>
+        supabase
+          .from("events")
+          .select(cols)
+          .eq("hidden", false)
+          .lte("date", to)
+          .or(`date_end.gte.${from},date.gte.${from}`)
+          .order("date", { ascending: true })
       const [eventsRes, clubEventsRes] = await Promise.all([
         // Eventos oculto (lib/featureFlags.ts): solo se enseñan las noches de club.
-        EVENTS_HIDDEN ? Promise.resolve({ data: [] as any[] }) : supabase.from("events").select("*").eq("hidden", false).order("date", { ascending: true }),
-        supabase.from("club_events").select("*").order("date", { ascending: true }),
+        EVENTS_HIDDEN
+          ? Promise.resolve({ data: [] as any[] })
+          : askEvents(HOME_EVENT_FIELDS).then((res) => (res.error ? askEvents("*") : res)),
+        supabase.from("club_events").select("*").gte("date", from).lte("date", to).order("date", { ascending: true }),
       ])
       const fromEvents: Event[] = (eventsRes.data || []).map((e) => ({ ...e, kind: "event" }))
       const fromClubEvents: Event[] = (clubEventsRes.data || []).map((ce) => ({

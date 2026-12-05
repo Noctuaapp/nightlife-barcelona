@@ -73,11 +73,19 @@ export default function ClubTransport({ club }: { club: ClubLike }) {
     setMetroTonight(getMetroTonight(city))
     if (!hasCoords) return
     let cancelled = false
+    // Solo las paradas a menos de MAX_RANK_METERS (un cuadrado alrededor del local), 05/12/2026: antes llegaban todas las de la
+    // ciudad en cada ficha para quedarse con la más cercana. El resultado es el mismo.
+    const dLat = MAX_RANK_METERS / 111_000
+    const dLon = MAX_RANK_METERS / (111_000 * Math.max(0.2, Math.cos((lat * Math.PI) / 180)))
     supabase
       .from("essentials")
       .select("name, address, latitude, longitude")
       .eq("category", "Taxi")
       .eq("hidden", false)
+      .gte("latitude", lat - dLat)
+      .lte("latitude", lat + dLat)
+      .gte("longitude", lng - dLon)
+      .lte("longitude", lng + dLon)
       .then(({ data }) => {
         if (cancelled || !data) return
         const best = (data as Record<string, unknown>[])

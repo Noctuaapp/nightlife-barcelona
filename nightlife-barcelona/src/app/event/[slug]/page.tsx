@@ -8,7 +8,7 @@ import EventPageContent from "../../../components/nightlife/EventPageContent"
 import { EditAccessProvider } from "../../../components/admin/EditAccess"
 import { supabase } from "../../../lib/supabase"
 import { findBySlug } from "../../../lib/slugLookup"
-import { EVENT_IMAGE_FALLBACK, parsePriceEUR, safeJsonLd } from "../../../lib/structuredData"
+import { EVENT_IMAGE_FALLBACK, eventEndDateTime, eventEndedDaysAgo, madridDateTime, parsePriceEUR, safeJsonLd } from "../../../lib/structuredData"
 
 // ISR: la ficha se genera la primera vez que alguien la pide y se sirve ya hecha durante 6 h
 // (antes se generaba de cero en cada visita, consultando la base de datos cada vez).
@@ -50,6 +50,9 @@ export async function generateMetadata({ params }: EventPageProps): Promise<Meta
   return {
     title,
     description,
+    // Eventos acabados hace más de 3 días (05/12/2026): la ficha sigue abierta, pero se pide a Google que no la enseñe
+    // (como las noches de club pasadas). Así en Google solo salen eventos que aún se pueden ir a ver.
+    ...(eventEndedDaysAgo(event, 3) ? { robots: { index: false, follow: true } } : {}),
     alternates: { canonical: url },
     openGraph: {
       title,
@@ -96,7 +99,10 @@ export default async function EventPage({ params }: EventPageProps) {
     // Nunca vacío: Google exige al menos una imagen para el resultado enriquecido de evento.
     image: event.image || EVENT_IMAGE_FALLBACK,
     url: `https://www.noctuaapp.com/event/${match.canonicalSlug}`,
-    startDate: event.date || undefined,
+    // Con hora de Madrid cuando la hay (05/12/2026); antes solo el día.
+    startDate: madridDateTime(event.date, event.start_time),
+    endDate: eventEndDateTime(event),
+    ...(event.artist ? { performer: { "@type": "PerformingGroup", name: event.artist } } : {}),
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     // Antes un evento agotado se declaraba "EventCancelled" (cancelado) — Google lo mostraba como
     // cancelado. Agotado se indica en la oferta (availability), no en el estado del evento.

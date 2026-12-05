@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import Image from "../../ui/SafeImage" // <Image> que nunca deja una foto rota
+import PosterImage from "../../ui/PosterImage"
 import Icon from "../../ui/Icon"
 import { useLanguage } from "../../../context/LanguageContext"
 import { useCanEdit } from "../../admin/EditAccess"
@@ -33,6 +34,7 @@ export default function ClubGallery({
   coverAbove = false,
   hero = false,
   strip = false,
+  posterFit = false,
   fallback,
 }: {
   images: string[]
@@ -50,6 +52,9 @@ export default function ClubGallery({
   fallback?: string
   // strip (28/11/2026): la sección «Fotos» más abajo en la ficha, con las demás fotos en grande.
   strip?: boolean
+  // posterFit (05/12/2026, fichas de evento): si la portada es un cartel vertical, se ve entero sobre su propia imagen
+  // desenfocada en vez de cortarse (ui/PosterImage).
+  posterFit?: boolean
 }) {
   const { t } = useLanguage()
   const isAdmin = useCanEdit() // admin, o el dueño de esta ficha
@@ -114,7 +119,9 @@ export default function ClubGallery({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, displayImages.length])
 
-  if (displayImages.length < 2 && !canManage) return null
+  // En modo «hero» se pinta siempre (05/12/2026): con una sola foto (lo normal en un evento) la portada no salía para el
+  // público, porque esta salida, pensada para la galería de abajo, iba antes que la portada.
+  if (displayImages.length < 2 && !canManage && !hero) return null
 
   // Guarda la lista completa reordenada: la posición 0 pasa a ser la portada de verdad (columna
   // `heroField`) y el resto, la galería (columna `gallery`).
@@ -321,7 +328,11 @@ export default function ClubGallery({
               className="group relative block h-[54vh] max-h-[480px] min-h-[320px] w-full overflow-hidden bg-surface sm:h-[420px] sm:max-h-none sm:min-h-0 sm:rounded-[24px] sm:ring-1 sm:ring-white/10 lg:h-[500px]"
               aria-label={`${t("clubPage.openPhoto")} 1`}
             >
-              <Image src={cover} alt={name} fill priority sizes="(max-width: 640px) 100vw, 1150px" className="object-cover transition duration-500 group-hover:scale-[1.015]" />
+              {posterFit ? (
+                <PosterImage src={cover} alt={name} priority sizes="(max-width: 640px) 100vw, 1150px" className="transition duration-500 group-hover:scale-[1.015]" />
+              ) : (
+                <Image src={cover} alt={name} fill priority sizes="(max-width: 640px) 100vw, 1150px" className="object-cover transition duration-500 group-hover:scale-[1.015]" />
+              )}
             </button>
           )}
           {real && photos.length > 1 && (

@@ -40,8 +40,19 @@ export default function NearbyEssentials({ latitude, longitude }: { latitude: nu
     Promise.all(
       CATS.map(async (cat) => {
         // Solo los de la ciudad del local (y, con Madrid en vista previa, también los ocultos): lib/cityEssentials.ts.
+        // 05/12/2026 (aviso de Supabase por tráfico de salida): solo se piden los que caen en un cuadrado de `maxMeters` alrededor
+        // del local. Antes llegaban todos los de la ciudad en cada ficha para quedarse con uno o dos; el resultado es el mismo.
+        const dLat = cat.maxMeters / 111_000
+        const dLon = cat.maxMeters / (111_000 * Math.max(0.2, Math.cos((latitude * Math.PI) / 180)))
         const { data } = await scopeToCity(
-          supabase.from("essentials").select("name, open_hours, latitude, longitude").ilike("category", cat.key),
+          supabase
+            .from("essentials")
+            .select("name, open_hours, latitude, longitude")
+            .ilike("category", cat.key)
+            .gte("latitude", latitude - dLat)
+            .lte("latitude", latitude + dLat)
+            .gte("longitude", longitude - dLon)
+            .lte("longitude", longitude + dLon),
           cityOfClub({ latitude, longitude })
         )
         // Los cajeros con comisión alta (Euronet) no se sugieren como «el más cercano».

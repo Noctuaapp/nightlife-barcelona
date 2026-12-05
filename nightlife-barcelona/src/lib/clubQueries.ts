@@ -14,13 +14,13 @@ export const HOME_CLUB_FIELDS =
   "id, name, slug, image, neighborhood, city, address, music, price, rating, google_rating, trending, verified, hours, open_days, latitude, longitude, lgtbi_friendly, swinger_friendly, temporarily_closed, schedule_notices"
 
 export const LIST_CLUB_FIELDS =
-  "id, name, slug, image, neighborhood, city, address, music, price, hours, open_days, rating, google_rating, people, badges, terrace, vip_tables, smoking_area, table_booking, dress_code, lgtbi_friendly, swinger_friendly, verified, has_foosball, discount_info, free_entry_info, live_status, live_status_updated_at, latitude, longitude, trending, queue, age_min, audience, venue_type, cigarette_machine, darts, karaoke, live_music, latin_music, dj, dance_floor, cloakroom, food, shisha, wheelchair_accessible, sports_tv, hot_shows, cocktails, games, temporarily_closed, schedule_notices, birthdays, private_events, venue_rental"
+  "id, name, slug, image, neighborhood, city, address, music, price, hours, open_days, rating, google_rating, people, terrace, vip_tables, smoking_area, table_booking, dress_code, lgtbi_friendly, swinger_friendly, verified, has_foosball, discount_info, free_entry_info, live_status, live_status_updated_at, latitude, longitude, trending, queue, age_min, audience, venue_type, cigarette_machine, darts, karaoke, live_music, latin_music, dj, dance_floor, cloakroom, food, shisha, wheelchair_accessible, sports_tv, hot_shows, cocktails, games, temporarily_closed, schedule_notices, birthdays, private_events, venue_rental"
 
 // Columnas de las listas que no existen en la base de datos. Se recuerdan mientras el servidor
 // está vivo para no volver a pedirlas en cada visita.
 const missingColumns = new Set<string>()
 
-function missingColumnFrom(message: string): string | null {
+export function missingColumnFrom(message: string): string | null {
   // Mensaje de Postgres/PostgREST: 'column clubs.category does not exist'
   const m = message.match(/column\s+(?:\w+\.)?"?(\w+)"?\s+does not exist/i)
   return m ? m[1] : null
@@ -53,9 +53,43 @@ export async function fetchVisibleClubs(fields: string, city: CityFilter = "barc
   return clubsOfCity(await fetchAllVisibleClubs(fields), city)
 }
 
+// Memoria del servidor (05/12/2026). Supabase avisó de que el tráfico de salida del mes pasó del plan gratis (6,3 de 5 GB), y la
+// consulta que más se repetía era esta: unas 3.300 veces al día desde Vercel, porque cada página que se genera (fichas en cinco
+// idiomas, barrios, zonas, música, el sitemap...) pedía la lista entera de locales por su cuenta. Ahora el servidor la guarda
+// un momento y la comparten las páginas que se generan a la vez:
+//   · al publicar (next build), durante la compilación: miles de páginas con una sola consulta;
+//   · con la web en marcha, 90 segundos: cuando Google rastrea muchas páginas seguidas, comparten la misma lista. Es tan poco
+//     que un cambio en un local se ve igual que antes (y /api/revalidate la vacía al guardar desde el admin o «Mi club»).
+// En el navegador no se guarda nada. Una lista vacía o un error no se guardan: la siguiente página vuelve a preguntar.
+// Cada página recibe su propia copia de las filas, para que ninguna cambie lo que ven las demás.
+const BUILDING = process.env.NEXT_PHASE === "phase-production-build"
+const SERVER_MEMO_MS = BUILDING ? 30 * 60_000 : 90_000
+const serverMemo = new Map<string, { at: number; rows: Promise<DbRow[]> }>()
+
+/** Vacía la lista guardada en el servidor (la llama /api/revalidate al guardar un cambio). */
+export function clearServerClubsMemo(): void {
+  serverMemo.clear()
+}
+
+async function fetchAllVisibleClubs(fields: string): Promise<DbRow[]> {
+  if (typeof window !== "undefined") return fetchAllVisibleClubsNow(fields)
+  const hit = serverMemo.get(fields)
+  if (hit && Date.now() - hit.at < SERVER_MEMO_MS) return (await hit.rows).map((r) => ({ ...r }))
+  const rows = fetchAllVisibleClubsNow(fields)
+  serverMemo.set(fields, { at: Date.now(), rows })
+  try {
+    const list = await rows
+    if (list.length === 0) serverMemo.delete(fields)
+    return list.map((r) => ({ ...r }))
+  } catch (e) {
+    serverMemo.delete(fields)
+    throw e
+  }
+}
+
 // Supabase devuelve como mucho 1.000 filas por consulta: con Madrid, entre las dos ciudades se pasa de ahí, así que se pide página a
 // página (ordenado por id, para que las páginas no se pisen) hasta tenerlos todos.
-async function fetchAllVisibleClubs(fields: string): Promise<DbRow[]> {
+async function fetchAllVisibleClubsNow(fields: string): Promise<DbRow[]> {
   let cols = fields.split(",").map((c) => c.trim()).filter((c) => c && !missingColumns.has(c))
 
   for (let attempt = 0; attempt < 8; attempt++) {

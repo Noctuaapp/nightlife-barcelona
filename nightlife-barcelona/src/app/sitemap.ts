@@ -8,6 +8,7 @@ import { MADRID_BUHO_CODES, MADRID_METRO_CODES } from "../lib/madridTransit"
 import { zoneLinks, zoneSlugByName } from "../lib/zonePages"
 import { zoneOf } from "../lib/zones"
 import { EVENTS_HIDDEN } from "../lib/featureFlags"
+import { eventEndedDaysAgo } from "../lib/structuredData"
 import { NIGHT_BUS_LINES } from "../lib/nightBuses"
 import { METRO_LINE_CODES } from "../lib/metroLines"
 import { clubsOfCity, fetchVisibleClubs, LIST_CLUB_FIELDS } from "../lib/clubQueries"
@@ -80,9 +81,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const load = async (table: "clubs" | "events", nameField: "name" | "title") => {
     // Los clubs llevan también ciudad y coordenadas: así se sabe de qué ciudad es cada uno (Barcelona y Madrid van por separado).
     const place = table === "clubs" ? ", city, latitude, longitude" : ""
+    // Los eventos llevan también sus fechas (05/12/2026): los acabados hace días no se declaran. Si fallara, sin fechas.
+    const dates = table === "events" ? ", date, date_end" : ""
     // Página a página: con Barcelona y Madrid hay más de 1.000 locales y una sola consulta se cortaría sin avisar.
     const all = (cols: string) => selectAllPages((from, to) => supabase.from(table).select(cols).eq("hidden", false).order("id").range(from, to))
     // También la foto: así Google indexa las imágenes de cada ficha (sitemap de imágenes).
+    if (dates) {
+      const withDates = await all(`${nameField}, slug, image${place}${dates}`)
+      if (!withDates.error) return (withDates.data || []) as unknown as DbRow[]
+    }
     const withImage = await all(`${nameField}, slug, image${place}`)
     if (!withImage.error) return (withImage.data || []) as unknown as DbRow[]
     const withSlug = await all(`${nameField}, slug${place}`)
@@ -174,6 +181,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const eventRoutes: MetadataRoute.Sitemap = (EVENTS_HIDDEN ? ([] as typeof events) : events)
     .filter((e) => e.slug || e.title)
+    // Eventos ya acabados (hace más de 3 días) fuera: su ficha lleva noindex (05/12/2026).
+    .filter((e) => !eventEndedDaysAgo(e as { date?: string | null; date_end?: string | null }, 3))
     .map((e) => ({
       url: `${BASE_URL}/event/${e.slug || createSlug(e.title)}`,
       ...(typeof e.image === "string" && e.image.startsWith("http") ? { images: [e.image] } : {}),

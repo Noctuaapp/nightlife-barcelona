@@ -34,7 +34,8 @@ import { InlineEditText, InlineEditImage, InlineEditTiers } from "../admin/Inlin
 import { useCanEdit } from "../admin/EditAccess"
 import { safeUrl } from "../../lib/safeUrl"
 import { ticketHref } from "../../lib/affiliate"
-import { factCellClass, factsGridClass } from "../../lib/factsGrid"
+import AddToCalendar from "./AddToCalendar"
+import { supabase } from "../../lib/supabase"
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 
@@ -71,6 +72,40 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
   // La fecha depende del día en que se mira: se calcula tras montar (HTML de servidor y navegador iguales).
   const [past, setPast] = useState(false)
   useEffect(() => setPast(isEventPast(event.date, event.date_end)), [event.date, event.date_end])
+  // En curso (05/12/2026): ya ha empezado y aún dura (un festival o unas fiestas de varios días).
+  const [ongoing, setOngoing] = useState(false)
+  useEffect(() => {
+    if (!event.date || !event.date_end || event.date_end === event.date) return setOngoing(false)
+    const noon = new Date()
+    noon.setHours(12, 0, 0, 0)
+    setOngoing(dateOnly(event.date) < noon && !isEventPast(event.date, event.date_end))
+  }, [event.date, event.date_end])
+  // Cuenta atrás (05/12/2026): «Es hoy», «Mañana» o «En 6 días». Tras montar, como «terminado».
+  const [daysLeft, setDaysLeft] = useState<number | null>(null)
+  useEffect(() => {
+    if (!event.date) return setDaysLeft(null)
+    const noon = new Date()
+    noon.setHours(12, 0, 0, 0)
+    setDaysLeft(Math.round((dateOnly(event.date).getTime() - noon.getTime()) / 86_400_000))
+  }, [event.date])
+  // El local donde es (05/12/2026): si el evento está ligado a un club de Noctua, su nombre lleva a su ficha.
+  const [clubHref, setClubHref] = useState<string | null>(null)
+  useEffect(() => {
+    if (!event.club_id) return
+    let alive = true
+    supabase
+      .from("clubs")
+      .select("slug, hidden")
+      .eq("id", event.club_id)
+      .maybeSingle()
+      .then(({ data }) => {
+        const row = data as { slug?: string | null; hidden?: boolean | null } | null
+        if (alive && row?.slug && !row.hidden) setClubHref(`/clubs/${row.slug}`)
+      })
+    return () => {
+      alive = false
+    }
+  }, [event.club_id])
 
   const firstOpenTicket = (tickets || []).find((tk) => tk.external_url)
   const ticketUrl: string | null = !past && !event.sold_out ? safeUrl(firstOpenTicket?.external_url || event.ticket_url) : null
@@ -115,26 +150,28 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
   const dateLabel = event.date ? fmt(event.date) : t("eventPage.dateTbc")
   const dateEndLabel = event.date_end && event.date_end !== event.date ? fmt(event.date_end) : null
   const fullDateLabel = dateEndLabel ? `${dateLabel} – ${dateEndLabel}` : dateLabel
-  const shortDate = event.date ? (event.date_end && event.date_end !== event.date ? `${fmt(event.date, false)} – ${fmt(event.date_end, false)}` : fmt(event.date, false)) : null
+
+  // Talón de la entrada: el día en grande. Varios días: el primero y «al 8 dic» debajo; si ya ha empezado, «Hasta» y el último.
+  const shortMonth = (d: Date) => d.toLocaleDateString(toDateLocale(locale), { month: "short" }).replace(".", "")
+  const shortWeekday = (d: Date) => cap(d.toLocaleDateString(toDateLocale(locale), { weekday: "short" }).replace(".", ""))
+  const stub = (() => {
+    if (!event.date) return null
+    const start = dateOnly(event.date)
+    const end = event.date_end && event.date_end !== event.date ? dateOnly(event.date_end) : null
+    if (ongoing && end) return { top: t("eventsExplorer.until"), day: end.getDate(), month: shortMonth(end), bottom: null as string | null }
+    return {
+      top: shortWeekday(start),
+      day: start.getDate(),
+      month: shortMonth(start),
+      bottom: end ? t("eventsExplorer.toShort").replace("{d}", `${end.getDate()} ${shortMonth(end)}`) : null,
+    }
+  })()
 
   const priceTiers: { label: string; price: string }[] = Array.isArray(event.price_tiers) ? event.price_tiers : []
   const galleryImages: string[] = (Array.isArray(event.gallery) ? event.gallery : []).filter(
     (src: unknown): src is string => typeof src === "string" && src.length > 0
   )
   const allImages = Array.from(new Set([event.image, ...galleryImages].filter(Boolean))) as string[]
-
-  const quickFacts = [
-    shortDate && { key: "date", field: null, icon: "calendar", label: t("event.date"), value: past ? t("event.finishedValue") : shortDate },
-    event.start_time && {
-      key: "time",
-      field: null,
-      icon: "clock",
-      label: t("event.schedule"),
-      value: `${event.start_time}${event.end_time ? ` – ${event.end_time}` : ""}`,
-    },
-    event.price && { key: "price", field: "price", icon: "ticket", label: t("event.price"), value: isAdmin ? event.price : ct.price(event.price) },
-    event.music && { key: "music", field: "music", icon: "music", label: t("club.music"), value: isAdmin ? event.music : ct.music(event.music) },
-  ].filter(Boolean) as { key: string; field: string | null; icon: string; label: string; value: string }[]
 
   const secondaryBtn =
     "act flex items-center justify-center gap-2 rounded-ctl px-5 py-3.5 text-sm font-semibold"
@@ -152,6 +189,7 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
         <div className="relative">
           <ClubGallery
             hero
+            posterFit
             images={allImages}
             fallback={FALLBACK_IMAGE}
             name={event.title}
@@ -162,8 +200,20 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
 
         <div className="relative px-4 pt-5 sm:px-6 sm:pt-6">
           <div className="mx-auto max-w-6xl">
-            {(past || event.featured || event.sold_out || event.vip_tables) && (
+            {(past || ongoing || event.featured || event.sold_out || event.vip_tables || (daysLeft !== null && daysLeft >= 0 && daysLeft <= 30)) && (
               <div className="mb-3 flex flex-wrap gap-2">
+                {!past && !ongoing && daysLeft !== null && daysLeft >= 0 && daysLeft <= 30 && (
+                  <span className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold ${daysLeft === 0 ? "bg-open text-[#062b1e]" : "bg-white text-[#0a0910]"}`}>
+                    <Icon name="clock" className="h-3.5 w-3.5" />
+                    {daysLeft === 0 ? t("event.countdownToday") : daysLeft === 1 ? t("event.countdownTomorrow") : t("event.countdownDays").replace("{n}", String(daysLeft))}
+                  </span>
+                )}
+                {ongoing && (
+                  <span className="flex items-center gap-1.5 rounded-full bg-open px-3 py-1.5 text-xs font-bold text-[#062b1e]">
+                    <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#062b1e]" />
+                    {t("event.ongoingUntil").replace("{d}", fmt(event.date_end, false))}
+                  </span>
+                )}
                 {past && (
                   <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-zinc-300">{t("event.finished")}</span>
                 )}
@@ -192,20 +242,75 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
               <InlineEditText table="events" id={event.id} field="title" value={event.title} />
             </h1>
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-zinc-300">
-              <span className="flex items-center gap-1.5">
-                <Icon name="calendar" className="h-4 w-4 text-muted" /> {fullDateLabel}
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Icon name="map" className="h-4 w-4 text-muted" /> {venue}
-              </span>
-              {displayRating && (
-                <span className="flex items-center gap-1.5">
-                  <Stars rating={displayRating} />
-                  <span className="font-semibold text-ink">{Number(displayRating).toFixed(1)}</span>
-                  {reviewCount ? <span className="text-zinc-400">({reviewCount.toLocaleString("es-ES")})</span> : null}
-                </span>
+            {displayRating && (
+              <p className="mt-3 flex items-center gap-1.5 text-sm text-zinc-300">
+                <Stars rating={displayRating} />
+                <span className="font-semibold text-ink">{Number(displayRating).toFixed(1)}</span>
+                {reviewCount ? <span className="text-zinc-400">({reviewCount.toLocaleString("es-ES")})</span> : null}
+              </p>
+            )}
+
+            {/* LA ENTRADA (05/12/2026): fecha, hora, sitio y precio en una sola tarjeta con forma de entrada (como el «Pase de esta
+                noche» de los clubs), en vez de una línea con iconos y otra rejilla más abajo que repetía lo mismo. */}
+            <div className="relative mt-5 flex max-w-3xl overflow-hidden rounded-card border border-white/10 bg-surface">
+              {stub && (
+                <>
+                  <div className="flex w-[88px] shrink-0 flex-col items-center justify-center bg-white px-2 py-4 text-center text-[#0a0910] sm:w-[112px]">
+                    <span className="text-xs font-bold text-zinc-500">{stub.top}</span>
+                    <span className="font-display mt-1 text-[2.6rem] leading-none sm:text-5xl">{stub.day}</span>
+                    <span className="mt-1 text-sm font-bold">{stub.month}</span>
+                    {stub.bottom && <span className="mt-1 text-[11px] font-semibold leading-tight text-zinc-500">{stub.bottom}</span>}
+                  </div>
+                  <div aria-hidden="true" className="relative w-0 border-l-2 border-dashed border-white/15">
+                    <span className="absolute -left-[9px] -top-[9px] h-4 w-4 rounded-full bg-night" />
+                    <span className="absolute -bottom-[9px] -left-[9px] h-4 w-4 rounded-full bg-night" />
+                  </div>
+                </>
               )}
+              <dl className="grid min-w-0 flex-1 grid-cols-1 content-center gap-x-6 gap-y-3 p-4 sm:grid-cols-2 sm:p-5">
+                {!stub && (
+                  <div className="min-w-0">
+                    <dt className="text-xs text-zinc-400">{t("event.date")}</dt>
+                    <dd className="mt-0.5 text-sm font-semibold text-ink">{fullDateLabel}</dd>
+                  </div>
+                )}
+                {event.start_time && (
+                  <div className="min-w-0">
+                    <dt className="text-xs text-zinc-400">{t("event.time")}</dt>
+                    <dd className="mt-0.5 text-sm font-semibold text-ink">
+                      {event.start_time}
+                      {event.end_time ? ` – ${event.end_time}` : ""}
+                    </dd>
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <dt className="text-xs text-zinc-400">{t("event.venue")}</dt>
+                  <dd className="mt-0.5 text-sm font-semibold text-ink">
+                    {clubHref ? (
+                      <a href={clubHref} className="underline decoration-white/25 underline-offset-4 transition hover:decoration-white">
+                        {venue}
+                      </a>
+                    ) : (
+                      venue
+                    )}
+                  </dd>
+                  {event.address && event.address !== venue && <dd className="mt-0.5 truncate text-xs text-zinc-400">{event.address}</dd>}
+                </div>
+                {(event.price || isAdmin) && priceTiers.length === 0 && (
+                  <div className="min-w-0">
+                    <dt className="text-xs text-zinc-400">{t("event.price")}</dt>
+                    <dd className="mt-0.5 break-words text-sm font-semibold text-ink">
+                      <InlineEditText table="events" id={event.id} field="price" value={isAdmin ? event.price : ct.price(event.price)} emptyLabel="precio" />
+                    </dd>
+                  </div>
+                )}
+                {priceTiers.length > 0 && (
+                  <div className="min-w-0">
+                    <dt className="text-xs text-zinc-400">{t("event.price")}</dt>
+                    <dd className="mt-0.5 text-sm font-semibold text-ink">{priceTiers.map((p) => `${p.label} ${p.price}`).join(" · ")}</dd>
+                  </div>
+                )}
+              </dl>
             </div>
 
             <div className="mt-6 flex flex-wrap gap-3">
@@ -223,6 +328,12 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
                   <Icon name="map" className="h-4 w-4" /> {t("clubPage.directions")}
                 </a>
               )}
+              {!past && (
+                <AddToCalendar
+                  event={{ id: event.id, title: event.title, date: event.date, date_end: event.date_end, start_time: event.start_time, end_time: event.end_time, venue: event.club_name, address: event.address }}
+                  onPick={(target) => trackClick("calendar_click", { target })}
+                />
+              )}
               <button onClick={shareEvent} className={`${secondaryBtn} act-share px-4`} aria-label={t("clubPage.share")}>
                 <Icon name="share" className="h-4 w-4" />
               </button>
@@ -230,24 +341,6 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
           </div>
         </div>
       </section>
-
-      {quickFacts.length > 0 && (
-        <section className="mx-auto mt-8 max-w-6xl px-4 sm:px-6">
-          <dl className={factsGridClass(quickFacts.length)}>
-            {quickFacts.map((f, i) => (
-              <div key={f.key} className={`flex items-start gap-3 bg-surface p-4 ${factCellClass(i, quickFacts.length)}`}>
-                <Icon name={f.icon} className="mt-0.5 h-4 w-4 shrink-0 text-brand-soft" />
-                <div className="min-w-0">
-                  <dt className="text-xs text-zinc-400">{f.label}</dt>
-                  <dd className="mt-0.5 break-words text-sm font-semibold leading-snug text-ink">
-                    {f.field ? <InlineEditText table="events" id={event.id} field={f.field} value={f.value} /> : f.value}
-                  </dd>
-                </div>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
 
       {/* FOTOS (28/11/2026): sección propia con las fotos en grande; la portada va arriba. */}
       <div className="mx-auto mt-8 max-w-6xl px-4 sm:px-6">
