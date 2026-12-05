@@ -2,12 +2,14 @@
 
 import Link from "next/link"
 
-// La pulsera de socio del Club Noctua (30/11/2026, perfil nuevo). Es lo primero que se ve en el perfil: una pulsera de tela del
-// color de tu nivel, como las de los clubs y los festivales, con el búho del logo en una chapa, el nivel, «Club Noctua» y tu
-// número de socio (profiles.member_no, SQL 153). Cruza la pantalla un poco torcida y, al abrir el perfil, le pasa un brillo una
-// sola vez (nada si el móvil tiene las animaciones reducidas). Al tocarla se abre la pestaña Logros.
+// La pulsera de socio del Club Noctua (30/11/2026; rehecha el 05/12/2026, «me gusta la idea pero está mal ejecutada»).
+//
+// Antes era una tira de color que cruzaba la pantalla torcida, sobre un fondo violeta difuminado. Ahora es una pulsera de
+// festival de verdad dentro de una tarjeta: la cinta de tela del color de tu nivel (con el tejido, las costuras y el texto
+// impreso que se repite), el cierre de plástico con el búho, y debajo tu nivel en grande y tu número de socio. Al abrir el
+// perfil le pasa un brillo una sola vez (nada si el móvil tiene las animaciones reducidas). Al tocarla se abre Logros.
 
-// Texto oscuro sobre pulseras claras (Bronce, Plata, Oro, Platino, Diamante) y blanco sobre las oscuras (Zafiro, Élite).
+// Texto oscuro sobre cintas claras (Bronce, Plata, Oro, Platino, Diamante) y blanco sobre las oscuras (Zafiro, Élite).
 function inkFor(hex: string): string {
   const n = parseInt(hex.replace("#", ""), 16)
   const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
@@ -36,41 +38,79 @@ export default function Wristband({
   onClick?: () => void
 }) {
   const ink = inkFor(color)
-  const band = (
-    <span
-      className="relative flex h-[66px] items-center gap-4 overflow-hidden px-16 sm:px-24"
-      style={{
-        color: ink,
-        background: `repeating-linear-gradient(90deg, rgba(0,0,0,0.08) 0 2px, transparent 2px 7px), linear-gradient(180deg, color-mix(in srgb, ${color} 70%, white) 0%, ${color} 45%, color-mix(in srgb, ${color} 78%, black) 100%)`,
-        boxShadow: `0 14px 40px color-mix(in srgb, ${color} 28%, transparent), inset 0 2px 0 rgba(255,255,255,0.35), inset 0 -3px 0 rgba(0,0,0,0.22)`,
-      }}
-    >
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-night shadow-[inset_0_0_0_2px_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.35)]">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/noctua_owl_emblem.png" alt="" width={40} height={40} className="h-10 w-10" />
+  // El nombre del nivel en el color de la pulsera, aclarado para que se lea bien sobre fondo oscuro (Zafiro, Élite).
+  const levelInk = `color-mix(in srgb, ${color} 72%, white)`
+  const printed = Array.from({ length: 8 }, () => `${clubLabel}  ·  ${levelName}`).join("  ·  ")
+
+  const card = (
+    <span className="relative block overflow-hidden rounded-[24px] border border-white/10 bg-surface transition group-hover:border-white/20">
+      {/* La cinta */}
+      <span
+        aria-hidden="true"
+        className="relative mt-7 block h-[46px] overflow-hidden"
+        style={{
+          color: ink,
+          background: [
+            "repeating-linear-gradient(0deg, rgba(0,0,0,0.10) 0 1px, transparent 1px 3px)",
+            "repeating-linear-gradient(90deg, rgba(255,255,255,0.05) 0 1px, transparent 1px 4px)",
+            `linear-gradient(180deg, color-mix(in srgb, ${color} 74%, white) 0%, ${color} 42%, color-mix(in srgb, ${color} 76%, black) 100%)`,
+          ].join(", "),
+          boxShadow: `0 10px 28px -10px color-mix(in srgb, ${color} 55%, transparent)`,
+        }}
+      >
+        {/* Costuras */}
+        <span className="absolute inset-x-0 top-[5px] border-t border-dashed" style={{ borderColor: `color-mix(in srgb, ${ink} 30%, transparent)` }} />
+        <span className="absolute inset-x-0 bottom-[5px] border-t border-dashed" style={{ borderColor: `color-mix(in srgb, ${ink} 30%, transparent)` }} />
+        {/* Texto impreso en la tela */}
+        <span className="absolute inset-0 flex items-center whitespace-pre pl-5 text-[12px] font-extrabold tracking-[0.04em] opacity-75">{printed}</span>
+        <span className="noc-band-sheen pointer-events-none absolute inset-y-0 left-0 w-[70px]" />
       </span>
-      <span className="font-display text-xl font-extrabold tracking-tight">{levelName}</span>
-      <span className="text-[13px] font-bold opacity-80">{clubLabel}</span>
-      {memberLabel && <span className="ml-auto text-[13px] font-bold opacity-80">{memberLabel}</span>}
-      <span aria-hidden="true" className={`${memberLabel ? "" : "ml-auto "}h-10 w-[30px] shrink-0 rounded-lg bg-black/15 shadow-[inset_0_0_0_2px_rgba(0,0,0,0.2)]`} />
-      <span aria-hidden="true" className="noc-band-sheen pointer-events-none absolute inset-y-0 left-0 w-[70px]" />
+
+      {/* El cierre de plástico, con el búho */}
+      <span
+        aria-hidden="true"
+        className="absolute right-[14%] top-[13px] flex h-[66px] w-[74px] items-center justify-center rounded-[12px] border border-white/15"
+        style={{
+          background: "repeating-linear-gradient(90deg, rgba(255,255,255,0.05) 0 2px, transparent 2px 5px), linear-gradient(180deg, #2a2733, #121019)",
+          boxShadow: "0 8px 18px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.12)",
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/noctua_owl_emblem.png" alt="" width={34} height={34} className="h-[34px] w-[34px] drop-shadow-[0_0_6px_rgba(96,165,250,0.45)]" />
+      </span>
+
+      {/* Nivel y número de socio */}
+      <span className="flex items-end justify-between gap-4 px-5 pb-5 pt-5">
+        <span className="min-w-0">
+          <span className="block text-[13px] font-semibold text-zinc-400">{clubLabel}</span>
+          <span className="font-display mt-0.5 block truncate text-[2rem] leading-none" style={{ color: levelInk }}>
+            {levelName}
+          </span>
+        </span>
+        <span className="flex shrink-0 items-center gap-2 text-[13px] font-semibold text-zinc-300">
+          {memberLabel && <span className="tabular-nums">{memberLabel}</span>}
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 text-zinc-500 transition group-hover:translate-x-0.5 group-hover:text-zinc-300" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </span>
+      </span>
     </span>
   )
 
   return (
-    <div className="-mx-10 mt-8 -rotate-[4deg] sm:mx-0 sm:-rotate-[2.5deg]">
+    <div className="mt-7 px-4">
       <style>{`
-        .noc-band-sheen{background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.6),rgba(255,255,255,0));transform:translateX(-160px) skewX(-18deg);animation:noc-sheen 1.6s cubic-bezier(.4,0,.2,1) .5s 1 both}
+        .noc-band-sheen{background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));transform:translateX(-160px) skewX(-18deg);animation:noc-sheen 1.6s cubic-bezier(.4,0,.2,1) .5s 1 both}
         @keyframes noc-sheen{to{transform:translateX(min(110vw,900px)) skewX(-18deg)}}
         @media (prefers-reduced-motion:reduce){.noc-band-sheen{animation:none;opacity:0}}
       `}</style>
       {href ? (
-        <Link href={href} onClick={onClick} aria-label={ariaLabel} className="block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-soft">
-          {band}
+        <Link href={href} onClick={onClick} aria-label={ariaLabel} className="group block rounded-[24px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-soft">
+          {card}
         </Link>
       ) : (
-        <button type="button" onClick={onClick} aria-label={ariaLabel} className="block w-full rounded-sm text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-soft">
-          {band}
+        <button type="button" onClick={onClick} aria-label={ariaLabel} className="group block w-full rounded-[24px] text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-soft">
+          {card}
         </button>
       )}
     </div>
