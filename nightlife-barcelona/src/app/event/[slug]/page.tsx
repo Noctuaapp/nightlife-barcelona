@@ -8,7 +8,7 @@ import EventPageContent from "../../../components/nightlife/EventPageContent"
 import { EditAccessProvider } from "../../../components/admin/EditAccess"
 import { supabase } from "../../../lib/supabase"
 import { findBySlug } from "../../../lib/slugLookup"
-import { EVENT_IMAGE_FALLBACK, eventEndDateTime, eventEndedDaysAgo, madridDateTime, parsePriceEUR, safeJsonLd } from "../../../lib/structuredData"
+import { EVENT_IMAGE_FALLBACK, eventDescription, offerValidFrom, eventEndDateTime, eventEndedDaysAgo, madridDateTime, parsePriceEUR, safeJsonLd } from "../../../lib/structuredData"
 
 // ISR: la ficha se genera la primera vez que alguien la pide y se sirve ya hecha durante 6 h
 // (antes se generaba de cero en cada visita, consultando la base de datos cada vez).
@@ -95,7 +95,8 @@ export default async function EventPage({ params }: EventPageProps) {
     "@context": "https://schema.org",
     "@type": "Event",
     name: event.title,
-    description: event.description || undefined,
+    // Siempre presente (06/12/2026, aviso de Search Console): la del evento o una frase con nombre y sitio.
+    description: eventDescription(event),
     // Nunca vacío: Google exige al menos una imagen para el resultado enriquecido de evento.
     image: event.image || EVENT_IMAGE_FALLBACK,
     url: `https://www.noctuaapp.com/event/${match.canonicalSlug}`,
@@ -126,8 +127,9 @@ export default async function EventPage({ params }: EventPageProps) {
             "@type": "Offer",
             price: eventPrice,
             priceCurrency: "EUR",
-            url: event.ticket_url || undefined,
+            url: event.ticket_url || `https://www.noctuaapp.com/event/${match.canonicalSlug}`,
             availability: event.sold_out ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
+            validFrom: offerValidFrom(event),
           },
         }
       : {}),

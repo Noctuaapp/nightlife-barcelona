@@ -5,7 +5,7 @@ import EventsExplorer from "../../components/nightlife/EventsExplorer"
 import EventsComingSoon from "../../components/nightlife/EventsComingSoon"
 import MananeoSection from "../../components/nightlife/MananeoSection"
 import { fetchCityEvents } from "../../lib/cityEvents"
-import { EVENT_IMAGE_FALLBACK, eventEndDateTime, eventEndedDaysAgo, madridDateTime, parsePriceEUR, safeJsonLd } from "../../lib/structuredData"
+import { EVENT_IMAGE_FALLBACK, eventDescription, eventEndDateTime, eventEndedDaysAgo, madridDateTime, offerValidFrom, parsePriceEUR, safeJsonLd } from "../../lib/structuredData"
 import { createSlug } from "../../lib/slug"
 import { EVENTS_HIDDEN } from "../../lib/featureFlags"
 
@@ -68,6 +68,7 @@ export default async function EventsPage() {
           item: {
             "@type": "Event",
             name: event.title,
+            description: eventDescription(event),
             url: `https://www.noctuaapp.com/event/${event.slug || createSlug(event.title)}`,
             image: event.image || EVENT_IMAGE_FALLBACK,
             startDate: madridDateTime(event.date, event.start_time),
@@ -92,6 +93,7 @@ export default async function EventsPage() {
                     priceCurrency: "EUR",
                     url: event.ticket_url || `https://www.noctuaapp.com/event/${event.slug || createSlug(event.title)}`,
                     availability: event.sold_out ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
+                    validFrom: offerValidFrom(event),
                   },
                 }
               : {}),

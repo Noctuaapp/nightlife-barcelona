@@ -8,7 +8,7 @@ import ClubEventPageContent from "../../../components/nightlife/ClubEventPageCon
 import { EditAccessProvider } from "../../../components/admin/EditAccess"
 import { supabase } from "../../../lib/supabase"
 import { createSlug } from "../../../lib/slug"
-import { EVENT_IMAGE_FALLBACK, parsePriceEUR, safeJsonLd } from "../../../lib/structuredData"
+import { EVENT_IMAGE_FALLBACK, eventDescription, madridDateTime, offerValidFrom, parsePriceEUR, safeJsonLd } from "../../../lib/structuredData"
 
 type ClubEventPageProps = {
   params: Promise<{ id: string }>
@@ -105,11 +105,13 @@ export default async function ClubEventPage({ params }: ClubEventPageProps) {
     "@context": "https://schema.org",
     "@type": "Event",
     name: clubEvent.title,
-    description: clubEvent.description || undefined,
+    // Siempre presente (06/12/2026, aviso de Search Console): la de la noche o una frase con nombre y local.
+    description: eventDescription({ title: clubEvent.title, description: clubEvent.description, club_name: clubName }),
     // Nunca vacío: Google exige al menos una imagen para el resultado enriquecido de evento.
     image: clubEvent.image || club?.image || EVENT_IMAGE_FALLBACK,
     url: `https://www.noctuaapp.com/club-event/${clubEvent.id}`,
-    startDate: clubEvent.date ? `${clubEvent.date}${clubEvent.start_time && /^\d{1,2}:\d{2}$/.test(clubEvent.start_time) ? `T${clubEvent.start_time.padStart(5, "0")}` : ""}` : undefined,
+    // Con la hora de Madrid y su huso (+01:00 / +02:00), como en /event (06/12/2026); antes sin huso.
+    startDate: madridDateTime(clubEvent.date, clubEvent.start_time),
     eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
     eventStatus: "https://schema.org/EventScheduled",
     ...(clubEvent.artist ? { performer: { "@type": "PerformingGroup", name: clubEvent.artist } } : {}),
@@ -135,6 +137,7 @@ export default async function ClubEventPage({ params }: ClubEventPageProps) {
             priceCurrency: "EUR",
             url: clubEvent.ticket_url,
             availability: clubEvent.sold_out ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
+            validFrom: offerValidFrom(clubEvent),
           },
         }
       : {}),

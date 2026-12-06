@@ -94,6 +94,26 @@ export function eventEndDateTime(ev: { date?: string | null; date_end?: string |
   return madridDateTime(overnight ? addDay(lastDay, 1) : lastDay, ev.end_time)
 }
 
+// «description» y «validFrom» (06/12/2026). Search Console avisó de dos campos que faltaban en los eventos: «description»
+// (se omitía si el evento no tenía descripción propia) y «validFrom» dentro de «offers» (desde cuándo se puede conseguir
+// la entrada). Ahora:
+//   · description: la del evento (recortada a 500 caracteres) o, si no tiene, una frase con el nombre, el sitio y la ciudad.
+//   · validFrom: no sabemos cuándo salieron a la venta, así que se pone cuándo se publicó el evento en Noctua (created_at),
+//     que siempre es anterior a cuando la gente lo puede ver aquí. Sin created_at se omite (no se inventa).
+export function eventDescription(ev: { title?: string | null; description?: string | null; club_name?: string | null }): string {
+  const own = (ev.description || "").replace(/\s+/g, " ").trim()
+  if (own) return own.length > 500 ? own.slice(0, 499).trimEnd() + "…" : own
+  const where = ev.club_name ? ` en ${ev.club_name}` : ""
+  return `${ev.title || "Evento"}${where}, Barcelona. Fecha, horario, precio de entrada y cómo llegar, en Noctua.`
+}
+
+export function offerValidFrom(ev: { created_at?: string | null }): string | undefined {
+  const raw = ev.created_at || ""
+  if (!raw) return undefined
+  const d = new Date(raw)
+  return isNaN(d.getTime()) ? undefined : d.toISOString()
+}
+
 // ¿Acabó hace más de `days` días? (para no pedir a Google que indexe eventos ya pasados).
 export function eventEndedDaysAgo(ev: { date?: string | null; date_end?: string | null }, days: number): boolean {
   const last = (ev.date_end || ev.date || "").slice(0, 10)
