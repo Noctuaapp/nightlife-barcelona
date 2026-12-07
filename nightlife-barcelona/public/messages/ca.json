@@ -364,7 +364,7 @@
   "privacy": {
     "title": "Política de Privacitat",
     "subtitle": "Com Noctua recull, utilitza i protegeix la teva informació.",
-    "last_updated": "Última actualització: 26 de novembre de 2026",
+    "last_updated": "Última actualització: 7 de desembre de 2026",
     "s1_title": "Qui som",
     "s1_body": "Noctua (\"nosaltres\", \"el nostre\") és una plataforma de descobriment de vida nocturna centrada en Barcelona. Operem el lloc web i l'aplicació disponibles a noctuaapp.com. Per a qualsevol consulta relacionada amb privacitat, contacta'ns a {email}.",
     "s2_title": "Dades que recollim",
@@ -384,7 +384,7 @@
     "s7_items": "Accedir a les dades personals que tenim sobre tu.\nSol·licitar la correcció de dades inexactes.\nSol·licitar l'eliminació de les teves dades ('dret a l'oblit').\nOposar-te o restringir el tractament de les teves dades.\nRebre una còpia de les teves dades en un format portable.\nPresentar una reclamació davant la teva autoritat local de protecció de dades.",
     "s7_closing": "Per exercir qualsevol d'aquests drets, contacta'ns a {email}.",
     "s8_title": "Cookies i analítica",
-    "s8_body": "Utilitzem cookies essencials necessàries per a l'autenticació i la gestió de sessió, a més d'emmagatzematge local del navegador (localStorage) per recordar preferències com quins avisos ja has llegit. Utilitzem també Vercel Analytics, una eina d'analítica que no utilitza cookies de seguiment ni identifica individualment els usuaris, per entendre de forma agregada com s'utilitza la Plataforma. No utilitzem cookies publicitàries ni de seguiment entre webs. A més, Noctua registra la seva pròpia analítica d'ús amb un identificador de sessió aleatori que només existeix a la memòria de la pàgina mentre la tens oberta: per a aquesta analítica no es desa res al teu dispositiu. Per saber si diverses visites del mateix dia són de la mateixa persona, el servidor calcula un codi anònim a partir de la teva adreça IP i el teu navegador, barrejats amb una clau secreta que canvia cada dia i s'esborra l'endemà; la teva IP no es desa a l'analítica, el codi no es pot desfer i no permet reconèixer-te d'un dia per l'altre. D'aquesta mateixa connexió el servidor dedueix únicament el país (un codi de dues lletres, com «ES») i el desa amb la resta del detall d'ús; no es desa ni la IP, ni la ciutat, ni cap altra ubicació. Cap xarxa publicitària de tercers té accés a les teves dades. Amb el teu permís (bàner de galetes) desem també al teu dispositiu una marca que recorda què has votat a l'enquesta del dia, per no tornar-te-la a mostrar. Si ho rebutges no es desa res i, si no tens compte, no se't mostra l'enquesta. La marca no t'identifica ni surt del teu dispositiu, i els vots sense compte són anònims. Amb aquest mateix permís, el teu navegador desa també un codi aleatori que s'envia amb l'analítica de Noctua per saber si una persona torna un altre dia (per exemple, «el 30 % torna en 7 dies»). No surt de la teva IP, el teu correu ni cap dada teva, no permet saber qui ets i s'esborra del teu dispositiu si rebutges o retires el permís. Pots canviar la teva decisió quan vulguis a «Preferències de galetes», al peu de la pàgina.",
+    "s8_body": "Utilitzem cookies essencials necessàries per a l'autenticació i la gestió de sessió, a més d'emmagatzematge local del navegador (localStorage) per recordar preferències com quins avisos ja has llegit. Utilitzem també Vercel Analytics, una eina d'analítica que no utilitza cookies de seguiment ni identifica individualment els usuaris, per entendre de forma agregada com s'utilitza la Plataforma. No utilitzem cookies publicitàries ni de seguiment entre webs. A més, Noctua registra la seva pròpia analítica d'ús amb un identificador de sessió aleatori que només existeix a la memòria de la pàgina mentre la tens oberta: per a aquesta analítica no es desa res al teu dispositiu. Per saber si diverses visites del mateix dia són de la mateixa persona, el servidor calcula un codi anònim a partir de la teva adreça IP i el teu navegador, barrejats amb una clau secreta que canvia cada dia i s'esborra l'endemà; la teva IP no es desa a l'analítica, el codi no es pot desfer i no permet reconèixer-te d'un dia per l'altre. D'aquesta mateixa connexió el servidor dedueix únicament el país (un codi de dues lletres, com «ES») i el desa amb la resta del detall d'ús; no es desa ni la IP, ni la ciutat, ni cap altra ubicació. Cap xarxa publicitària de tercers té accés a les teves dades. Per no repetir-te l'enquesta del dia, desem al teu dispositiu una marca amb el que ja has votat, igual que recordem quins avisos has llegit. La marca no t'identifica ni surt del teu dispositiu, i els vots sense compte són anònims. Amb el teu permís (bàner de galetes), el teu navegador desa també un codi aleatori que s'envia amb l'analítica de Noctua per saber si una persona torna un altre dia (per exemple, «el 30 % torna en 7 dies»). No surt de la teva IP, el teu correu ni cap dada teva, no permet saber qui ets i s'esborra del teu dispositiu si rebutges o retires el permís. Pots canviar la teva decisió quan vulguis a «Preferències de galetes», al peu de la pàgina.",
     "s9_title": "Serveis de tercers",
     "s9_intro": "Treballem amb els següents proveïdors per operar la Plataforma, cadascun processant dades únicament en la mesura necessària per prestar el seu servei:",
     "s9_items": "Supabase::Autenticació, base de dades, emmagatzematge d'imatges i enviament dels correus d'accés (confirmació del compte i recuperació de la contrasenya). Processa les dades d'acord amb el RGPD.\nVercel::Allotjament de l'aplicació i analítica d'ús agregada i anònima.\nMapbox::Renderitzat dels mapes dins l'app. En carregar un mapa, Mapbox pot rebre la teva adreça IP i la informació tècnica necessària per mostrar-lo.\nGoogle Places::Font de dades públiques (nom, valoració, ressenyes i fotos) de clubs, festivals i serveis essencials que mostrem a les seves fitxes. No enviem les teves dades personals a Google mitjançant aquesta integració.\nOpen-Meteo::Dades del temps que es mostren a la capçalera. El teu navegador les demana directament al seu servidor amb les coordenades de la ciutat triada (no les teves); per això Open-Meteo rep la teva adreça IP.",
@@ -1188,7 +1188,7 @@
   },
   "cookieBanner": {
     "title": "Galetes",
-    "text": "Perquè la web funcioni només fem servir l'imprescindible (la teva sessió i l'idioma). Si acceptes, també desem al teu dispositiu una marca per no repetir-te l'enquesta del dia i un codi aleatori que ens diu si tornes un altre dia (no sabem qui ets). Si ho rebutges, la web funciona igual; només que sense compte no veuràs l'enquesta del dia.",
+    "text": "Perquè la web funcioni només fem servir l'imprescindible (la teva sessió, l'idioma i quins avisos i enquestes ja has vist). Si acceptes, també desem al teu dispositiu un codi aleatori que ens diu si tornes un altre dia (no sabem qui ets). Si ho rebutges, la web funciona exactament igual.",
     "more": "Més informació",
     "accept": "Accepta",
     "reject": "Rebutja"
@@ -2247,8 +2247,8 @@
     "msg2": "Fes check-in i deixa una nota per als que vinguin. Bona pista",
     "msg3": "Munta el pla de la nit i comparteix-lo amb la colla. Zero «i què fem?»",
     "msg4": "Sense idees? Prem Sorprèn-me i deixa que Noctua decideixi. Se'n surt",
-    "msg5": "Guarda els teus locals preferits i tingues-los a mà. La teva llista VIP",
-    "msg6": "T'avisem abans que comenci l'esdeveniment que segueixes",
+    "msg5": "Segueix els teus locals i t'avisem si canvien l'horari, una sessió o treuen promo",
+    "msg6": "Desa un esdeveniment i prem «Avisa'm»: te'l recordem el mateix dia o abans",
     "msg7": "Cada local amb el seu horari, preu i com arribar-hi",
     "msg8": "Mira el temps d'aquesta nit i no te'n vagis d'heroi sense jaqueta",
     "msg9": "Mira al mapa què hi ha obert a prop. El lloc perfecte, a tocar",
@@ -2272,7 +2272,11 @@
     "msg27": "Nitbus: tria on puges i on baixes i mira només el teu tram. Ni una de més",
     "msg28": "A quina hora tanca avui el metro? Mira-ho i no et toqui tornar a peu",
     "msg29": "Entre setmana també ve de gust, xxt. Busca aquí on prendre alguna cosa",
-    "msg30": "Trobes a faltar un local de Madrid? Explica'ns-ho i el revisem, crack"
+    "msg30": "Trobes a faltar un local de Madrid? Explica'ns-ho i el revisem, crack",
+    "msg31": "Agenda d'esdeveniments: filtra per avui, aquest cap de setmana o aquest mes i afegeix-lo al calendari",
+    "msg32": "No us poseu d'acord? Crea una votació des del pla i que voti la colla, sense compte",
+    "msg33": "Digues-nos quina música t'agrada i per on surts: el que encaixi amb tu sortirà primer",
+    "msg34": "Fes check-in quan surtis i et preparem «El teu mes a Noctua» per compartir"
   },
   "reviews": {
     "title": "Opinions de Noctua",
@@ -2734,5 +2738,34 @@
     "sponsored": "Patrocinat",
     "cta": "Veure el local",
     "close": "Tancar"
+  },
+  "clubsUi": {
+    "quickFilters": "Filtres ràpids",
+    "clearSearch": "Esborrar la cerca",
+    "filters": "Filtres",
+    "now": "Ara",
+    "near": "A prop",
+    "offers": "Ofertes",
+    "styleTitle": "Estil (tria'n diversos)",
+    "vibeTitle": "Ambient",
+    "barrioTitle": "Barri (tria'n diversos)",
+    "clearFilters": "Netejar filtres",
+    "closeAndSee": "Tancar i veure {n} {word}",
+    "see": "Veure {n} {word}",
+    "clubOne": "club",
+    "clubMany": "clubs",
+    "clear": "Netejar",
+    "sort": "Ordenar",
+    "sortRecommended": "Recomanat",
+    "sortRating": "Millor valorats",
+    "sortName": "A-Z",
+    "sortDistance": "Més propers",
+    "emptyTitle": "No hi ha clubs amb aquests filtres",
+    "emptyBody": "Prova de treure algun filtre o busca un altre barri.",
+    "showMore": "Mostrar-ne més ({n} més)",
+    "attrLateBar": "Bar/pub obert després de les 2:30",
+    "attrGames": "Futbolí/Billar",
+    "attrDiscount": "Descompte avui",
+    "attrFree": "Entrada gratuïta"
   }
 }

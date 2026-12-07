@@ -7,6 +7,8 @@ import { createContext, useContext, useState, useEffect, type ReactNode } from "
 // sin textos. Ahora la primera pintura ya trae el español y los demás idiomas se cargan encima.
 import esMessages from "../../public/messages/es.json"
 import { detectBrowserLocale } from "../lib/browserLocale"
+import { usePagePath } from "../lib/pagePath"
+import { langFromPath } from "../lib/pathLang"
 
 // Idiomas de la web (los 8 del selector del menú, con su bandera).
 type Locale = "es" | "en" | "ca" | "fr" | "de" | "it" | "nl" | "pt"
@@ -58,9 +60,14 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     setLocaleState(initial ?? detectBrowserLocale())
   }, [])
 
+  // Accesibilidad, buscadores y analítica: la etiqueta <html lang> sigue al idioma elegido, salvo en las páginas
+  // internacionales (/en, /de, /fr, /it), que están escritas en su idioma y llevan ese (lib/pathLang.ts, 07/12/2026).
+  const pathname = usePagePath()
   useEffect(() => {
-    // Accesibilidad y analítica: la etiqueta <html lang> sigue al idioma elegido.
-    document.documentElement.lang = locale
+    document.documentElement.lang = langFromPath(pathname) ?? locale
+  }, [locale, pathname])
+
+  useEffect(() => {
     if (locale === FALLBACK_LOCALE) {
       setMessages(esMessages)
       return

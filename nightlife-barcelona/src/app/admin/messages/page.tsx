@@ -652,6 +652,8 @@ function formatType(type: string) {
     suggest_venue: "Sugerencia de local",
     club_partnership: "Colaboración de club",
     festival_partnership: "Colaboración de festival",
+    suggest_essential: "Sugerencia de esencial",
+    owner_access: "Quiere gestionar su local",
   }
 
   return labels[type] || type

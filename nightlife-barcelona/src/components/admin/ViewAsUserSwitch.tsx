@@ -1,6 +1,7 @@
 "use client"
 
-import { usePathname, useRouter } from "next/navigation"
+import { useRouter } from "next/navigation"
+import { usePagePath } from "../../lib/pagePath"
 import { Eye, EyeOff } from "lucide-react"
 import { useIsRealAdmin } from "../../lib/useIsAdmin"
 import { setViewAsUser, useViewAsUser } from "../../lib/viewAsUser"
@@ -15,7 +16,7 @@ const WHERE_IT_SHOWS = ["/clubs", "/club-event/", "/event/", "/events"]
 export default function ViewAsUserSwitch() {
   const isAdmin = useIsRealAdmin()
   const on = useViewAsUser()
-  const pathname = usePathname() || ""
+  const pathname = usePagePath() || ""
   const router = useRouter()
 
   if (!isAdmin) return null

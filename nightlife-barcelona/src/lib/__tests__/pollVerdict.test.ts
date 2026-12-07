@@ -41,7 +41,7 @@ describe("veredicto de la encuesta", () => {
   })
 
   it("tiene frases para todos los tramos e idiomas, y al menos dos para variar", () => {
-    for (const locale of ["es", "ca", "en"] as const) {
+    for (const locale of ["es", "ca", "en", "de", "fr", "it", "nl", "pt"] as const) {
       for (const b of BUCKETS) {
         const list = VERDICTS[locale][b]
         expect(list.length, `${locale}/${b}`).toBeGreaterThanOrEqual(2)
@@ -72,7 +72,7 @@ describe("veredicto de la encuesta", () => {
   })
 
   it("el idioma desconocido usa el inglés", () => {
-    expect(verdictText("de", 90, 100, "z").title).toBe(verdictText("en", 90, 100, "z").title)
+    expect(verdictText("ja", 90, 100, "z").title).toBe(verdictText("en", 90, 100, "z").title)
   })
 
   it("el texto para compartir lleva la opción y el porcentaje", () => {
@@ -80,6 +80,16 @@ describe("veredicto de la encuesta", () => {
     expect(t).toContain("Bailar")
     expect(t).toContain("17%")
     expect(shareText("en", "Dance", "early", 100)).not.toContain("100")
+  })
+
+  it("con las dos opciones, el texto para compartir lleva la pregunta entera", () => {
+    for (const locale of ["es", "ca", "en", "de", "fr", "it", "nl", "pt"]) {
+      const t = shareText(locale, "AAA", "minor", 33, { a: "AAA", b: "BBB" })
+      expect(t, locale).toContain("AAA")
+      expect(t, locale).toContain("BBB")
+      expect(t, locale).toContain("33%")
+      expect(t, locale).not.toMatch(/[{}]/)
+    }
   })
 
   it("el búho cambia de cara según el tramo", () => {

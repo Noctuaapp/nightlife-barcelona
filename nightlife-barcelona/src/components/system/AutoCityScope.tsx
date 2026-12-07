@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState, type ReactNode } from "react"
-import { usePathname } from "next/navigation"
+import { usePagePath } from "../../lib/pagePath"
 import { CITIES, type CityKey } from "../../lib/cities"
 import { cityForPath, readRememberedCity } from "../../lib/cityMemory"
 import { CityScope } from "../../lib/cityScope"
@@ -15,7 +15,7 @@ import { useIsAdmin } from "../../lib/useIsAdmin"
 // Lo recordado se lee ya montado: el HTML del servidor sale en Barcelona y, en una página común abierta desde Madrid, pasa a
 // Madrid al cargar (un parpadeo de la etiqueta de la cabecera, nada más).
 export default function AutoCityScope({ children }: { children: ReactNode }) {
-  const pathname = usePathname()
+  const pathname = usePagePath()
   const [remembered, setRemembered] = useState<CityKey | null>(null)
 
   useEffect(() => {

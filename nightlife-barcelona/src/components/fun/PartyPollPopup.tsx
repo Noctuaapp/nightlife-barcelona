@@ -2,16 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { usePathname } from "next/navigation"
-import { Share2, X } from "lucide-react"
+import { usePagePath } from "../../lib/pagePath"
+import { Share2, Timer, X } from "lucide-react"
 import NocOwl from "../mascot/NocOwl"
 import { useOwnLevelColor } from "../mascot/NocSays"
 import { supabase } from "../../lib/supabase"
 import { useLanguage } from "../../context/LanguageContext"
-import { isAlcoholPoll, madridDayNumber, pollOfTheDay, pollText, type PartyPoll } from "../../lib/partyPolls"
+import type { PartyPoll } from "../../lib/partyPolls"
+import { madridDayNumber } from "../../lib/partyPollDay"
 import { track } from "../../lib/track"
-import { useConsent } from "../../lib/useConsent"
-import { hasOptionalConsent } from "../../lib/consent"
 import { readLocalVotes, recordLocalVote, votedOnDay } from "../../lib/partyPollLocal"
 import { setPopupState, usePopupSlot } from "../../lib/popupGate"
 import { DOTS, dotsFilled, shareText, verdictOwlMood, verdictText } from "../../lib/pollVerdict"
@@ -24,8 +23,9 @@ import AuthGateModal from "../ui/AuthGateModal"
 //   - A todo el mundo (30/10/2026; antes solo con sesión). Con cuenta, los votos van a su cuenta
 //     (party_poll_votes) y no se guarda nada en el navegador. Sin cuenta, el voto es anónimo
 //     (party_poll_anon_votes) y para no repetirle la pregunta se guarda en el dispositivo una marca
-//     de qué votó — eso solo se hace si ha aceptado el banner de cookies (lib/consent.ts). Sin ese
-//     permiso, a quien no tiene cuenta no se le enseña la encuesta.
+//     de qué votó. Desde el 07/12/2026 esa marca ya no depende del banner de cookies (se trata como «qué avisos
+//     has visto», igual que el aviso de registro) y la encuesta sale a todo el mundo: antes, quien no aceptaba
+//     las cookies —la mayoría— no la veía nunca.
 //   - Quien juega sin cuenta no ha confirmado que es mayor de edad, así que NO recibe las preguntas
 //     que hablan de alcohol (ALCOHOL_POLL_IDS en lib/partyPolls.ts, pedido por Jordi el 30/10/2026):
 //     esas solo salen con cuenta.
@@ -59,13 +59,80 @@ const TOUCH_GUARD_MS = 700
 // vuelve a disparar, pero al día siguiente sí.
 let checkedDay: number | null = null
 
+// Las 365 preguntas en 8 idiomas pesan: se cargan aparte, la primera vez que hacen falta, y no en cada página (07/12/2026).
+type PollsLib = typeof import("../../lib/partyPolls")
+let pollsLib: PollsLib | null = null
+const loadPollsLib = async (): Promise<PollsLib> => (pollsLib ??= await import("../../lib/partyPolls"))
+
 const UI = {
-  es: { title: "¿Qué preferirías?", or: "VS", adult: "+18 · sin filtro", close: "Cerrar", yours: "Tu elección", fun: "La de hoy. Nadie ve lo que votas, solo el total. Sé sincero/a.", tomorrow: "Vuelve mañana, que la próxima es peor.", share: "Compartir", copied: "Enlace copiado", likeYou: "piensa como tú" },
-  ca: { title: "Què preferiries?", or: "VS", adult: "+18 · sense filtre", close: "Tancar", yours: "La teva tria", fun: "La d'avui. Ningú veu què votes, només el total. Sigues sincer/a.", tomorrow: "Torna demà, que la propera és pitjor.", share: "Compartir", copied: "Enllaç copiat", likeYou: "pensa com tu" },
-  en: { title: "Would you rather?", or: "VS", adult: "18+ · no filter", close: "Close", yours: "Your pick", fun: "Today's one. Nobody sees your vote, only the totals. Be honest.", tomorrow: "Come back tomorrow, the next one's worse.", share: "Share", copied: "Link copied", likeYou: "think like you" },
+  es: { title: "¿Qué preferirías?", or: "VS", adult: "+18 · sin filtro", close: "Cerrar", yours: "Tu elección", fun: "La de hoy. Nadie ve lo que votas, solo el total. Sé sincero/a.", tomorrow: "Vuelve mañana, que la próxima es peor.", share: "Compartir", copied: "Enlace copiado", likeYou: "piensa como tú", nextIn: "Sale en {t}.", left: "Quedan {t}" },
+  ca: { title: "Què preferiries?", or: "VS", adult: "+18 · sense filtre", close: "Tancar", yours: "La teva tria", fun: "La d'avui. Ningú veu què votes, només el total. Sigues sincer/a.", tomorrow: "Torna demà, que la propera és pitjor.", share: "Compartir", copied: "Enllaç copiat", likeYou: "pensa com tu", nextIn: "Surt d'aquí a {t}.", left: "Queden {t}" },
+  en: { title: "Would you rather?", or: "VS", adult: "18+ · no filter", close: "Close", yours: "Your pick", fun: "Today's one. Nobody sees your vote, only the totals. Be honest.", tomorrow: "Come back tomorrow, the next one's worse.", share: "Share", copied: "Link copied", likeYou: "think like you", nextIn: "Drops in {t}.", left: "{t} left" },
+  // 07/12/2026: el resto de idiomas de la web (antes veían la encuesta en inglés).
+  de: { title: "Was wäre dir lieber?", or: "VS", adult: "18+ · ungefiltert", close: "Schließen", yours: "Deine Wahl", fun: "Die von heute. Niemand sieht deine Stimme, nur das Ergebnis. Sei ehrlich.", tomorrow: "Komm morgen wieder, die nächste ist schlimmer.", share: "Teilen", copied: "Link kopiert", likeYou: "denken wie du", nextIn: "Kommt in {t}.", left: "Noch {t}" },
+  fr: { title: "Tu préfères ?", or: "VS", adult: "18+ · sans filtre", close: "Fermer", yours: "Ton choix", fun: "Celle du jour. Personne ne voit ton vote, seulement le total. Sois honnête.", tomorrow: "Reviens demain, la prochaine est pire.", share: "Partager", copied: "Lien copié", likeYou: "pensent comme toi", nextIn: "Elle arrive dans {t}.", left: "Encore {t}" },
+  it: { title: "Preferiresti?", or: "VS", adult: "18+ · senza filtri", close: "Chiudi", yours: "La tua scelta", fun: "Quella di oggi. Nessuno vede il tuo voto, solo il totale. Sii sincero.", tomorrow: "Torna domani, la prossima è peggio.", share: "Condividi", copied: "Link copiato", likeYou: "la pensa come te", nextIn: "Arriva tra {t}.", left: "Mancano {t}" },
+  nl: { title: "Wat heb je liever?", or: "VS", adult: "18+ · zonder filter", close: "Sluiten", yours: "Jouw keuze", fun: "Die van vandaag. Niemand ziet wat je stemt, alleen het totaal. Wees eerlijk.", tomorrow: "Kom morgen terug, de volgende is erger.", share: "Delen", copied: "Link gekopieerd", likeYou: "denkt zoals jij", nextIn: "Komt over {t}.", left: "Nog {t}" },
+  pt: { title: "O que preferias?", or: "VS", adult: "18+ · sem filtro", close: "Fechar", yours: "A tua escolha", fun: "A de hoje. Ninguém vê o teu voto, só o total. Sê sincero.", tomorrow: "Volta amanhã, que a próxima é pior.", share: "Partilhar", copied: "Link copiado", likeYou: "pensa como tu", nextIn: "Sai daqui a {t}.", left: "Faltam {t}" },
 }
+type UiLocale = keyof typeof UI
 
 type Results = { a: number; b: number }
+
+// Diseño de «cara a cara» (07/12/2026, «que sea más atractivo y visual»). Cada opción es una baldosa grande con su color
+// (A rosa y B azul, como dos equipos) y entre las dos un sello «VS». Al votar, la que elegiste se queda encendida con
+// «Tu elección», la otra se apaga, cada una se llena hasta su porcentaje y los números cuentan hasta el total. Los
+// puntos del veredicto se encienden en el color de tu lado.
+const SIDES = [
+  { from: "#d6336c", to: "#6b1f5f", glow: "rgba(214,51,108,0.5)", dot: "#ff7fb0" },
+  { from: "#0f96b0", to: "#2a3d9e", glow: "rgba(15,150,176,0.5)", dot: "#6fe2f5" },
+] as const
+
+// Cuenta de 0 al porcentaje en ~0,8 s cuando llegan los resultados (sin animación si el móvil la tiene reducida).
+function useCountUp(target: number, run: boolean): number {
+  const [value, setValue] = useState(0)
+  useEffect(() => {
+    if (!run) {
+      setValue(0)
+      return
+    }
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      setValue(target)
+      return
+    }
+    let raf = 0
+    const start = performance.now()
+    const tick = (now: number) => {
+      const k = Math.min(1, (now - start) / 800)
+      setValue(Math.round(target * (1 - Math.pow(1 - k, 3))))
+      if (k < 1) raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [target, run])
+  return value
+}
+
+// Minutos que faltan para la medianoche de Madrid, que es cuando cambia la pregunta (madridDayNumber).
+function minutesToNextPoll(now: Date = new Date()): number {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now)
+  const h = Number(parts.find((x) => x.type === "hour")?.value ?? 0)
+  const m = Number(parts.find((x) => x.type === "minute")?.value ?? 0)
+  return Math.max(1, 24 * 60 - (h * 60 + m))
+}
+function formatWait(min: number): string {
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  // Espacios que no se parten: «4 h 22 min» nunca se corta a media línea.
+  return h > 0 ? `${h}\u00a0h\u00a0${m}\u00a0min` : `${m}\u00a0min`
+}
+
+// Chispas al votar: direcciones fijas (no aleatorias, para que el render sea estable).
+const SPARKS = Array.from({ length: 12 }, (_, i) => {
+  const a = (i / 12) * Math.PI * 2
+  const r = 70 + (i % 3) * 22
+  return { dx: Math.round(Math.cos(a) * r), dy: Math.round(Math.sin(a) * r * 0.55), size: 6 + (i % 3) * 2 }
+})
 
 function localStore(): Storage | null {
   try {
@@ -76,16 +143,15 @@ function localStore(): Storage | null {
 }
 
 export default function PartyPollPopup() {
-  const pathname = usePathname() || ""
+  const pathname = usePagePath() || ""
   const { locale, t } = useLanguage()
-  const ui = locale === "es" ? UI.es : locale === "ca" ? UI.ca : UI.en
+  const ui = UI[(locale in UI ? locale : "en") as UiLocale]
 
   const [open, setOpen] = useState(false)
   const [poll, setPoll] = useState<PartyPoll | null>(null)
   const [userId, setUserId] = useState<string | null>(null)
   // true = juega sin cuenta (voto anónimo, con permiso de cookies para recordarlo).
   const [anon, setAnon] = useState(false)
-  const consent = useConsent()
   const [choice, setChoice] = useState<0 | 1 | null>(null)
   const [results, setResults] = useState<Results | null>(null)
   const [sending, setSending] = useState(false)
@@ -93,6 +159,8 @@ export default function PartyPollPopup() {
   // Puntos del veredicto encendidos (se encienden uno a uno un instante después de votar) y aviso de
   // «enlace copiado» cuando el móvil no tiene menú de compartir.
   const [dotsOn, setDotsOn] = useState(false)
+  // La barra del «tira y afloja» sale del 50/50 y se desliza hasta el reparto real un instante después de votar.
+  const [splitOn, setSplitOn] = useState(false)
   const [copied, setCopied] = useState(false)
   // Ventana de cuenta que ofrece el enlace de después de votar (solo sin cuenta).
   const [showGate, setShowGate] = useState(false)
@@ -101,6 +169,10 @@ export default function PartyPollPopup() {
   const dialogRef = useRef<HTMLDivElement>(null)
   // Noc con el color del nivel de Club Noctua de quien juega (antes salía siempre gris).
   const levelColor = useOwnLevelColor()
+  // Porcentajes que cuentan hacia arriba al ver los resultados (ver useCountUp).
+  const totalVotes = results ? results.a + results.b : 0
+  const countA = useCountUp(totalVotes ? Math.round((results!.a / totalVotes) * 100) : 0, results !== null)
+  const countB = useCountUp(totalVotes ? Math.round((results!.b / totalVotes) * 100) : 0, results !== null)
   // Sube cada vez que hay que volver a mirar (pestaña visible otra vez, sesión iniciada).
   const [recheck, setRecheck] = useState(0)
   // Cola de avisos: `waiting` = ya está preparada y va a salir; `armed` = ya pasaron los segundos de
@@ -157,17 +229,16 @@ export default function PartyPollPopup() {
       if (cancelled) return
       const today = madridDayNumber()
 
-      // Sin cuenta: solo con permiso de cookies, porque hay que recordar en el dispositivo qué se
-      // votó. Sin permiso (o sin haber contestado aún al banner) no se enseña nada y se vuelve a
-      // mirar en cuanto cambie la decisión.
+      // Sin cuenta: lo votado se recuerda en el dispositivo (lib/partyPollLocal.ts) para no repetirlo.
       if (!uid) {
-        if (!consent.ready || !consent.optional) return
         const local = readLocalVotes(localStore())
         if (votedOnDay(local, today)) {
           checkedDay = today
           return
         }
-        const todays = pollOfTheDay(new Set(Object.keys(local)), today, { allowAlcohol: false })
+        const lib = await loadPollsLib()
+        if (cancelled) return
+        const todays = lib.pollOfTheDay(new Set(Object.keys(local)), today, { allowAlcohol: false })
         if (!todays) {
           checkedDay = today
           return
@@ -190,8 +261,8 @@ export default function PartyPollPopup() {
         checkedDay = today
         return
       }
-      // Lo votado antes en este dispositivo sin cuenta (si dio permiso) tampoco se repite.
-      if (consent.optional) {
+      // Lo votado antes en este dispositivo sin cuenta tampoco se repite.
+      {
         const local = readLocalVotes(localStore())
         if (votedOnDay(local, today)) {
           checkedDay = today
@@ -199,7 +270,9 @@ export default function PartyPollPopup() {
         }
         Object.keys(local).forEach((id) => voted.add(id))
       }
-      const todays = pollOfTheDay(voted, today, { allowAlcohol: true })
+      const lib = await loadPollsLib()
+      if (cancelled) return
+      const todays = lib.pollOfTheDay(voted, today, { allowAlcohol: true })
       if (!todays) {
         checkedDay = today
         return
@@ -216,7 +289,7 @@ export default function PartyPollPopup() {
       setArmed(false)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname, recheck, consent.ready, consent.optional])
+  }, [pathname, recheck])
 
   // Sale cuando ya pasó la espera Y le toca en la cola de avisos.
   useEffect(() => {
@@ -233,10 +306,6 @@ export default function PartyPollPopup() {
   }, [open, waiting])
   useEffect(() => () => setPopupState("poll", { open: false, pending: false }), [])
 
-  // Si quien juega sin cuenta retira el permiso con la encuesta abierta, se cierra.
-  useEffect(() => {
-    if (anon && consent.ready && !consent.optional) setOpen(false)
-  }, [anon, consent.ready, consent.optional])
 
   const close = useCallback(() => setOpen(false), [])
 
@@ -244,10 +313,15 @@ export default function PartyPollPopup() {
   useEffect(() => {
     if (!results) {
       setDotsOn(false)
+      setSplitOn(false)
       return
     }
     const id = window.setTimeout(() => setDotsOn(true), 450)
-    return () => window.clearTimeout(id)
+    const split = window.setTimeout(() => setSplitOn(true), 60)
+    return () => {
+      window.clearTimeout(id)
+      window.clearTimeout(split)
+    }
   }, [results])
 
   useEffect(() => {
@@ -274,11 +348,17 @@ export default function PartyPollPopup() {
     if (!anon && !userId) return
     setSending(true)
     setChoice(picked)
+    // Un toque corto en el móvil al votar (donde se puede; en iPhone no hace nada).
+    try {
+      navigator.vibrate?.(12)
+    } catch {
+      /* sin vibración, sin problema */
+    }
     const { error } = anon
       ? await supabase.from("party_poll_anon_votes").insert({ poll_id: poll.id, choice: picked })
       : await supabase.from("party_poll_votes").insert({ poll_id: poll.id, choice: picked, user_id: userId })
     // Se recuerda en este dispositivo solo si el voto se guardó y hay permiso de cookies.
-    if (!error && hasOptionalConsent()) recordLocalVote(localStore(), poll.id, madridDayNumber())
+    if (!error) recordLocalVote(localStore(), poll.id, madridDayNumber())
     track("party_poll_vote", { itemType: "poll", itemName: poll.id, meta: { choice: picked } })
     const { data } = await supabase.rpc("party_poll_results", { p_poll_id: poll.id })
     const row = Array.isArray(data) ? data[0] : data
@@ -300,7 +380,8 @@ export default function PartyPollPopup() {
 
   if (!mounted || !open) return showGate ? gate : null
 
-  const text = poll ? pollText(poll, locale) : null
+  // pollsLib ya está cargada: `poll` solo existe después de cargarla.
+  const text = poll && pollsLib ? pollsLib.pollText(poll, locale) : null
   const total = results ? results.a + results.b : 0
   const pct = (n: number) => (total ? Math.round((n / total) * 100) : 0)
   const mineCount = results && choice !== null ? (choice === 0 ? results.a : results.b) : 0
@@ -308,7 +389,7 @@ export default function PartyPollPopup() {
 
   const shareVerdict = async () => {
     if (!verdict || !text || choice === null || !poll) return
-    const message = shareText(locale, choice === 0 ? text.a : text.b, verdict.bucket, verdict.pct)
+    const message = shareText(locale, choice === 0 ? text.a : text.b, verdict.bucket, verdict.pct, text)
     const url = `${window.location.origin}/?utm_source=poll`
     track("share_click", { itemType: "poll", itemName: poll.id })
     try {
@@ -325,40 +406,68 @@ export default function PartyPollPopup() {
   }
 
   const option = (idx: 0 | 1, label: string) => {
-    const count = results ? (idx === 0 ? results.a : results.b) : 0
-    const percent = pct(count)
+    const shownPct = idx === 0 ? countA : countB
     const mine = choice === idx
     const showing = results !== null
+    const side = SIDES[idx]
+    const faded = choice !== null && !mine
     return (
       <button
         type="button"
         onClick={() => vote(idx)}
         disabled={choice !== null || !touchReady}
         aria-pressed={mine}
-        className={`relative flex w-full items-center gap-3 overflow-hidden rounded-[20px] px-4 py-4 text-left text-[16px] font-extrabold leading-snug tracking-tight transition active:scale-[0.98] disabled:active:scale-100 ${
-          mine
-            ? "bg-white text-[#0a0910]"
-            : showing
-              ? "bg-[#1b1824] text-zinc-400 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06)]"
-              : "bg-[#23202d] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)] hover:bg-[#2c2937]"
+        className={`poll-anim relative flex min-h-[112px] w-full items-center gap-3 overflow-hidden rounded-[22px] px-5 py-5 text-left text-white transition-[filter,box-shadow,transform] duration-500 active:scale-[0.98] disabled:active:scale-100 ${
+          choice === null ? "hover:brightness-110" : ""
         }`}
+        style={{
+          background: `linear-gradient(135deg, ${side.from}, ${side.to})`,
+          // La que no elegiste conserva su color (es el que se ve en la barra), pero apagado.
+          filter: faded ? "saturate(0.35) brightness(0.62)" : "none",
+          boxShadow: mine ? `0 16px 36px -12px ${side.glow}, inset 0 0 0 2px rgba(255,255,255,0.9)` : "inset 0 0 0 1px rgba(255,255,255,0.1)",
+          animation: mine
+            ? "pollPop 0.45s cubic-bezier(.3,1.6,.5,1)"
+            : `${idx === 0 ? "pollInL" : "pollInR"} 0.55s cubic-bezier(.2,1,.3,1) ${idx === 0 ? "0s" : "0.07s"} both`,
+        }}
       >
-        {showing && (
-          <span
-            aria-hidden="true"
-            className={`absolute inset-y-0 left-0 ${mine ? "bg-[#0a0910]/10" : "bg-white/[0.06]"}`}
-            style={{ width: `${percent}%`, transition: "width 0.7s cubic-bezier(.2,.8,.2,1)" }}
-          />
+        {/* Brillo de la baldosa (arriba a la izquierda) */}
+        <span aria-hidden="true" className="pointer-events-none absolute -left-10 -top-12 h-32 w-32 rounded-full bg-white/15 blur-2xl" />
+        {/* Chispas al elegirla */}
+        {mine && (
+          <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2">
+            {SPARKS.map((k, i) => (
+              <span
+                key={i}
+                className="poll-anim absolute rounded-full"
+                style={{
+                  width: k.size,
+                  height: k.size,
+                  background: i % 2 ? "#fff" : side.dot,
+                  ["--dx" as string]: `${k.dx}px`,
+                  ["--dy" as string]: `${k.dy}px`,
+                  animation: `pollSpark 0.7s cubic-bezier(.15,.8,.3,1) ${(i % 4) * 0.02}s both`,
+                }}
+              />
+            ))}
+          </span>
         )}
-        <span className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-black ${mine ? "bg-[#0a0910] text-white" : "bg-white/10 text-white"}`}>{idx === 0 ? "A" : "B"}</span>
         <span className="relative min-w-0 flex-1">
-          <span className="block">{label}</span>
-          {showing && mine && <span className="mt-0.5 block text-xs font-bold text-[#0a0910]/60">{ui.yours}</span>}
+          <span className="block text-[17px] font-extrabold leading-snug tracking-tight [text-wrap:balance]">{label}</span>
+          {showing && mine && (
+            <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[11px] font-black text-[#0a0910]">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5L20 7" /></svg>
+              {ui.yours}
+            </span>
+          )}
         </span>
-        {showing && <span className="relative shrink-0 font-display text-xl tabular-nums">{percent}%</span>}
+        {showing && <span className="relative shrink-0 font-display text-[2.1rem] leading-none tabular-nums">{shownPct}%</span>}
       </button>
     )
   }
+
+  // Reparto para la barra: lo de A (rosa) a la izquierda, lo de B (azul) a la derecha.
+  const splitA = splitOn && results ? pct(results.a) : 50
+  const knobAt = Math.min(92, Math.max(8, splitA))
 
   return (
     <>
@@ -374,11 +483,14 @@ export default function PartyPollPopup() {
         aria-labelledby="party-poll-title"
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
-        className="relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-card border border-white/10 bg-surface p-6 shadow-2xl"
+        className="relative isolate max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-card border border-white/10 bg-surface p-6 shadow-2xl"
         // El foco va al diálogo al abrirse (para Escape y lectores de pantalla), pero sin el anillo
         // morado global de :focus-visible alrededor de toda la tarjeta.
         style={{ animation: "pollRise 0.45s cubic-bezier(.2,1.2,.4,1)", outline: "none" }}
       >
+        {/* Los dos colores de las opciones, muy suaves, en las esquinas de la tarjeta */}
+        <span aria-hidden="true" className="pointer-events-none absolute -left-20 -top-24 -z-10 h-56 w-56 rounded-full blur-3xl" style={{ background: "rgba(214,51,108,0.22)" }} />
+        <span aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-20 -z-10 h-56 w-56 rounded-full blur-3xl" style={{ background: "rgba(15,150,176,0.2)" }} />
         <button type="button" onClick={close} disabled={!touchReady} aria-label={ui.close} className="absolute right-4 top-4 rounded-full p-2 text-zinc-400 transition hover:text-ink disabled:opacity-60">
           <X className="h-5 w-5" />
         </button>
@@ -387,27 +499,55 @@ export default function PartyPollPopup() {
           <NocOwl size={56} mood={verdict ? verdictOwlMood(verdict.bucket) : "party"} levelColor={levelColor} />
           <div className="min-w-0">
             <h2 id="party-poll-title" className="font-display text-2xl text-ink">{ui.title}</h2>
-            {poll && isAlcoholPoll(poll) && (
-              <span className="mt-1 inline-block rounded-full bg-white px-2.5 py-0.5 text-[11px] font-black text-[#0a0910]">{ui.adult}</span>
-            )}
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              {poll && pollsLib?.isAlcoholPoll(poll) && (
+                <span className="inline-block rounded-full bg-white px-2.5 py-0.5 text-[11px] font-black text-[#0a0910]">{ui.adult}</span>
+              )}
+              {/* Lo que le queda a la pregunta de hoy (cambia a medianoche) */}
+              {!results && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-zinc-200 tabular-nums">
+                  <Timer size={12} aria-hidden="true" className="shrink-0" />
+                  {ui.left.replace("{t}", formatWait(minutesToNextPoll()))}
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
         {text && (
           <>
-            <div className="mt-5 flex flex-col gap-2">
+            <div className="mt-5 flex flex-col">
               {option(0, text.a)}
-              <span className="flex items-center gap-3 text-zinc-500" aria-hidden="true">
-                <span className="h-px flex-1 bg-white/10" />
-                <span className="text-xs font-black tracking-widest">{ui.or}</span>
-                <span className="h-px flex-1 bg-white/10" />
-              </span>
+              {/* Junta entre las dos: antes de votar, el sello «VS»; después, la barra del tira y afloja con el sello
+                  deslizándose hasta el reparto real (rosa = la de arriba, azul = la de abajo). */}
+              <div
+                aria-hidden="true"
+                className="relative z-10 transition-[height] duration-500 ease-out"
+                style={{ height: results ? 56 : 10 }}
+              >
+                <div
+                  className="absolute inset-x-1 top-1/2 flex h-3 -translate-y-1/2 overflow-hidden rounded-full transition-opacity duration-300"
+                  style={{ opacity: results ? 1 : 0 }}
+                >
+                  <span className="h-full" style={{ width: `${splitA}%`, background: `linear-gradient(90deg, ${SIDES[0].to}, ${SIDES[0].from})`, transition: "width 0.9s cubic-bezier(.2,.8,.2,1)" }} />
+                  <span className="h-full w-[3px] shrink-0 bg-[#0a0910]" />
+                  <span className="h-full flex-1" style={{ background: `linear-gradient(90deg, ${SIDES[1].from}, ${SIDES[1].to})` }} />
+                </div>
+                <span
+                  className={`poll-anim absolute top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white/25 bg-[#0a0910] font-display text-[15px] text-white shadow-[0_8px_20px_rgba(0,0,0,0.6)] transition-[left,rotate] duration-[900ms] ${
+                    results ? "rotate-0" : "-rotate-6"
+                  }`}
+                  style={{ left: `${knobAt}%`, transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)", animation: "pollStamp 0.5s cubic-bezier(.3,1.5,.5,1) 0.22s both" }}
+                >
+                  {ui.or}
+                </span>
+              </div>
               {option(1, text.b)}
             </div>
 
             {verdict ? (
               <div className="mt-4">
-                <div className="rounded-2xl border border-white/10 bg-[#14111c] p-4" style={{ animation: "pollRise 0.5s cubic-bezier(.2,1.2,.4,1)" }}>
+                <div className="rounded-2xl border bg-[#14111c] p-4" style={{ animation: "pollRise 0.5s cubic-bezier(.2,1.2,.4,1)", borderColor: `${SIDES[choice ?? 0].dot}40` }}>
                   <p className="font-display text-xl leading-tight text-white">{verdict.title}</p>
                   <p className="mt-1.5 text-[13px] leading-snug text-zinc-300">{verdict.line}</p>
                   {verdict.bucket !== "early" && (
@@ -416,8 +556,8 @@ export default function PartyPollPopup() {
                         {Array.from({ length: DOTS }, (_, i) => (
                           <span
                             key={i}
-                            className={`aspect-square rounded-full transition-colors duration-300 motion-reduce:transition-none ${dotsOn && i < dotsFilled(verdict.pct) ? "bg-white" : "bg-white/[0.12]"}`}
-                            style={{ transitionDelay: `${i * 35}ms` }}
+                            className={`aspect-square rounded-full transition-colors duration-300 motion-reduce:transition-none ${dotsOn && i < dotsFilled(verdict.pct) ? "" : "bg-white/[0.12]"}`}
+                            style={{ transitionDelay: `${i * 35}ms`, ...(dotsOn && i < dotsFilled(verdict.pct) ? { background: SIDES[choice ?? 0].dot } : {}) }}
                           />
                         ))}
                       </div>
@@ -433,16 +573,16 @@ export default function PartyPollPopup() {
                   <button
                     type="button"
                     onClick={shareVerdict}
-                    className="btn-pill btn-secondary inline-flex items-center justify-center gap-2 px-4 py-3 text-sm active:scale-95"
+                    className="btn-pill btn-primary inline-flex items-center justify-center gap-2 px-4 py-3 text-sm active:scale-95"
                   >
                     <Share2 size={15} aria-hidden="true" className="shrink-0" /> {copied ? ui.copied : ui.share}
                   </button>
-                  <button type="button" onClick={close} className="btn-pill btn-primary px-4 py-3 text-sm active:scale-95">
+                  <button type="button" onClick={close} className="btn-pill btn-secondary px-4 py-3 text-sm active:scale-95">
                     {ui.close}
                   </button>
                 </div>
                 <p className="mt-3 text-center text-xs leading-snug text-muted">
-                  {ui.tomorrow}
+                  {ui.tomorrow} {ui.nextIn.replace("{t}", formatWait(minutesToNextPoll()))}
                 </p>
                 {anon && !userId && (
                   <button
@@ -463,6 +603,12 @@ export default function PartyPollPopup() {
       <style>{`
         @keyframes pollFade { from { opacity: 0 } to { opacity: 1 } }
         @keyframes pollRise { from { opacity: 0; transform: translateY(24px) scale(.97) } to { opacity: 1; transform: none } }
+        @keyframes pollInL { from { opacity: 0; transform: translateX(-28px) rotate(-1.5deg) } to { opacity: 1; transform: none } }
+        @keyframes pollInR { from { opacity: 0; transform: translateX(28px) rotate(1.5deg) } to { opacity: 1; transform: none } }
+        @keyframes pollStamp { from { opacity: 0; transform: scale(2.2) } 60% { opacity: 1; transform: scale(.92) } to { opacity: 1; transform: scale(1) } }
+        @keyframes pollPop { 0% { transform: scale(1) } 40% { transform: scale(1.035) } 100% { transform: scale(1) } }
+        @keyframes pollSpark { from { opacity: 1; transform: translate(-50%, -50%) scale(1) } to { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.4) } }
+        @media (prefers-reduced-motion: reduce) { .poll-anim { animation: none !important } }
       `}</style>
     </div>,
     document.body

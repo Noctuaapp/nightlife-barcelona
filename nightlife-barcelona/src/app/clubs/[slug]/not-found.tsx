@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { usePathname } from "next/navigation"
+import { usePagePath } from "../../../lib/pagePath"
 import Header from "../../../components/layout/Header"
 import BottomNav from "../../../components/layout/BottomNav"
 import AdminEditButton from "../../../components/admin/AdminEditButton"
@@ -25,7 +25,7 @@ type Preview = { club: DbRow; events: DbRow[]; sessions: DbRow[]; related: DbRow
 const RELATED_FIELDS = "id, name, slug, image, neighborhood, music, rating, google_rating"
 
 export default function ClubNotFound() {
-  const pathname = usePathname() || ""
+  const pathname = usePagePath() || ""
   const slug = pathname.split("/").filter(Boolean)[1] || ""
   const isAdmin = useIsAdmin()
   const [state, setState] = useState<"loading" | "none" | Preview>("loading")

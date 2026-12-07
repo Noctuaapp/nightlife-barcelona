@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect } from "react"
-import { usePathname, useRouter } from "next/navigation"
+import { useRouter } from "next/navigation"
+import { usePagePath } from "../../lib/pagePath"
 import { supabase } from "../../lib/supabase"
 import { safeNextPath } from "../../lib/nextPath"
 import { confirmAgeUrl, consentComplete, isConsentExempt } from "../../lib/signupConsent"
@@ -25,7 +26,7 @@ let verifiedUserId: string | null = null
 
 export default function TermsGate() {
   const router = useRouter()
-  const pathname = usePathname()
+  const pathname = usePagePath()
 
   useEffect(() => {
     if (isConsentExempt(pathname)) return

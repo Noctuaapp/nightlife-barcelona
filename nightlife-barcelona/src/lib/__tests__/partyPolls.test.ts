@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest"
 import { ALCOHOL_POLL_IDS, PARTY_POLLS, isAlcoholPoll, pollOfTheDay, pollText } from "../partyPolls"
+import { ALL_POLLS, LEGACY_POLLS } from "../partyPollsLegacy"
 
 // Palabras que delatan una pregunta sobre alcohol. Si una pregunta nueva las lleva y su id no está en
 // ALCOHOL_POLL_IDS, el test falla: así no se cuela a quien juega sin cuenta (que no ha confirmado la edad).
@@ -11,31 +12,48 @@ function textOf(p: (typeof PARTY_POLLS)[number]): { es: string; en: string } {
 }
 
 describe("PARTY_POLLS · datos", () => {
-  it("ids únicos, con formato válido y de 60 caracteres como mucho", () => {
-    const ids = PARTY_POLLS.map((p) => p.id)
+  it("ids únicos (también contra las antiguas), con formato válido y de 60 caracteres como mucho", () => {
+    const ids = ALL_POLLS.map((p) => p.id)
     expect(new Set(ids).size).toBe(ids.length)
     expect(ids.every((id) => /^[a-z0-9-]+$/.test(id) && id.length <= 60)).toBe(true)
   })
-  it("todas tienen las dos opciones en es / ca / en, y distintas entre sí", () => {
+  it("las de ahora tienen las dos opciones en los 8 idiomas, y distintas entre sí", () => {
     for (const p of PARTY_POLLS) {
+      for (const l of [p.es, p.ca, p.en, p.de, p.fr, p.it, p.nl, p.pt]) {
+        expect(l, p.id).toBeTruthy()
+        expect(l!.a.trim().length > 0 && l!.b.trim().length > 0).toBe(true)
+        expect(l!.a === l!.b).toBe(false)
+      }
+    }
+  })
+  it("las antiguas siguen con es / ca / en (Admin › Encuestas las enseña)", () => {
+    for (const p of LEGACY_POLLS) {
       for (const l of [p.es, p.ca, p.en]) {
         expect(l.a.trim().length > 0 && l.b.trim().length > 0).toBe(true)
         expect(l.a === l.b).toBe(false)
       }
     }
   })
-  it("hay de sobra para meses sin repetir", () => {
-    expect(PARTY_POLLS.length >= 250).toBe(true)
+  it("hay una para cada día del año, sin repetir", () => {
+    expect(PARTY_POLLS.length >= 365).toBe(true)
+  })
+  it("no hay dos preguntas con el mismo texto", () => {
+    const seen = new Set(PARTY_POLLS.map((p) => `${p.es.a}|${p.es.b}`.toLowerCase()))
+    expect(seen.size).toBe(PARTY_POLLS.length)
+  })
+  it("ninguna antigua vuelve a la rotación", () => {
+    const now = new Set(PARTY_POLLS.map((p) => p.id))
+    expect(LEGACY_POLLS.some((p) => now.has(p.id))).toBe(false)
   })
 })
 
 describe("alcohol", () => {
   it("todos los ids marcados existen de verdad", () => {
-    const ids = new Set(PARTY_POLLS.map((p) => p.id))
+    const ids = new Set(ALL_POLLS.map((p) => p.id))
     for (const id of ALCOHOL_POLL_IDS) expect(ids.has(id)).toBe(true)
   })
   it("ninguna pregunta que hable de bebida se queda sin marcar", () => {
-    const sinMarcar = PARTY_POLLS.filter((p) => {
+    const sinMarcar = ALL_POLLS.filter((p) => {
       const t = textOf(p)
       return (ALCOHOL_WORDS_ES.test(t.es) || ALCOHOL_WORDS_EN.test(t.en)) && !isAlcoholPoll(p)
     }).map((p) => p.id)
@@ -43,7 +61,7 @@ describe("alcohol", () => {
   })
   it("también quedan preguntas sin alcohol de sobra", () => {
     const abiertas = PARTY_POLLS.filter((p) => !isAlcoholPoll(p))
-    expect(abiertas.length >= 200).toBe(true)
+    expect(abiertas.length >= 230).toBe(true)
   })
 })
 
@@ -118,10 +136,15 @@ describe("pollOfTheDay", () => {
 })
 
 describe("pollText", () => {
-  it("idiomas sin traducción usan el inglés", () => {
+  it("cada idioma usa su texto, y las antiguas (sin alemán, francés…) usan el inglés", () => {
     const p = PARTY_POLLS[0]
     expect(pollText(p, "es")).toEqual(p.es)
     expect(pollText(p, "ca")).toEqual(p.ca)
-    expect(pollText(p, "fr")).toEqual(p.en)
+    expect(pollText(p, "fr")).toEqual(p.fr)
+    expect(pollText(p, "de")).toEqual(p.de)
+    expect(pollText(p, "pt")).toEqual(p.pt)
+    expect(pollText(p, "ja")).toEqual(p.en)
+    const old = LEGACY_POLLS[0]
+    expect(pollText(old, "fr")).toEqual(old.en)
   })
 })

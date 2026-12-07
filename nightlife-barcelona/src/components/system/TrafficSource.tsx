@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import { usePathname } from "next/navigation"
+import { usePagePath } from "../../lib/pagePath"
 import { track, getSessionId, getTrafficSource, markSessionStart } from "../../lib/track"
 
 // Se monta una vez en el layout. Registra el inicio de cada visita con su origen (Google,
@@ -21,7 +21,7 @@ const MIN_SECONDS = 2
 const MAX_SECONDS = 1800
 
 export default function TrafficSource() {
-  const pathname = usePathname()
+  const pathname = usePagePath()
   const last = useRef<string | null>(null)
   // Reloj de la página actual: milisegundos ya sumados + desde cuándo está a la vista (null = oculta).
   const accrued = useRef(0)

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { usePathname } from "next/navigation"
+import { usePagePath } from "../../lib/pagePath"
 import { useNocSeasonalOverride } from "../../lib/nocSeasonal"
 
 // Decoración de Navidad (pedida el 05/11/2026: «decorar para navidad la web con detalles navideños»).
@@ -29,7 +29,7 @@ const FLAKES = Array.from({ length: 26 }, (_, i) => ({
 }))
 
 export default function ChristmasDecor() {
-  const pathname = usePathname() || ""
+  const pathname = usePagePath() || ""
   const override = useNocSeasonalOverride()
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])

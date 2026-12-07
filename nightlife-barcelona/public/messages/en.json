@@ -364,7 +364,7 @@
   "privacy": {
     "title": "Privacy Policy",
     "subtitle": "How Noctua collects, uses and protects your information.",
-    "last_updated": "Last updated: 26 November 2026",
+    "last_updated": "Last updated: 7 December 2026",
     "s1_title": "Who we are",
     "s1_body": "Noctua (\"we\", \"our\") is a nightlife discovery platform focused on Barcelona. We operate the website and app available at noctuaapp.com. For any privacy-related question, contact us at {email}.",
     "s2_title": "Data we collect",
@@ -384,7 +384,7 @@
     "s7_items": "Access the personal data we hold about you.\nRequest correction of inaccurate data.\nRequest deletion of your data ('right to be forgotten').\nObject to or restrict the processing of your data.\nReceive a copy of your data in a portable format.\nFile a complaint with your local data protection authority.",
     "s7_closing": "To exercise any of these rights, contact us at {email}.",
     "s8_title": "Cookies and analytics",
-    "s8_body": "We use essential cookies necessary for authentication and session management, plus local browser storage (localStorage) to remember preferences such as which notices you've already read. We also use Vercel Analytics, an analytics tool that doesn't use tracking cookies or individually identify users, to understand in aggregate how the Platform is used. We don't use advertising or cross-site tracking cookies. In addition, Noctua records its own usage analytics using a random session identifier that only exists in the page's memory while it is open: nothing is stored on your device for this analytics. To tell whether several visits on the same day come from the same person, our server computes an anonymous code from your IP address and browser, mixed with a secret key that changes every day and is deleted the next day; your IP address is not stored in the analytics, the code cannot be reversed, and it does not let us recognise you from one day to the next. From that same connection the server works out only the country (a two-letter code, such as “ES”) and stores it with the rest of the usage detail; neither your IP address, your city nor any other location is stored. No third-party ad network has access to your data. With your permission (cookie banner) we also store a marker on your device that remembers what you voted in the daily poll, so it isn't shown again. If you decline, nothing is stored and, without an account, the poll isn't shown to you. The marker doesn't identify you and never leaves your device, and votes cast without an account are anonymous. With that same permission, your browser also keeps a random code that is sent with Noctua's analytics so we can tell whether someone comes back another day (for example, “30% come back within 7 days”). It isn't derived from your IP, your email or any of your data, it can't tell us who you are, and it's deleted from your device if you decline or withdraw permission. You can change your decision at any time via “Cookie settings” in the footer.",
+    "s8_body": "We use essential cookies necessary for authentication and session management, plus local browser storage (localStorage) to remember preferences such as which notices you've already read. We also use Vercel Analytics, an analytics tool that doesn't use tracking cookies or individually identify users, to understand in aggregate how the Platform is used. We don't use advertising or cross-site tracking cookies. In addition, Noctua records its own usage analytics using a random session identifier that only exists in the page's memory while it is open: nothing is stored on your device for this analytics. To tell whether several visits on the same day come from the same person, our server computes an anonymous code from your IP address and browser, mixed with a secret key that changes every day and is deleted the next day; your IP address is not stored in the analytics, the code cannot be reversed, and it does not let us recognise you from one day to the next. From that same connection the server works out only the country (a two-letter code, such as “ES”) and stores it with the rest of the usage detail; neither your IP address, your city nor any other location is stored. No third-party ad network has access to your data. So the daily poll isn't shown to you again, we store a marker on your device with what you've already voted, just as we remember which notices you've read. The marker doesn't identify you and never leaves your device, and votes cast without an account are anonymous. With your permission (cookie banner), your browser also keeps a random code that is sent with Noctua's analytics so we can tell whether someone comes back another day (for example, “30% come back within 7 days”). It isn't derived from your IP, your email or any of your data, it can't tell us who you are, and it's deleted from your device if you decline or withdraw permission. You can change your decision at any time via “Cookie settings” in the footer.",
     "s9_title": "Third-party services",
     "s9_intro": "We work with the following providers to operate the Platform, each processing data only to the extent necessary to provide their service:",
     "s9_items": "Supabase::Authentication, database, image storage and sending sign-in emails (account confirmation and password recovery). Processes data in accordance with the GDPR.\nVercel::Application hosting and aggregated, anonymous usage analytics.\nMapbox::Renders the maps within the app. When a map loads, Mapbox may receive your IP address and the technical information needed to display it.\nGoogle Places::Source of public data (name, rating, reviews and photos) for clubs, festivals and essential services shown on their listings. We do not send your personal data to Google through this integration.\nOpen-Meteo::Weather data shown in the header. Your browser requests it directly from their server using the coordinates of the selected city (not yours), so Open-Meteo receives your IP address.",
@@ -1188,7 +1188,7 @@
   },
   "cookieBanner": {
     "title": "Cookies",
-    "text": "To keep the site working we only use what's essential (your session and your language). If you accept, we also save a small marker on your device so the daily poll doesn't ask you again, and a random code that tells us if you come back another day (we don't know who you are). If you decline, the site works the same; you just won't see the daily poll without an account.",
+    "text": "To keep the site working we only use what's essential (your session, your language and which notices and polls you've already seen). If you accept, we also save a random code on your device that tells us if you come back another day (we don't know who you are). If you decline, the site works exactly the same.",
     "more": "More info",
     "accept": "Accept",
     "reject": "Decline"
@@ -2247,8 +2247,8 @@
     "msg2": "Check in and leave a note for whoever's next. A good tip-off never fails",
     "msg3": "Build tonight's plan and share it with your crew. Zero “what are we doing?”",
     "msg4": "No ideas? Tap Surprise Me and let Noctua decide. It's good at this",
-    "msg5": "Save your favorite spots and keep them handy. Your VIP list, all yours",
-    "msg6": "We'll remind you before an event you follow starts",
+    "msg5": "Follow your spots and we'll let you know if the hours, a session or a promo change",
+    "msg6": "Save an event and tap “Remind me”: we'll remind you on the day or earlier",
     "msg7": "Every venue with hours, price and how to get there",
     "msg8": "Check tonight's weather before heading out. Don't play hero without a jacket",
     "msg9": "See on the map what's open near you. Perfect spot, round the corner?",
@@ -2272,7 +2272,11 @@
     "msg27": "Night bus: pick where you get on and off and see just your stretch. No extras",
     "msg28": "What time does the metro close today? Check, so you don't walk home",
     "msg29": "Midweek is for drinks too, shh. Find where to go here",
-    "msg30": "Missing a Madrid venue? Tell us and we'll check it, legend"
+    "msg30": "Missing a Madrid venue? Tell us and we'll check it, legend",
+    "msg31": "Events agenda: filter by today, this weekend or this month and add it to your calendar",
+    "msg32": "Can't agree? Start a vote from your plan and let the group pick, no account needed",
+    "msg33": "Tell us what music you like and where you go out: what suits you shows up first",
+    "msg34": "Check in when you go out and we'll put together “Your month on Noctua” to share"
   },
   "reviews": {
     "title": "Noctua reviews",
@@ -2734,5 +2738,34 @@
     "sponsored": "Sponsored",
     "cta": "See venue",
     "close": "Close"
+  },
+  "clubsUi": {
+    "quickFilters": "Quick filters",
+    "clearSearch": "Clear search",
+    "filters": "Filters",
+    "now": "Open now",
+    "near": "Nearby",
+    "offers": "Deals",
+    "styleTitle": "Style (pick several)",
+    "vibeTitle": "Vibe",
+    "barrioTitle": "Neighbourhood (pick several)",
+    "clearFilters": "Clear filters",
+    "closeAndSee": "Close and see {n} {word}",
+    "see": "See {n} {word}",
+    "clubOne": "club",
+    "clubMany": "clubs",
+    "clear": "Clear",
+    "sort": "Sort",
+    "sortRecommended": "Recommended",
+    "sortRating": "Top rated",
+    "sortName": "A-Z",
+    "sortDistance": "Closest",
+    "emptyTitle": "No clubs match these filters",
+    "emptyBody": "Try removing a filter or searching another neighbourhood.",
+    "showMore": "Show more ({n} more)",
+    "attrLateBar": "Bar/pub open after 2:30am",
+    "attrGames": "Foosball/Pool",
+    "attrDiscount": "Discount today",
+    "attrFree": "Free entry"
   }
 }

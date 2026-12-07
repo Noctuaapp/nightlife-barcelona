@@ -1,7 +1,7 @@
 "use client"
 
 import { useDockLift } from "../../lib/useDockLift"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "../system/CityLink"
 import { cityOfClub, otherCityName } from "../../lib/cities"
 import { selectAllPages } from "../../lib/fetchAll"
@@ -90,6 +90,18 @@ function PanelTitle({ children }: { children: React.ReactNode }) {
 export default function ClubPageContent({ club, clubEvents, clubSessions = [], initialRelated }: { club: any; clubEvents: any[]; clubSessions?: any[]; initialRelated?: any[] }) {
   // La barra de navegación flotante se coloca encima de la barra de acciones fija (lib/useDockLift.ts).
   const actionBarRef = useDockLift<HTMLDivElement>()
+  // «Me sale dos veces el botón de cómo llegar» (07/12/2026). El pase de esta noche ya lleva Llamar / Cómo llegar / Entradas,
+  // y en el móvil la barra fija de abajo repetía los mismos botones a la vez en pantalla. Ahora la barra solo aparece cuando
+  // el pase ha salido de la pantalla (al bajar), que es cuando hace falta; al volver arriba se esconde.
+  const passRef = useRef<HTMLElement | null>(null)
+  const [passOnScreen, setPassOnScreen] = useState(true)
+  useEffect(() => {
+    const el = passRef.current
+    if (!el || typeof IntersectionObserver !== "function") return setPassOnScreen(false)
+    const io = new IntersectionObserver(([entry]) => setPassOnScreen(entry.isIntersecting), { rootMargin: "0px 0px -72px 0px" })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
   const { t, locale } = useLanguage()
   const isAdmin = useCanEdit() // admin, o el dueño de esta ficha (ver admin/EditAccess)
   // Horario, precio, música y textos libres en el idioma de la web (11/11/2026). Quien puede editar la ficha ve
@@ -548,7 +560,7 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
       {/* PASE DE ESTA NOCHE (27/11/2026): sustituye a la tarjeta Música / Precio / Edad mínima (la música ya sale encima del
           nombre) y a la línea «Abierto / Cerrado ahora» de la portada. Precio y edad se siguen editando aquí con el lápiz. */}
       {/* 27/11/2026: ocupa todo el ancho, alineado con el horario de debajo; en PC los botones van en columna a la derecha. */}
-      <section className="mx-auto mt-4 max-w-6xl px-4 sm:px-6">
+      <section ref={passRef} className="mx-auto mt-4 max-w-6xl px-4 sm:px-6">
         <div className="tp-wrap">
           <TonightPass
             tonight={tonight}
@@ -680,29 +692,13 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
               forman la columna fija de la derecha. Los botones se montan una sola vez. */}
           <div className="contents lg:col-start-3 lg:row-start-1 lg:block lg:space-y-4 lg:self-start lg:sticky lg:top-24">
             <div className="order-1 rounded-card border border-white/10 bg-surface p-3 sm:p-4">
-              {(ticketUrl || directionsUrl) && (
-                <div className="mb-3 hidden space-y-2 lg:block">
-                  {ticketUrl ? (
-                    <a href={ticketHref(ticketUrl)} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("tickets_click", { host: outboundHost(ticketUrl) })} className={`${primaryBtn} ${ticketsTone} w-full`}>
-                      <Icon name="ticket" className="h-4 w-4" /> {t("clubPage.ticketsAdvance")}
-                    </a>
-                  ) : (
-                    <a href={directionsUrl!} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("directions_click")} className={`${primaryBtn} ${routeTone} w-full`}>
-                      <Icon name="map" className="h-4 w-4" /> {t("clubPage.directions")}
-                    </a>
-                  )}
-                  <div className={`grid gap-2 ${ticketUrl && directionsUrl ? "grid-cols-2" : "grid-cols-1"}`}>
-                    {ticketUrl && directionsUrl && (
-                      <a href={directionsUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("directions_click")} className={`${secondaryBtn} ${routeTone} !px-3 !py-3`}>
-                        <Icon name="map" className="h-4 w-4" /> {t("clubPage.directions")}
-                      </a>
-                    )}
-                    <button type="button" onClick={shareClub} className={`${secondaryBtn} act-share !px-3 !py-3`}>
-                      <Icon name="share" className="h-4 w-4" /> {t("clubPage.share")}
-                    </button>
-                  </div>
-                </div>
-              )}
+              {/* 07/12/2026: «Entradas» y «Cómo llegar» ya están en el pase de esta noche (arriba, en la columna de la derecha en
+                  PC) y aquí salían otra vez. Queda solo Compartir, que no está en el pase. */}
+              <div className="mb-3 hidden lg:block">
+                <button type="button" onClick={shareClub} className={`${secondaryBtn} act-share w-full !py-3`}>
+                  <Icon name="share" className="h-4 w-4" /> {t("clubPage.share")}
+                </button>
+              </div>
               <div className="grid grid-cols-3 gap-2">
                 <FavoriteButton itemType="club" itemId={club.id} variant="tile" />
                 <AttendanceButton itemType="club" itemId={club.id} title={club.name} variant="tile" disabled={!opensTonight} />
@@ -1035,7 +1031,10 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
 
       {/* BARRA FIJA EN MÓVIL — pegada abajo; la barra de navegación flotante, al aparecer, se coloca justo encima
           (lib/useDockLift.ts) en vez de taparla */}
-      <div ref={actionBarRef} className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-night/95 px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
+      <div
+        ref={actionBarRef}
+        className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-night/95 px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden ${passOnScreen && (directionsUrl || ticketUrl) ? "hidden" : ""}`}
+      >
         <div className="mx-auto flex max-w-md items-center gap-2">
           {ticketUrl ? (
             <a href={ticketHref(ticketUrl)} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("tickets_click", { host: outboundHost(ticketUrl) })} className={`${primaryBtn} ${ticketsTone} flex-1 whitespace-nowrap !px-3 py-3`}>

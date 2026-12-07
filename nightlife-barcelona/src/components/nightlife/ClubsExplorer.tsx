@@ -176,7 +176,11 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
     }, 320)
   }
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
-  const { t } = useLanguage()
+  const { t, locale } = useLanguage()
+  // Textos de la pantalla (07/12/2026): antes estaban escritos en castellano dentro del componente y salían así en los 8
+  // idiomas. Ahora vienen de las traducciones (clubsUi.*); en castellano dicen exactamente lo mismo que antes.
+  const u = (key: string, vars: Record<string, string | number> = {}) =>
+    Object.entries(vars).reduce((acc, [k, v]) => acc.replaceAll(`{${k}}`, String(v)), t(`clubsUi.${key}`))
 
   // Memoria de filtros al volver de una ficha (01/11/2026, lib/filterMemory.ts). `hydrated` pasa a true
   // cuando ya se han recuperado (para no guardar los filtros vacíos encima de los buenos).
@@ -447,7 +451,19 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
     } else requestNearMe()
   }
   const anyActive = activeFilterCount > 0 || openNow || nearMe || search.trim() !== ""
-  const clubsWord = sortedClubs.length === 1 ? "club" : "clubs"
+  const clubsWord = sortedClubs.length === 1 ? u("clubOne") : u("clubMany")
+  // Nombres de los filtros de «Ambiente» en otros idiomas (el valor interno sigue en castellano). En castellano no se toca nada.
+  const attrLabels: Record<string, string> | undefined =
+    locale === "es"
+      ? undefined
+      : {
+          [OFFERS_FILTER]: u("offers"),
+          [LATE_BAR_FILTER]: u("attrLateBar"),
+          "Futbolín/Billar": u("attrGames"),
+          "Descuento hoy": u("attrDiscount"),
+          "Entrada gratis": u("attrFree"),
+          ...Object.fromEntries(EXTRA_FEATURES.filter((f) => f.filter).map((f) => [f.filter as string, t(f.labelKey)])),
+        }
 
   return (
     <main className="relative min-h-[60vh] pb-12 text-ink">
@@ -483,7 +499,7 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
               className="w-full min-w-0 bg-transparent text-base text-ink outline-none placeholder:text-zinc-500 sm:text-sm"
             />
             {search && (
-              <button type="button" onClick={() => setSearch("")} className="text-zinc-500 transition hover:text-ink" aria-label="Limpiar búsqueda">
+              <button type="button" onClick={() => setSearch("")} className="text-zinc-500 transition hover:text-ink" aria-label={u("clearSearch")}>
                 <CloseIcon className="h-3.5 w-3.5" />
               </button>
             )}
@@ -498,7 +514,7 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
             }`}
           >
             <SlidersIcon className="h-4 w-4" />
-            Filtros
+            {u("filters")}
             {activeFilterCount > 0 && (
               <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-white">{activeFilterCount}</span>
             )}
@@ -509,16 +525,16 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
               derecha para que se note que hay más. */}
           <div
             role="group"
-            aria-label="Filtros rápidos"
+            aria-label={u("quickFilters")}
             className="scrollbar-none order-3 -mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto pl-4 pr-6 [mask-image:linear-gradient(to_right,#000_calc(100%_-_24px),transparent)] lg:order-2 lg:mx-0 lg:w-auto lg:min-w-0 lg:flex-1 lg:pl-0"
           >
             <Chip active={openNow} tone="open" onClick={() => setOpenNow(!openNow)}>
               <span className={`h-2 w-2 shrink-0 rounded-full ${openNow ? "live-dot bg-open" : "bg-zinc-500"}`} />
-              Ahora
+              {u("now")}
             </Chip>
             <Chip active={nearMe} onClick={toggleNearMe}>
               <LocationIcon className="hidden h-3.5 w-3.5 sm:block" />
-              Cerca
+              {u("near")}
             </Chip>
             {trendingShown && (
               <Chip active={selectedAttributes.has("Trending")} onClick={() => setSelectedAttributes((s) => toggleInSet(s, "Trending"))}>
@@ -530,7 +546,7 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
             {offersShown && (
               <Chip active={selectedAttributes.has(OFFERS_FILTER)} onClick={() => setSelectedAttributes((s) => toggleInSet(s, OFFERS_FILTER))}>
                 <Tag size={14} aria-hidden="true" className="hidden sm:block" />
-                Ofertas
+                {u("offers")}
               </Chip>
             )}
             {shownGenres.length > 0 && <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 self-center bg-white/10" />}
@@ -578,28 +594,28 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
               hint={t("clubs.dayHint")}
             />
             {shownGenres.length > 0 && (
-              <ChipGroup title="Estilo (elige varios)" options={shownGenres} selected={selectedGenres} onToggle={(v) => setSelectedGenres((s) => toggleInSet(s, v))} />
+              <ChipGroup title={u("styleTitle")} options={shownGenres} selected={selectedGenres} onToggle={(v) => setSelectedGenres((s) => toggleInSet(s, v))} />
             )}
             {shownAttributes.length > 0 && (
-              <ChipGroup title="Ambiente" options={shownAttributes} selected={selectedAttributes} onToggle={(v) => setSelectedAttributes((s) => toggleInSet(s, v))} />
+              <ChipGroup title={u("vibeTitle")} labels={attrLabels} options={shownAttributes} selected={selectedAttributes} onToggle={(v) => setSelectedAttributes((s) => toggleInSet(s, v))} />
             )}
             {/* «Edad mínima» quitado del panel (26/11/2026): casi todos los locales son +18 y el filtro no ayudaba a elegir.
                La edad sigue saliendo en la ficha de cada club. */}
             {neighborhoods.length > 0 && (
-              <ChipGroup title="Barrio (elige varios)" options={neighborhoods} selected={selectedNeighborhoods} onToggle={(v) => setSelectedNeighborhoods((s) => toggleInSet(s, v))} />
+              <ChipGroup title={u("barrioTitle")} options={neighborhoods} selected={selectedNeighborhoods} onToggle={(v) => setSelectedNeighborhoods((s) => toggleInSet(s, v))} />
             )}
 
             {/* Cierre del panel (01/11/2026): tras elegir, un botón al final para cerrarlo y ver los resultados. */}
             <div className="flex flex-col-reverse gap-3 border-t border-white/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
               {anyActive ? (
                 <button type="button" onClick={clearAll} className="text-sm font-semibold text-zinc-400 underline-offset-2 transition hover:text-ink hover:underline">
-                  Limpiar filtros
+                  {u("clearFilters")}
                 </button>
               ) : (
                 <span />
               )}
               <button type="button" onClick={showResults} className="btn-pill btn-primary px-6 py-3 text-sm active:scale-95">
-                Cerrar y ver {sortedClubs.length} {clubsWord}
+                {u("closeAndSee", { n: sortedClubs.length, word: clubsWord })}
               </button>
             </div>
           </div>
@@ -614,7 +630,7 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
             onClick={showResults}
             className="btn-pill btn-primary pointer-events-auto px-6 py-3 text-sm active:scale-95"
           >
-            Ver {sortedClubs.length} {clubsWord}
+            {u("see", { n: sortedClubs.length, word: clubsWord })}
           </button>
         </div>
       )}
@@ -627,21 +643,21 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
           </p>
           {anyActive && (
             <button type="button" onClick={clearAll} className="font-semibold text-brand-soft underline-offset-2 hover:underline">
-              Limpiar
+              {u("clear")}
             </button>
           )}
         </div>
         <div className="relative shrink-0">
           <select
-            aria-label="Ordenar"
+            aria-label={u("sort")}
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
             className="appearance-none rounded-full border border-white/10 bg-surface py-2 pl-3.5 pr-8 text-[13px] font-medium text-zinc-200 outline-none focus-visible:border-brand"
           >
-            <option value="recommended" className="bg-night">Recomendado</option>
-            <option value="rating" className="bg-night">Mejor valorados</option>
-            <option value="name" className="bg-night">A-Z</option>
-            {nearMe && <option value="distance" className="bg-night">Más cercanos</option>}
+            <option value="recommended" className="bg-night">{u("sortRecommended")}</option>
+            <option value="rating" className="bg-night">{u("sortRating")}</option>
+            <option value="name" className="bg-night">{u("sortName")}</option>
+            {nearMe && <option value="distance" className="bg-night">{u("sortDistance")}</option>}
           </select>
           <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-400" />
         </div>
@@ -663,11 +679,11 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
       <section onClickCapture={rememberScroll} className="mx-auto mt-3 grid max-w-7xl grid-cols-2 gap-3 px-4 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
         {visibleClubs.length === 0 ? (
           <div className="col-span-full rounded-card border border-white/10 bg-surface px-6 py-12 text-center">
-            <p className="text-base font-semibold text-ink">No hay clubs con estos filtros</p>
-            <p className="mt-1.5 text-sm text-zinc-400">Prueba a quitar algún filtro o busca otro barrio.</p>
+            <p className="text-base font-semibold text-ink">{u("emptyTitle")}</p>
+            <p className="mt-1.5 text-sm text-zinc-400">{u("emptyBody")}</p>
             {anyActive && (
               <button type="button" onClick={clearAll} className="btn-pill btn-primary mt-5 px-5 py-2.5 text-sm">
-                Limpiar filtros
+                {u("clearFilters")}
               </button>
             )}
           </div>
@@ -710,7 +726,7 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
             onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
             className="w-full rounded-ctl border border-white/15 bg-surface px-6 py-3.5 text-sm font-semibold text-ink transition hover:border-white/30 sm:w-auto sm:min-w-[280px]"
           >
-            Mostrar más ({sortedClubs.length - visibleCount} más)
+            {u("showMore", { n: sortedClubs.length - visibleCount })}
           </button>
         </div>
       )}

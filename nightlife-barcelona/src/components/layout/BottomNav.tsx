@@ -3,7 +3,8 @@
 import Link, { useCityPath } from "../system/CityLink"
 import { stripCityPath } from "../../lib/cities"
 import { Home, Shield, type LucideIcon } from "lucide-react"
-import { usePathname, useRouter } from "next/navigation"
+import { useRouter } from "next/navigation"
+import { usePagePath } from "../../lib/pagePath"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { supabase } from "../../lib/supabase"
 import { useLanguage } from "../../context/LanguageContext"
@@ -31,7 +32,7 @@ const TONES: Record<string, Tone> = {
 
 export default function BottomNav() {
   // Sin el prefijo de ciudad: dentro de /madrid, «/madrid/clubs» cuenta como «/clubs» (los enlaces ya llevan el prefijo, CityLink).
-  const pathname = stripCityPath(usePathname())
+  const pathname = stripCityPath(usePagePath())
   const [isAdminAccount, setIsAdmin] = useState(false)
   // «Ver como usuario»: sin la pestaña Admin.
   const viewAsUser = useViewAsUser()

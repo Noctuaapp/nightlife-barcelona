@@ -7,7 +7,8 @@ import AdminShell from "../../../components/admin/AdminShell"
 import { supabase } from "../../../lib/supabase"
 import { ADMIN_EMAIL } from "../../../lib/admin"
 import { getSortedCountries } from "../../../lib/countries"
-import { PARTY_POLLS } from "../../../lib/partyPolls"
+// Las de ahora y las antiguas (07/12/2026): los votos viejos siguen saliendo con su texto.
+import { ALL_POLLS } from "../../../lib/partyPollsLegacy"
 import { essentialSlugLabelEs } from "../../../lib/essentialCategories"
 import { madridDaysAgo, madridToday } from "../../../lib/madridDay"
 import { fmtDuration } from "../../../lib/duration"
@@ -275,7 +276,7 @@ export default function AdminActividadPage() {
   }, [detail])
 
   const pollText = (id: string, choice: number) => {
-    const p = PARTY_POLLS.find((x) => x.id === id)
+    const p = ALL_POLLS.find((x) => x.id === id)
     if (!p) return id
     return choice === 0 ? p.es.a : p.es.b
   }

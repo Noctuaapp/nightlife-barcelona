@@ -4,7 +4,8 @@ import { useEffect, useState } from "react"
 import Link from "../system/CityLink"
 import { stripCityPath, cityFromPath, cityPath } from "../../lib/cities"
 import Image from "next/image"
-import { useRouter, usePathname } from "next/navigation"
+import { useRouter } from "next/navigation"
+import { usePagePath } from "../../lib/pagePath"
 import { supabase } from "../../lib/supabase"
 import { notifTexts } from "../../lib/followNotif"
 import { useLanguage } from "../../context/LanguageContext"
@@ -107,7 +108,9 @@ export default function Header() {
   const [weatherTipDismissed, setWeatherTipDismissed] = useState(true)
   const router = useRouter()
   // Sin el prefijo de ciudad: dentro de /madrid, «/madrid/map» cuenta como «/map» (los enlaces ya llevan el prefijo, CityLink).
-  const pathname = stripCityPath(usePathname())
+  // usePagePath y no usePathname (lib/pagePath.ts, 07/12/2026): en la portada regenerada por Vercel la dirección llegaba como
+  // «/index» y aquí salía «Volver» en el servidor y la ciudad en el navegador (error #418 de React).
+  const pathname = stripCityPath(usePagePath())
   const { locale, setLocale, t } = useLanguage()
 
   const currentLang = languages.find((l) => l.code === locale) || languages[0]
@@ -131,7 +134,7 @@ export default function Header() {
   // club desde Google no funciona el botón volver». Antes hacía router.back(), que en ese caso te sacaba de Noctua o no hacía nada.
   // Ahora se cuenta cuántas páginas de Noctua se han visto en esta pestaña (sessionStorage): si esta es la primera, «Volver»
   // lleva a la lista de su sección (de un club, a Clubs; de un evento, a Eventos…) para seguir mirando la web.
-  const rawPathname = usePathname()
+  const rawPathname = usePagePath()
   useEffect(() => {
     try {
       const n = Number(sessionStorage.getItem("noctua:pages") || "0")

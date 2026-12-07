@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { usePathname } from "next/navigation"
+import { usePagePath } from "../../lib/pagePath"
 import { Wrench } from "lucide-react"
 import { supabase } from "../../lib/supabase"
 import { useLanguage } from "../../context/LanguageContext"
@@ -12,7 +12,7 @@ import { ADMIN_EMAIL } from "../../lib/admin"
 const ALWAYS_ALLOWED_PREFIXES = ["/login", "/admin"]
 
 export default function MaintenanceGate({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname() || ""
+  const pathname = usePagePath() || ""
   const [blocked, setBlocked] = useState(false)
   const { t } = useLanguage()
 

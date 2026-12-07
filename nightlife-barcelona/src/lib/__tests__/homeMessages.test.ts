@@ -125,3 +125,19 @@ describe("shuffled", () => {
     expect(src).toEqual([1, 2, 3, 4, 5, 6])
   })
 })
+
+describe("consejos revisados el 07/12/2026", () => {
+  it("los nuevos tienen texto en las 8 lenguas y los de eventos solo salen en Barcelona", async () => {
+    const fs = await import("node:fs")
+    const path = await import("node:path")
+    for (const n of [5, 6, 31, 32, 33, 34]) {
+      expect(TIPS.some((m) => m.id === `tip-${n}`)).toBe(true)
+      for (const l of ["es", "ca", "en", "de", "fr", "it", "nl", "pt"]) {
+        const j = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public/messages", `${l}.json`), "utf8"))
+        expect(typeof j.homeTicker[`msg${n}`], `${l} msg${n}`).toBe("string")
+        expect(j.homeTicker[`msg${n}`].length, `${l} msg${n}`).toBeGreaterThan(10)
+      }
+    }
+    for (const id of ["tip-6", "tip-31"]) expect(TIPS.find((m) => m.id === id)?.cities).toEqual(["barcelona"])
+  })
+})

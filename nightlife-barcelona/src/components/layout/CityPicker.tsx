@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { usePathname, useRouter } from "next/navigation"
+import { useRouter } from "next/navigation"
+import { usePagePath } from "../../lib/pagePath"
 import { Check, ChevronDown } from "lucide-react"
 import { CITIES, selectableCities, switchCityPath, type CityKey } from "../../lib/cities"
 import { useSelectedCity } from "../../lib/previewCity"
@@ -18,7 +19,7 @@ export default function CityPicker({ clock }: { clock: string | null }) {
   const isAdmin = useIsAdmin()
   const city = useSelectedCity()
   const router = useRouter()
-  const pathname = usePathname()
+  const pathname = usePagePath()
   const [open, setOpen] = useState(false)
   const current = CITIES[city]
   const options = selectableCities(isAdmin)

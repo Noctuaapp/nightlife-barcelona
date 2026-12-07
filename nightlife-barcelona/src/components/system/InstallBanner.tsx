@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { usePathname } from "next/navigation"
+import { usePagePath } from "../../lib/pagePath"
 import { X } from "lucide-react"
 import NocOwl from "../mascot/NocOwl"
 import { useLanguage } from "../../context/LanguageContext"
@@ -46,7 +46,7 @@ function writeMemory(m: Memory) {
 
 export default function InstallBanner() {
   const { t } = useLanguage()
-  const pathname = usePathname() || ""
+  const pathname = usePagePath() || ""
   const install = useInstallPrompt()
   const [ready, setReady] = useState(false) // pasó el tiempo de espera y no está silenciado
   const [dismissed, setDismissed] = useState(false)

@@ -1,10 +1,11 @@
 "use client"
 
-import { useRouter, usePathname } from "next/navigation"
+import { useRouter } from "next/navigation"
+import { usePagePath } from "../../lib/pagePath"
 
 export default function BackButton() {
   const router = useRouter()
-  const pathname = usePathname()
+  const pathname = usePagePath()
 
   const hideOn = ["/", "/login", "/signup", "/map", "/events", "/clubs", "/essentials"]
   

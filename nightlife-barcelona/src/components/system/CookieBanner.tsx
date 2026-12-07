@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePagePath } from "../../lib/pagePath"
 import { useLanguage } from "../../context/LanguageContext"
 import { useConsent } from "../../lib/useConsent"
 import { OPEN_CONSENT_EVENT, saveConsent } from "../../lib/consent"
@@ -27,7 +27,7 @@ import { setPopupState, useCookiesYield } from "../../lib/popupGate"
 // «Preferencias de cookies», se ve siempre.
 export default function CookieBanner() {
   const { t } = useLanguage()
-  const pathname = usePathname() || ""
+  const pathname = usePagePath() || ""
   const consent = useConsent()
   const [reopened, setReopened] = useState(false)
   const yielding = useCookiesYield()

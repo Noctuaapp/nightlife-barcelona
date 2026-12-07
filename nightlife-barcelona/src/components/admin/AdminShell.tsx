@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePagePath } from "../../lib/pagePath"
 import {
   LayoutDashboard, BarChart3, BadgeCheck, Headphones, Users, Vote,
   MessageSquare, Ban, Wrench, Flag, Star, Activity, Menu, X, ExternalLink, Trophy, Sparkles, Wallet, BadgeEuro, History, Bell, Footprints, TrendingUp, Inbox, Lightbulb, Moon, Sunrise, MapPin, FileText, KeyRound, CalendarHeart, type LucideIcon,
@@ -217,7 +217,7 @@ export default function AdminShell({
   actions?: React.ReactNode
   children: React.ReactNode
 }) {
-  const pathname = usePathname() || ""
+  const pathname = usePagePath() || ""
   const [badges, setBadges] = useState<Badges>(badgeCache?.value || { messages: 0, reports: 0, notices: 0, owners: 0 })
   const [menuOpen, setMenuOpen] = useState(false)
 

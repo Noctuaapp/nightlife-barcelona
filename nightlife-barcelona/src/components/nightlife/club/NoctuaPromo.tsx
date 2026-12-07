@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePagePath } from "../../../lib/pagePath"
 import Icon from "../../ui/Icon"
 import { supabase } from "../../../lib/supabase"
 import { useLanguage } from "../../../context/LanguageContext"
@@ -40,7 +40,7 @@ function fmtDay(day: string, locale: string) {
 export default function NoctuaPromo({ clubId, slug }: { clubId: number; slug?: string | null }) {
   const { t, locale } = useLanguage()
   const canEdit = useCanEdit()
-  const pathname = usePathname() || "/"
+  const pathname = usePagePath() || "/"
   const [promo, setPromo] = useState<Promo | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [signedIn, setSignedIn] = useState<boolean | null>(null)

@@ -364,7 +364,7 @@
   "privacy": {
     "title": "Política de Privacidad",
     "subtitle": "Cómo Noctua recopila, usa y protege tu información.",
-    "last_updated": "Última actualización: 26 de noviembre de 2026",
+    "last_updated": "Última actualización: 7 de diciembre de 2026",
     "s1_title": "Quiénes somos",
     "s1_body": "Noctua (\"nosotros\", \"nuestro\") es una plataforma de descubrimiento de vida nocturna centrada en Barcelona. Operamos el sitio web y la aplicación disponibles en noctuaapp.com. Para cualquier consulta relacionada con privacidad, contáctanos en {email}.",
     "s2_title": "Datos que recopilamos",
@@ -384,7 +384,7 @@
     "s7_items": "Acceder a los datos personales que tenemos sobre ti.\nSolicitar la corrección de datos inexactos.\nSolicitar la eliminación de tus datos ('derecho al olvido').\nOponerte o restringir el tratamiento de tus datos.\nRecibir una copia de tus datos en un formato portable.\nPresentar una reclamación ante tu autoridad local de protección de datos.",
     "s7_closing": "Para ejercer cualquiera de estos derechos, contáctanos en {email}.",
     "s8_title": "Cookies y analítica",
-    "s8_body": "Usamos cookies esenciales necesarias para la autenticación y la gestión de sesión, además de almacenamiento local del navegador (localStorage) para recordar preferencias como qué avisos ya has leído. Usamos también Vercel Analytics, una herramienta de analítica que no utiliza cookies de seguimiento ni identifica individualmente a los usuarios, para entender de forma agregada cómo se usa la Plataforma. No usamos cookies publicitarias ni de seguimiento entre webs. Además, Noctua registra su propia analítica de uso con un identificador de sesión aleatorio que solo existe en la memoria de la página mientras la tienes abierta: para esta analítica no se guarda nada en tu dispositivo. Para saber si varias visitas del mismo día son de la misma persona, el servidor calcula un código anónimo a partir de tu dirección IP y tu navegador, mezclados con una clave secreta que cambia cada día y se borra al día siguiente; tu IP no se guarda en la analítica, el código no se puede deshacer y no permite reconocerte de un día para otro. De esa misma conexión el servidor deduce únicamente el país (un código de dos letras, como «ES») y lo guarda con el resto del detalle de uso; no se guarda ni la IP ni la ciudad ni ninguna otra ubicación. Ninguna red publicitaria de terceros tiene acceso a tus datos. Con tu permiso (banner de cookies) guardamos además en tu dispositivo una marca que recuerda qué has votado en la encuesta del día, para no repetírtela. Si lo rechazas no se guarda nada y, si no tienes cuenta, no se te muestra la encuesta. La marca no te identifica ni sale de tu dispositivo, y los votos sin cuenta son anónimos. Con ese mismo permiso, tu navegador guarda también un código aleatorio que se envía con la analítica de Noctua para saber si una persona vuelve otro día (por ejemplo, «el 30 % vuelve en 7 días»). No sale de tu IP, tu correo ni ningún dato tuyo, no permite saber quién eres y se borra de tu dispositivo si rechazas o retiras el permiso. Puedes cambiar tu decisión cuando quieras en «Preferencias de cookies», en el pie de página.",
+    "s8_body": "Usamos cookies esenciales necesarias para la autenticación y la gestión de sesión, además de almacenamiento local del navegador (localStorage) para recordar preferencias como qué avisos ya has leído. Usamos también Vercel Analytics, una herramienta de analítica que no utiliza cookies de seguimiento ni identifica individualmente a los usuarios, para entender de forma agregada cómo se usa la Plataforma. No usamos cookies publicitarias ni de seguimiento entre webs. Además, Noctua registra su propia analítica de uso con un identificador de sesión aleatorio que solo existe en la memoria de la página mientras la tienes abierta: para esta analítica no se guarda nada en tu dispositivo. Para saber si varias visitas del mismo día son de la misma persona, el servidor calcula un código anónimo a partir de tu dirección IP y tu navegador, mezclados con una clave secreta que cambia cada día y se borra al día siguiente; tu IP no se guarda en la analítica, el código no se puede deshacer y no permite reconocerte de un día para otro. De esa misma conexión el servidor deduce únicamente el país (un código de dos letras, como «ES») y lo guarda con el resto del detalle de uso; no se guarda ni la IP ni la ciudad ni ninguna otra ubicación. Ninguna red publicitaria de terceros tiene acceso a tus datos. Para no repetirte la encuesta del día, guardamos en tu dispositivo una marca con lo que ya has votado, igual que recordamos qué avisos has leído. La marca no te identifica ni sale de tu dispositivo, y los votos sin cuenta son anónimos. Con tu permiso (banner de cookies), tu navegador guarda también un código aleatorio que se envía con la analítica de Noctua para saber si una persona vuelve otro día (por ejemplo, «el 30 % vuelve en 7 días»). No sale de tu IP, tu correo ni ningún dato tuyo, no permite saber quién eres y se borra de tu dispositivo si rechazas o retiras el permiso. Puedes cambiar tu decisión cuando quieras en «Preferencias de cookies», en el pie de página.",
     "s9_title": "Servicios de terceros",
     "s9_intro": "Trabajamos con los siguientes proveedores para operar la Plataforma, cada uno procesando datos únicamente en la medida necesaria para prestar su servicio:",
     "s9_items": "Supabase::Autenticación, base de datos, almacenamiento de imágenes y envío de los emails de acceso (confirmación de cuenta y recuperación de contraseña). Procesa los datos de acuerdo con el RGPD.\nVercel::Alojamiento de la aplicación y analítica de uso agregada y anónima.\nMapbox::Renderizado de los mapas dentro de la app. Al cargar un mapa, Mapbox puede recibir tu dirección IP y la información técnica necesaria para mostrarlo.\nGoogle Places::Fuente de datos públicos (nombre, valoración, reseñas y fotos) de clubs, festivales y servicios esenciales que mostramos en sus fichas. No enviamos tus datos personales a Google a través de esta integración.\nOpen-Meteo::Datos del tiempo que se muestran en la cabecera. Tu navegador los pide directamente a su servidor con las coordenadas de la ciudad elegida (no las tuyas); por eso Open-Meteo recibe tu dirección IP.",
@@ -1188,7 +1188,7 @@
   },
   "cookieBanner": {
     "title": "Cookies",
-    "text": "Para que la web funcione solo usamos lo imprescindible (tu sesión y tu idioma). Si aceptas, además guardamos en tu dispositivo una marca para no repetirte la encuesta del día y un código aleatorio que nos dice si vuelves otro día (no sabemos quién eres). Si rechazas, la web funciona igual; solo que sin cuenta no verás la encuesta del día.",
+    "text": "Para que la web funcione solo usamos lo imprescindible (tu sesión, tu idioma y qué avisos y encuestas ya has visto). Si aceptas, además guardamos en tu dispositivo un código aleatorio que nos dice si vuelves otro día (no sabemos quién eres). Si rechazas, la web funciona exactamente igual.",
     "more": "Más información",
     "accept": "Aceptar",
     "reject": "Rechazar"
@@ -2247,8 +2247,8 @@
     "msg2": "Haz check-in y deja una nota para los que vengan. Buen chivatazo",
     "msg3": "Monta el plan de la noche y compártelo con tu panda. Cero «¿qué hacemos?»",
     "msg4": "¿Sin ideas? Pulsa Sorpréndeme y deja que Noctua decida. Se le da bien",
-    "msg5": "Guarda tus locales favoritos y tenlos a mano. Tu lista VIP, solo tuya",
-    "msg6": "Te avisamos antes de que empiece el evento que sigues",
+    "msg5": "Sigue tus locales y te avisamos si cambian el horario, una sesión o sacan promo",
+    "msg6": "Guarda un evento y pulsa «Avisarme»: te lo recordamos el mismo día o antes",
     "msg7": "Cada local con su horario, precio y cómo llegar o volver",
     "msg8": "Mira el tiempo de esta noche y no te vayas de héroe sin chaqueta",
     "msg9": "Mira en el mapa qué hay abierto cerca: a veces el sitio está a la vuelta",
@@ -2272,7 +2272,11 @@
     "msg27": "Nitbus: elige dónde subes y dónde bajas y mira solo tu tramo. Ni una de más",
     "msg28": "¿A qué hora cierra hoy el metro? Míralo y no te toque volver a pie",
     "msg29": "Entre semana también apetece, shhh. Busca aquí dónde tomar algo",
-    "msg30": "¿Echas en falta un local de Madrid? Cuéntanoslo y lo revisamos, crack"
+    "msg30": "¿Echas en falta un local de Madrid? Cuéntanoslo y lo revisamos, crack",
+    "msg31": "Agenda de eventos: filtra por hoy, este finde o este mes y añádelo a tu calendario",
+    "msg32": "¿No os ponéis de acuerdo? Crea una votación desde el plan y que vote la panda, sin cuenta",
+    "msg33": "Dinos qué música te gusta y por dónde sales: lo que encaje contigo saldrá primero",
+    "msg34": "Haz check-in cuando salgas y te preparamos «Tu mes en Noctua» para compartir"
   },
   "reviews": {
     "title": "Opiniones de Noctua",
@@ -2734,5 +2738,34 @@
     "sponsored": "Patrocinado",
     "cta": "Ver local",
     "close": "Cerrar"
+  },
+  "clubsUi": {
+    "quickFilters": "Filtros rápidos",
+    "clearSearch": "Limpiar búsqueda",
+    "filters": "Filtros",
+    "now": "Ahora",
+    "near": "Cerca",
+    "offers": "Ofertas",
+    "styleTitle": "Estilo (elige varios)",
+    "vibeTitle": "Ambiente",
+    "barrioTitle": "Barrio (elige varios)",
+    "clearFilters": "Limpiar filtros",
+    "closeAndSee": "Cerrar y ver {n} {word}",
+    "see": "Ver {n} {word}",
+    "clubOne": "club",
+    "clubMany": "clubs",
+    "clear": "Limpiar",
+    "sort": "Ordenar",
+    "sortRecommended": "Recomendado",
+    "sortRating": "Mejor valorados",
+    "sortName": "A-Z",
+    "sortDistance": "Más cercanos",
+    "emptyTitle": "No hay clubs con estos filtros",
+    "emptyBody": "Prueba a quitar algún filtro o busca otro barrio.",
+    "showMore": "Mostrar más ({n} más)",
+    "attrLateBar": "Bar/pub abierto tras las 2:30",
+    "attrGames": "Futbolín/Billar",
+    "attrDiscount": "Descuento hoy",
+    "attrFree": "Entrada gratis"
   }
 }

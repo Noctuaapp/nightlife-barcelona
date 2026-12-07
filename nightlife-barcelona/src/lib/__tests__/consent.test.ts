@@ -54,12 +54,17 @@ describe("saveConsent / readConsent", () => {
     expect(hasOptionalConsent(s)).toBe(false)
   })
   it("rechazar borra lo opcional que hubiera guardado de antes", () => {
-    const s = fakeStore({ [POLL_VOTES_KEY]: '{"cubata-golpe":20000}' })
+    const s = fakeStore({ [RETURN_ID_KEY]: "abc123" })
     saveConsent(true, s)
-    expect(s.data[POLL_VOTES_KEY] !== undefined).toBe(true)
+    expect(s.data[RETURN_ID_KEY] !== undefined).toBe(true)
     saveConsent(false, s)
-    expect(s.data[POLL_VOTES_KEY] === undefined).toBe(true)
+    expect(s.data[RETURN_ID_KEY] === undefined).toBe(true)
     expect(s.data[CONSENT_KEY] !== undefined).toBe(true) // la propia decisión sí se recuerda
+  })
+  it("rechazar NO borra lo votado en la encuesta (07/12/2026: es como recordar qué avisos has visto)", () => {
+    const s = fakeStore({ [POLL_VOTES_KEY]: '{"cubata-golpe":20000}' })
+    saveConsent(false, s)
+    expect(s.data[POLL_VOTES_KEY] !== undefined).toBe(true)
   })
   it("aceptar después de rechazar vuelve a dar permiso", () => {
     const s = fakeStore()

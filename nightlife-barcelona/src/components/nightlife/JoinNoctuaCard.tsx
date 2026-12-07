@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePagePath } from "../../lib/pagePath"
 import { X } from "lucide-react"
 import NocOwl from "../mascot/NocOwl"
 import GoogleButton from "../auth/GoogleButton"
@@ -89,7 +89,7 @@ function bumpViews(): number {
 
 export default function JoinNoctuaCard({ kind, itemId, name }: { kind: Kind; itemId: number | null; name: string }) {
   const { t } = useLanguage()
-  const pathname = usePathname()
+  const pathname = usePagePath()
   const [anon, setAnon] = useState(false)
   const [armed, setArmed] = useState(false) // ya toca enseñarlo (pasó la espera o se leyó la página)
   const [open, setOpen] = useState(false)

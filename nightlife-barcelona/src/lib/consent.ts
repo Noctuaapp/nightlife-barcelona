@@ -1,12 +1,12 @@
 // Permiso para guardar cosas opcionales en el dispositivo (banner de cookies, 30/10/2026).
 //
 // Qué se guarda SIN pedir permiso (es imprescindible o lo ha elegido la propia persona): la sesión
-// de la cuenta, el idioma, la ciudad que se está viendo (lib/cityMemory.ts) y la propia decisión de este banner. La analítica de Noctua tampoco
-// guarda nada en el dispositivo (ver lib/track.ts).
+// de la cuenta, el idioma, la ciudad que se está viendo (lib/cityMemory.ts), qué avisos ya ha visto (el de registro, la
+// encuesta del día: desde el 07/12/2026 la marca de lo votado en la encuesta va aquí, lib/partyPollLocal.ts) y la propia
+// decisión de este banner. La analítica de Noctua tampoco guarda nada en el dispositivo (ver lib/track.ts).
 //
-// Qué solo se guarda CON permiso: la marca que recuerda qué se votó en la encuesta del día
-// («¿Qué prefieres?») cuando no hay cuenta, para no repetirla (lib/partyPollLocal.ts), y el código de vuelta
-// (RETURN_ID_KEY, abajo) para saber si la gente vuelve otro día. Si hay que
+// Qué solo se guarda CON permiso: el código de vuelta (RETURN_ID_KEY, abajo) para saber si la gente vuelve otro día.
+// (Hasta el 07/12/2026 también la marca de la encuesta, y sin permiso no se enseñaba la encuesta a quien no tenía cuenta.) Si hay que
 // añadir otra cosa opcional en el futuro, su clave va en OPTIONAL_KEYS: al rechazar o retirar el
 // permiso se borran todas.
 //
@@ -18,7 +18,7 @@ export const POLL_VOTES_KEY = "noctua_poll_votes"
 // Código de vuelta (26/11/2026): un código aleatorio que, solo con permiso, se manda con la analítica para saber si alguien
 // sin cuenta vuelve otro día (Admin › Retención, supabase/134_vuelven_en_7_dias.sql). No dice quién es nadie.
 export const RETURN_ID_KEY = "noctua_return_id"
-export const OPTIONAL_KEYS: string[] = [POLL_VOTES_KEY, RETURN_ID_KEY]
+export const OPTIONAL_KEYS: string[] = [RETURN_ID_KEY]
 
 // Se emite al guardar una decisión (para que banner y encuesta se enteren) y, la segunda, para que
 // el enlace del pie de página vuelva a abrir el banner.

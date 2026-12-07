@@ -1,6 +1,6 @@
 "use client"
 
-import { usePathname } from "next/navigation"
+import { usePagePath } from "../../lib/pagePath"
 import JoinNoctuaCard from "./JoinNoctuaCard"
 import { joinPromptApplies } from "../../lib/joinPrompt"
 
@@ -10,7 +10,7 @@ import { joinPromptApplies } from "../../lib/joinPrompt"
 // Va una sola vez en el layout; `key` hace que cada página empiece su cuenta de espera desde cero.
 
 export default function JoinNoctuaPrompt() {
-  const pathname = usePathname() || ""
+  const pathname = usePagePath() || ""
   if (!joinPromptApplies(pathname)) return null
   return <JoinNoctuaCard key={pathname} kind="page" itemId={null} name={pathname} />
 }

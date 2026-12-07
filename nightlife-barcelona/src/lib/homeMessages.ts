@@ -59,14 +59,21 @@ const MAD: CityKey[] = ["madrid"]
 // Lunes a jueves: «entre semana». El viernes y el fin de semana la salida ya se da por hecha y el mensaje sobra.
 const ENTRE_SEMANA = [1, 2, 3, 4]
 
-// Consejos propios. Revisados el 12/11/2026: fuera los que ya no valían (eventos y agenda están cerrados,
-// «Noctua está en construcción», «instala Noctua», que ahora tiene su propia franja arriba) y los repetidos.
+// Consejos propios. Revisados el 12/11/2026: fuera los que ya no valían («Noctua está en construcción», «instala
+// Noctua», que ahora tiene su propia franja arriba) y los repetidos.
+// Revisados otra vez el 07/12/2026 («¿están actualizados a lo que tenemos ahora?»): vuelven los eventos (la agenda ya
+// está abierta: el 6 ahora habla de «Avisarme» y el 31 de la agenda, solo Barcelona), el 5 pasa de «guardar» a
+// «seguir» (los locales que sigues avisan si cambian horario, sesión o promo) y entran la votación del plan (32),
+// tus gustos (33) y «Tu mes en Noctua» (34). Historias, Lista Noctua y Código Noctua NO tienen consejo a propósito:
+// dependen de que los locales los usen y, si un día no hay ninguno, el consejo mandaría a algo vacío.
 export const TIPS: HomeMessage[] = [
   tip(1, "/club-noctua", true), // niveles y ventajas
   tip(2), // notas al hacer check-in
   tip(3, "/plan"), // planificar la noche
   tip(4), // Sorpréndeme (el botón está en la propia portada)
-  tip(5, "/favorites"),
+  tip(5, "/favorites"), // seguir locales: avisos si cambian horario, sesión o promo
+  tip(6, "/events", false, undefined, BCN), // «Avisarme» en un evento guardado
+  tip(31, "/events", false, undefined, BCN), // agenda: hoy, finde, mes y al calendario
   tip(8), // el tiempo de esta noche
   tip(9, "/map"),
   tip(12, "/nitbus", false, undefined, BCN),
@@ -86,6 +93,9 @@ export const TIPS: HomeMessage[] = [
   tip(24, "/contact", false, undefined, BCN),
   tip(26, "/essentials/sugerir", false, undefined, BCN),
   tip(30, "/contact", false, undefined, MAD), // Madrid se está montando: que cuenten qué local falta
+  tip(32, "/plan"), // votación del plan: «¿Dónde vamos?», la panda vota sin cuenta
+  tip(33, "/profile"), // tus gustos (música y zonas): lo que encaja sale antes
+  tip(34, "/mi-mes"), // «Tu mes en Noctua»
 ]
 
 // Publicidad, mesas VIP y avisos. VACÍO a propósito: no se enseña nada que no se haya puesto aquí.

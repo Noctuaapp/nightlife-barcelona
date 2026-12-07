@@ -19,6 +19,7 @@ import ChristmasDecor from "../components/system/ChristmasDecor"
 import "./globals.css"
 import { safeJsonLd } from "../lib/structuredData"
 import { isCityOpen } from "../lib/cities"
+import { PATH_LANG_SCRIPT } from "../lib/pathLang"
 
 // Antes toda la app caía en Arial/Helvetica (la fuente por defecto del sistema, sin declarar
 // ninguna propia) — probablemente lo que más "delata" que una app no tiene identidad propia.
@@ -103,9 +104,12 @@ export default function RootLayout({
     // atributo el salto al inicio al cambiar de página también se anima, y si la página anterior era más
     // larga que la nueva (de /clubs a la portada) el navegador corta la animación y te deja abajo, en el pie.
     // Con el atributo, Next desactiva el scroll suave solo durante el cambio de página y sube de golpe.
-    <html lang="es" translate="no" data-scroll-behavior="smooth" className={`${unbounded.variable} ${plusJakarta.variable}`}>
+    // suppressHydrationWarning: en /en, /de, /fr e /it el script de abajo cambia lang antes de que cargue React; es a propósito.
+    <html lang="es" translate="no" data-scroll-behavior="smooth" className={`${unbounded.variable} ${plusJakarta.variable}`} suppressHydrationWarning>
       <head>
         <meta name="google" content="notranslate" />
+        {/* Idioma real de /en, /de, /fr e /it antes de que se pinte nada (lib/pathLang.ts, 07/12/2026) */}
+        <script dangerouslySetInnerHTML={{ __html: PATH_LANG_SCRIPT }} />
       </head>
       <body>
         <LanguageProvider>

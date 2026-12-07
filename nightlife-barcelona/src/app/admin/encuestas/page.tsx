@@ -6,7 +6,8 @@ import { supabase } from "../../../lib/supabase"
 import { isAdminEmail } from "../../../lib/admin"
 import { madridDaysAgo, madridToday } from "../../../lib/madridDay"
 import { ADMIN_RANGE_MIN, normalizeRange, rangeDays, yearRange, yearsUpTo, type AdminRange } from "../../../lib/adminRange"
-import { ALCOHOL_POLL_IDS, PARTY_POLLS, pollText } from "../../../lib/partyPolls"
+import { ALCOHOL_POLL_IDS, pollText } from "../../../lib/partyPolls"
+import { ALL_POLLS } from "../../../lib/partyPollsLegacy"
 import { percent, summarizeDays, tallyByDay, votesPerDay, type VoteRow } from "../../../lib/pollStats"
 
 // Encuestas (03/11/2026): «¿Qué preferirías?», día a día. Cuántos votos hubo cada día, de qué
@@ -23,7 +24,8 @@ const DAYS_AT_FIRST = 14
 
 type RawVote = { poll_id: string; choice: number; created_at: string }
 
-const POLLS_BY_ID = new Map(PARTY_POLLS.map((p) => [p.id, p]))
+// Las de ahora y las antiguas (07/12/2026): los resultados viejos siguen saliendo con su texto.
+const POLLS_BY_ID = new Map(ALL_POLLS.map((p) => [p.id, p]))
 
 // Pide todas las filas de una tabla de votos entre dos instantes, de mil en mil (Supabase corta ahí).
 async function loadVotes(table: "party_poll_votes" | "party_poll_anon_votes", lo: string, hi: string) {
@@ -236,7 +238,7 @@ export default function AdminPollsPage() {
                             </div>
                             <p className="mt-2 text-[11px] text-zinc-500">
                               {p.total} {p.total === 1 ? "voto" : "votos"} · {p.account} con cuenta · {p.anon} sin cuenta
-                              {ALCOHOL_POLL_IDS.has(p.pollId) && " · pregunta de alcohol (solo con cuenta)"}
+                              {ALCOHOL_POLL_IDS.has(p.pollId) && " · +18 (solo con cuenta)"}
                               {!poll && ` · pregunta «${p.pollId}» que ya no está en la lista`}
                             </p>
                           </li>
