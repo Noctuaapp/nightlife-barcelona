@@ -2143,7 +2143,13 @@
     "priceIdeas_drinks": "Copo|Cerveja|Refrigerante|Shot|Água|Cocktail",
     "priceIdeas_bottles": "Garrafa|Reservado com garrafa|Garrafa de champanhe",
     "priceIdeas_shisha": "Shisha|Troca de fornilho",
-    "priceIdeas_services": "Bengaleiro|Cacifo|Reserva de mesa"
+    "priceIdeas_services": "Bengaleiro|Cacifo|Reserva de mesa",
+    "planLockedIn": "Incluído no plano {plan}",
+    "planLockedNone": "O teu plano não inclui isto",
+    "planAsk": "Pede-o em Mensagens",
+    "planPhotosMax": "O teu plano inclui até {n} fotos na galeria",
+    "planPhotosMore": "mais com o plano {plan}",
+    "planCurrent": "O teu plano: {plan}"
   },
   "ownerInbox": {
     "title": "Mensagens com o Noctua",

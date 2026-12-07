@@ -7,6 +7,7 @@ import PosterImage from "../../ui/PosterImage"
 import Icon from "../../ui/Icon"
 import { useLanguage } from "../../../context/LanguageContext"
 import { useCanEdit } from "../../admin/EditAccess"
+import { useClubPlan } from "../../../lib/clubPlan"
 import { supabase } from "../../../lib/supabase"
 import { toast } from "../../ui/Toast"
 import { touchCache } from "../../../lib/touchCache"
@@ -58,6 +59,8 @@ export default function ClubGallery({
 }) {
   const { t } = useLanguage()
   const isAdmin = useCanEdit() // admin, o el dueño de esta ficha
+  // Tope de fotos del plan del local cuando la mira su dueño (07/12/2026, supabase/165). Fuera de la ficha de un club, sin tope.
+  const plan = useClubPlan()
   const router = useRouter()
   const [open, setOpen] = useState<number | null>(null)
   const [uploading, setUploading] = useState(false)
@@ -150,8 +153,13 @@ export default function ClubGallery({
     // 0. Por eso antes "no pasaba nada" al elegir foto: el archivo se descartaba a sí mismo, sin
     // ningún error que capturar. Aquí se copian los archivos a una lista propia (`Array.from`)
     // ANTES de tocar `.value`, así sobreviven a que el campo se vacíe justo después.
-    const files = e.target.files ? Array.from(e.target.files) : []
+    const picked = e.target.files ? Array.from(e.target.files) : []
     e.target.value = ""
+    if (picked.length === 0) return
+    // Si el plan del local tiene tope de fotos, se suben solo las que caben (la portada no cuenta).
+    const room = plan.room(Math.max(0, displayImages.length - 1))
+    const files = room === Infinity ? picked : picked.slice(0, room)
+    if (files.length < picked.length) toast(t("ownerPortal.planPhotosMax").replace("{n}", String(plan.maxPhotos ?? 0)), 5000)
     if (files.length === 0) return
     setUploading(true)
     const urls: string[] = []
@@ -264,10 +272,16 @@ export default function ClubGallery({
                 )}
               </div>
             ))}
-            <label className="flex h-20 w-20 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-white/20 text-center text-xs font-bold text-zinc-400 transition hover:border-purple-400/50 hover:text-white">
-              {uploading ? "Subiendo…" : "📷 Añadir"}
-              <input type="file" accept="image/*" multiple className="sr-only" disabled={uploading} onChange={addPhotos} />
-            </label>
+            {plan.room(Math.max(0, displayImages.length - 1)) > 0 ? (
+              <label className="flex h-20 w-20 shrink-0 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-white/20 text-center text-xs font-bold text-zinc-400 transition hover:border-purple-400/50 hover:text-white">
+                {uploading ? "Subiendo…" : "📷 Añadir"}
+                <input type="file" accept="image/*" multiple className="sr-only" disabled={uploading} onChange={addPhotos} />
+              </label>
+            ) : (
+              <p className="flex h-20 w-28 shrink-0 items-center justify-center rounded-xl border border-dashed border-white/15 px-2 text-center text-[11px] font-semibold leading-snug text-zinc-400">
+                🔒 {t("ownerPortal.planPhotosMax").replace("{n}", String(plan.maxPhotos ?? 0))}
+              </p>
+            )}
           </div>
         </div>
       )

@@ -7,6 +7,8 @@ import Icon from "../../ui/Icon"
 import { supabase } from "../../../lib/supabase"
 import { useLanguage } from "../../../context/LanguageContext"
 import { useCanEdit } from "../../admin/EditAccess"
+import { useClubPlan } from "../../../lib/clubPlan"
+import { PlanLockNote } from "../../owner/PlanLock"
 import { toast } from "../../ui/Toast"
 
 // Lista Noctua en la ficha de un local (28/11/2026, supabase/139_lista_noctua.sql).
@@ -51,6 +53,8 @@ function fmtNight(day: string, locale: string): string {
 export default function GuestList({ clubId, slug }: { clubId: number; slug?: string | null }) {
   const { t, locale } = useLanguage()
   const canEdit = useCanEdit()
+  // El dueño solo abre o cambia la lista si su plan la incluye (07/12/2026, supabase/165); si no, candado.
+  const planAllows = useClubPlan().can("guest_list")
   const pathname = usePagePath() || "/"
   const [info, setInfo] = useState<Tonight | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -256,9 +260,13 @@ export default function GuestList({ clubId, slug }: { clubId: number; slug?: str
             <ListEditor clubId={clubId} onDone={() => { setEditing(false); load() }} />
           ) : (
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-purple-400/50 bg-purple-500/[0.06] px-3.5 py-2 text-xs font-bold text-purple-200 transition hover:bg-purple-500/[0.12]">
-                <Icon name="users" className="h-3.5 w-3.5" /> {info ? "Editar Lista Noctua" : "Abrir Lista Noctua (lista de invitados)"}
-              </button>
+              {planAllows ? (
+                <button type="button" onClick={() => setEditing(true)} className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-purple-400/50 bg-purple-500/[0.06] px-3.5 py-2 text-xs font-bold text-purple-200 transition hover:bg-purple-500/[0.12]">
+                  <Icon name="users" className="h-3.5 w-3.5" /> {info ? "Editar Lista Noctua" : "Abrir Lista Noctua (lista de invitados)"}
+                </button>
+              ) : (
+                <PlanLockNote feature="guest_list" compact />
+              )}
               {slug && (
                 <Link href={`/lista/${slug}`} className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-white/25 bg-white/[0.04] px-3.5 py-2 text-xs font-bold text-zinc-200 transition hover:bg-white/[0.08]">
                   Lista de la puerta

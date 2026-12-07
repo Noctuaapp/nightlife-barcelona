@@ -38,7 +38,8 @@ import { toast } from "../ui/Toast"
 import { supabase } from "../../lib/supabase"
 import { LIVE_STATUS_MAX_AGE_MS, type LiveStatus } from "../../lib/liveStatus"
 import { InlineEditText, InlineEditImage } from "../admin/InlineEdit"
-import { useCanEdit } from "../admin/EditAccess"
+import { useCanEdit, useIsOwnerOnly } from "../admin/EditAccess"
+import { ClubPlanProvider } from "../../lib/clubPlan"
 import { FALLBACK_IMAGE as FALLBACK_CLUB_IMAGE } from "../../lib/fallbackImage"
 import { areaHref } from "../../lib/zonePages"
 import { clubOpensOn, madridClock } from "../../lib/clubHours"
@@ -104,6 +105,8 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
   }, [])
   const { t, locale } = useLanguage()
   const isAdmin = useCanEdit() // admin, o el dueño de esta ficha (ver admin/EditAccess)
+  // El plan del local solo cuenta para su dueño (07/12/2026, supabase/165): lo que no incluye sale con candado.
+  const isOwnerOnly = useIsOwnerOnly()
   // Horario, precio, música y textos libres en el idioma de la web (11/11/2026). Quien puede editar la ficha ve
   // siempre el original en español, porque lo que edita es el original.
   const ct = useClubText()
@@ -463,6 +466,7 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
   const routeTone = "act-route"
 
   return (
+    <ClubPlanProvider clubId={club.id} enabled={isOwnerOnly}>
     <main className="ficha relative min-h-screen bg-night pb-28 text-ink lg:pb-16">
       {/* PORTADA (28/11/2026): las fotos en grande arriba (ClubGallery «hero»: carrusel a todo el ancho en el móvil, mosaico en
           ordenador) y el nombre DEBAJO, sobre fondo limpio. Antes la foto era pequeña, centrada sobre un fondo desenfocado, con el
@@ -1057,5 +1061,6 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
         </div>
       </div>
     </main>
+    </ClubPlanProvider>
   )
 }

@@ -27,6 +27,8 @@ import { cleanPriceList, parsePriceList, type PriceItem } from "../../lib/priceL
 import { madridToday } from "../../lib/madridDay"
 import { addDays } from "../../lib/scheduleNotices"
 import { touchCache, clubPaths, clubEventPaths } from "../../lib/touchCache"
+import { useLoadClubPlan, ClubPlanValue } from "../../lib/clubPlan"
+import PlanGate from "../../components/owner/PlanLock"
 
 // Portal para que un club verificado edite su propia ficha sin pasar por Jordi. Un club queda
 // "vinculado" cuando su fila en `clubs` tiene `owner_user_id` = el id de un usuario de Supabase
@@ -342,6 +344,8 @@ export default function MiClubPage() {
   const [uploadingGallery, setUploadingGallery] = useState(false)
   const [inboxUnread, setInboxUnread] = useState(0)
   const [activeSection, setActiveSection] = useState<string>("resumen")
+  // Plan del local (07/12/2026, supabase/165): lo que no incluye sale con candado. Sin planes configurados, todo abierto.
+  const plan = useLoadClubPlan(club?.id ?? null, !!club)
 
   const [events, setEvents] = useState<ClubEvent[]>([])
   const [showAddEventForm, setShowAddEventForm] = useState(false)
@@ -608,13 +612,22 @@ export default function MiClubPage() {
     const files = e.target.files
     if (!files || files.length === 0 || !form) return
     const input = e.target
+    // Tope de fotos del plan (07/12/2026): se suben solo las que caben y se avisa.
+    const room = plan.room(form.gallery.length)
+    if (room <= 0) {
+      toast(t("ownerPortal.planPhotosMax").replace("{n}", String(plan.maxPhotos ?? 0)), 5000)
+      input.value = ""
+      return
+    }
+    const picked = Array.from(files).slice(0, room)
+    if (picked.length < files.length) toast(t("ownerPortal.planPhotosMax").replace("{n}", String(plan.maxPhotos ?? 0)), 5000)
     setUploadingGallery(true)
     const urls: string[] = []
     let firstError: string | null = null
     // Antes un fallo aquí se tragaba en silencio (continue, sin aviso) y además una excepción
     // no controlada habría dejado uploadingGallery en true para siempre.
     try {
-      for (const file of Array.from(files)) {
+      for (const file of picked) {
         // 04/12/2026: comprimida antes de subirla (2000 px, ~300–600 KB) como la portada. Antes iba la foto del móvil tal cual.
         const prepared = await prepareImageForUpload(file)
         const fileName = `club/${club?.id}/manual-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${prepared.ext}`
@@ -824,8 +837,9 @@ export default function MiClubPage() {
     { label: t("ownerPortal.ckMusic"), ok: !!form.music.trim(), to: "datos" },
     { label: t("ownerPortal.ckPrice"), ok: !!form.price.trim() || !!form.free_entry_info.trim(), to: "datos" },
     { label: t("ownerPortal.ckSocial"), ok: !!(form.instagram.trim() || form.tiktok.trim() || form.twitter.trim() || form.website.trim()), to: "descripcion" },
-    { label: t("ownerPortal.ckGallery"), ok: form.gallery.length >= 3, to: "fotos" },
-    { label: t("ownerPortal.ckNight"), ok: events.some((e) => (e.date || "") >= today), to: "noches" },
+    { label: t("ownerPortal.ckGallery"), ok: form.gallery.length >= Math.min(3, plan.maxPhotos ?? 3), to: "fotos" },
+    // Sin la agenda de noches en su plan, no se le pide una noche para tener la ficha completa (07/12/2026).
+    ...(plan.can("nights") ? [{ label: t("ownerPortal.ckNight"), ok: events.some((e) => (e.date || "") >= today), to: "noches" }] : []),
   ]
   const missing = checks.filter((c) => !c.ok)
   const pct = Math.round(((checks.length - missing.length) / checks.length) * 100)
@@ -837,7 +851,7 @@ export default function MiClubPage() {
   )
 
   return (
-    <>
+    <ClubPlanValue value={plan}>
       <Header />
       {/* 28/11/2026: el portal usa el mismo tono más claro que las fichas (.ficha) y abre con la portada del local. */}
       <main className="ficha min-h-screen bg-night pb-40 pt-6 text-ink sm:pt-10">
@@ -867,6 +881,11 @@ export default function MiClubPage() {
                 </div>
               )}
               <p className="mt-3 max-w-xl text-sm text-zinc-200">{t("ownerPortal.intro")}</p>
+              {plan.limited && plan.plan && (
+                <p className="mt-3 inline-flex rounded-full border border-white/15 bg-night/60 px-3 py-1 text-xs font-semibold text-zinc-200">
+                  {t("ownerPortal.planCurrent").replace("{plan}", plan.plan)}
+                </p>
+              )}
             </div>
           </div>
 
@@ -948,13 +967,18 @@ export default function MiClubPage() {
             </div>
 
             {/* Historias de 24 horas (28/11/2026, SQL 142). */}
-            <OwnerStories clubId={club.id} name={club.name} image={club.image || null} />
+            <PlanGate feature="stories">
+              <OwnerStories clubId={club.id} name={club.name} image={club.image || null} />
+            </PlanGate>
 
             {/* Promo flash de esta noche (28/11/2026, SQL 141). */}
             {"flash_promo" in club && (
-              <OwnerFlashPromo clubId={club.id} slug={listingSlug} initialText={club.flash_promo ?? null} initialNight={club.flash_promo_night ?? null} />
+              <PlanGate feature="flash_promo">
+                <OwnerFlashPromo clubId={club.id} slug={listingSlug} initialText={club.flash_promo ?? null} initialNight={club.flash_promo_night ?? null} />
+              </PlanGate>
             )}
 
+            <PlanGate feature="live_status">
             <div className="rounded-[22px] border border-white/10 bg-surface p-5 sm:p-6">
               <h2 className="flex items-center gap-2 text-base font-bold text-ink">
                 <span className="live-dot h-2 w-2 rounded-full bg-open" /> {t("forVenues.f2Title")}
@@ -982,6 +1006,7 @@ export default function MiClubPage() {
                 </p>
               )}
             </div>
+            </PlanGate>
 
             {/* Estadísticas de su ficha (visitas, clics, de dónde llegan). */}
             <OwnerStats type="club" id={club.id} name={club.name} />
@@ -1155,13 +1180,17 @@ export default function MiClubPage() {
             {/* Preguntas del local (28/11/2026, SQL 141): salen en «Preguntas frecuentes» de la ficha. */}
             {"owner_faq" in club && (
               <Card id="preguntas" title={t("ownerPortal.faqTitle")} desc={t("ownerPortal.faqDesc")}>
-                <OwnerFaqEditor value={form.owner_faq} onChange={(next) => set("owner_faq", next)} />
+                <PlanGate feature="faq">
+                  <OwnerFaqEditor value={form.owner_faq} onChange={(next) => set("owner_faq", next)} />
+                </PlanGate>
               </Card>
             )}
             {/* Precios (04/12/2026, SQL 156): salen en la ficha, en «Información». */}
             {"price_list" in club && (
               <Card id="precios" title={t("ownerPortal.pricesTitle")} desc={t("ownerPortal.pricesDesc")}>
-                <PriceListEditor value={form.price_list} onChange={(next) => set("price_list", next)} />
+                <PlanGate feature="price_list">
+                  <PriceListEditor value={form.price_list} onChange={(next) => set("price_list", next)} />
+                </PlanGate>
               </Card>
             )}
           </section>
@@ -1190,10 +1219,19 @@ export default function MiClubPage() {
                     {t("ownerPortal.gallery").replace("{n}", String(form.gallery.length))}
                     {form.gallery.length > 0 && <span className="ml-2 font-normal text-zinc-400">{t("ownerPortal.galleryHint")}</span>}
                   </label>
-                  <label className={uploadBox(uploadingGallery)}>
-                    <Upload size={16} /> {uploadingGallery ? t("ownerPortal.uploading") : t("ownerPortal.addPhotos")}
-                    <input type="file" accept="image/*" multiple className="hidden" disabled={uploadingGallery} onChange={handleGalleryUpload} />
-                  </label>
+                  {plan.room(form.gallery.length) > 0 ? (
+                    <label className={uploadBox(uploadingGallery)}>
+                      <Upload size={16} /> {uploadingGallery ? t("ownerPortal.uploading") : t("ownerPortal.addPhotos")}
+                      <input type="file" accept="image/*" multiple className="hidden" disabled={uploadingGallery} onChange={handleGalleryUpload} />
+                    </label>
+                  ) : (
+                    <p className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-2 text-xs font-semibold text-zinc-200">
+                      <Lock size={13} aria-hidden="true" className="text-brand-soft" />
+                      {t("ownerPortal.planPhotosMax").replace("{n}", String(plan.maxPhotos ?? 0))}
+                      {plan.photosUnlock && <span className="font-normal text-zinc-400">· {t("ownerPortal.planPhotosMore").replace("{plan}", plan.photosUnlock)}</span>}
+                      <a href="#mensajes" className="text-brand-soft underline underline-offset-2 hover:text-ink">{t("ownerPortal.planAsk")}</a>
+                    </p>
+                  )}
                   {form.gallery.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-3">
                       {form.gallery.map((url) => (
@@ -1295,6 +1333,7 @@ export default function MiClubPage() {
             <h2 className="text-xl font-bold">{t("ownerPortal.nightsTitle")}</h2>
             <p className="mt-2 text-sm text-zinc-300">{t("ownerPortal.nightsIntro")}</p>
 
+            <PlanGate feature="nights">
             <div className="mt-6" id="nueva-noche">
               <button onClick={() => { setShowAddEventForm((v) => !v); setEditingEventId(null); if (showAddEventForm) { setNewEventForm(emptyEventForm); setRepeatWeeks(1) } }} className={showAddEventForm ? ghostBtn : primaryBtn}>
                 {showAddEventForm ? t("ownerPortal.closeForm") : t("ownerPortal.newNight")}
@@ -1391,6 +1430,7 @@ export default function MiClubPage() {
                 ))}
               </ul>
             )}
+            </PlanGate>
           </section>
 
           {/* MENSAJES */}
@@ -1430,6 +1470,6 @@ export default function MiClubPage() {
         </div>
       </main>
       <BottomNav />
-    </>
+    </ClubPlanValue>
   )
 }

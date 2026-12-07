@@ -2074,7 +2074,13 @@
     "priceIdeas_drinks": "Longdrink|Bier|Softdrink|Shot|Wasser|Cocktail",
     "priceIdeas_bottles": "Flasche|Tisch mit Flasche|Flasche Champagner",
     "priceIdeas_shisha": "Shisha|Neuer Kopf",
-    "priceIdeas_services": "Garderobe|Schließfach|Tischreservierung"
+    "priceIdeas_services": "Garderobe|Schließfach|Tischreservierung",
+    "planLockedIn": "Im Tarif {plan} enthalten",
+    "planLockedNone": "In deinem Tarif nicht enthalten",
+    "planAsk": "Frag uns unter Nachrichten",
+    "planPhotosMax": "Dein Tarif umfasst bis zu {n} Fotos in der Galerie",
+    "planPhotosMore": "mehr mit dem Tarif {plan}",
+    "planCurrent": "Dein Tarif: {plan}"
   },
   "ownerInbox": {
     "title": "Nachrichten mit Noctua",

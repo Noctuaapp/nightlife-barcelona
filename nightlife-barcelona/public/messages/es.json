@@ -2143,7 +2143,13 @@
     "priceIdeas_drinks": "Copa|Cerveza|Refresco|Chupito|Agua|Cóctel",
     "priceIdeas_bottles": "Botella|Reservado con botella|Botella de champán",
     "priceIdeas_shisha": "Shisha|Cambio de cazoleta",
-    "priceIdeas_services": "Guardarropa|Taquilla|Reserva de mesa"
+    "priceIdeas_services": "Guardarropa|Taquilla|Reserva de mesa",
+    "planLockedIn": "Incluido en el plan {plan}",
+    "planLockedNone": "Tu plan no incluye esto",
+    "planAsk": "Pídelo en Mensajes",
+    "planPhotosMax": "Tu plan incluye hasta {n} fotos en la galería",
+    "planPhotosMore": "más con el plan {plan}",
+    "planCurrent": "Tu plan: {plan}"
   },
   "ownerInbox": {
     "title": "Mensajes con Noctua",

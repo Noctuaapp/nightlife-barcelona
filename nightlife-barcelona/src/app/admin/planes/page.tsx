@@ -7,13 +7,28 @@ import { supabase } from "../../../lib/supabase"
 import { isAdminEmail } from "../../../lib/admin"
 import { selectAllPages } from "../../../lib/fetchAll"
 import { toast } from "../../../components/ui/Toast"
+import { PLAN_FEATURES, isPlanFeature, type PlanFeature } from "../../../lib/planFeatures"
 
 // Planes de los locales (29/11/2026, supabase/152_planes_de_locales.sql). «Ver en qué categoría de afiliación a Noctua está
 // cada club o evento, y en qué suscripción están cuando tengamos varios.» Los planes los defines tú (nombre, precio al mes,
 // para qué es y un color); luego asignas uno a cada club o evento, con desde, hasta, precio pactado y hasta cuándo está pagado.
 // Solo lo ves tú: no cambia nada en la web pública.
+//
+// 07/12/2026 (supabase/165): cada plan lleva sus casillas (qué partes de «Mi club» incluye), un tope de fotos y puede ser
+// el plan por defecto («Gratis»): el de los locales sin plan o con el plan terminado o sin pagar. Lo que el plan no
+// incluye, el dueño lo ve con candado en «Mi club» y la base de datos no le deja usarlo.
 
-type Plan = { id: number; name: string; price_month: number | null; description: string | null; color: string; sort_order: number }
+type Plan = {
+  id: number
+  name: string
+  price_month: number | null
+  description: string | null
+  color: string
+  sort_order: number
+  features: PlanFeature[]
+  max_photos: number | null
+  is_default: boolean
+}
 type Sub = {
   id: number
   club_id: number | null
@@ -50,6 +65,11 @@ export default function AdminPlansPage() {
   const [pPrice, setPPrice] = useState("")
   const [pDesc, setPDesc] = useState("")
   const [pColor, setPColor] = useState(COLORS[0])
+  const [pFeatures, setPFeatures] = useState<PlanFeature[]>([])
+  const [pMax, setPMax] = useState("")
+  const [pDefault, setPDefault] = useState(false)
+  // Falta supabase/165 (casillas, tope de fotos y plan por defecto): se puede seguir usando la página como antes.
+  const [needs165, setNeeds165] = useState(false)
 
   // Formulario de local con plan
   const [subEdit, setSubEdit] = useState<number | null>(null)
@@ -63,16 +83,28 @@ export default function AdminPlansPage() {
   const [filter, setFilter] = useState<number | "all">("all")
 
   const load = useCallback(async () => {
-    const [p, s] = await Promise.all([
-      supabase.from("noctua_plans").select("id, name, price_month, description, color, sort_order").order("sort_order").order("id"),
+    const [full, s] = await Promise.all([
+      supabase.from("noctua_plans").select("id, name, price_month, description, color, sort_order, features, max_photos, is_default").order("sort_order").order("id"),
       supabase.from("venue_subscriptions").select("id, club_id, event_id, plan_id, starts_on, ends_on, price_month, paid_until, note"),
     ])
+    // Sin supabase/165 aún: las columnas nuevas no existen y se piden solo las de siempre.
+    const p: { data: unknown[] | null; error: unknown } = full.error
+      ? await supabase.from("noctua_plans").select("id, name, price_month, description, color, sort_order").order("sort_order").order("id")
+      : full
     if (p.error || s.error) {
       setMissing(true)
       return
     }
     setMissing(false)
-    setPlans((p.data || []) as Plan[])
+    setNeeds165(!!full.error)
+    setPlans(
+      ((p.data || []) as Record<string, unknown>[]).map((r) => ({
+        ...(r as unknown as Plan),
+        features: Array.isArray(r.features) ? r.features.filter(isPlanFeature) : [],
+        max_photos: typeof r.max_photos === "number" ? r.max_photos : null,
+        is_default: r.is_default === true,
+      }))
+    )
     setSubs((s.data || []) as Sub[])
   }, [])
 
@@ -110,8 +142,11 @@ export default function AdminPlansPage() {
     if (s.starts_on > today()) return { text: `Empieza el ${fmtDay(s.starts_on)}`, tone: "off" }
     if (!priceOf(s)) return { text: "Gratis", tone: "free" }
     if (s.paid_until && s.paid_until >= today()) return { text: `Pagado hasta el ${fmtDay(s.paid_until)}`, tone: "ok" }
-    return { text: s.paid_until ? `Pendiente desde el ${fmtDay(s.paid_until)}` : "Pendiente de pago", tone: "warn" }
+    const meanwhile = defaultPlan && defaultPlan.id !== s.plan_id ? ` · mientras, tiene «${defaultPlan.name}»` : ""
+    return { text: (s.paid_until ? `Pendiente desde el ${fmtDay(s.paid_until)}` : "Pendiente de pago") + meanwhile, tone: "warn" }
   }
+
+  const defaultPlan = plans.find((p) => p.is_default) || null
 
   const monthly = subs.filter(activeNow).reduce((a, s) => a + Number(priceOf(s) || 0), 0)
   const pending = subs.filter((s) => status(s).tone === "warn").length
@@ -123,13 +158,27 @@ export default function AdminPlansPage() {
     setPPrice("")
     setPDesc("")
     setPColor(COLORS[plans.length % COLORS.length])
+    setPFeatures([])
+    setPMax("")
+    setPDefault(false)
   }
   const savePlan = async () => {
     const name = pName.trim()
     if (!name) return toast("Ponle un nombre al plan", 4000)
     const price = pPrice.trim() === "" ? null : Number(pPrice.replace(",", "."))
     if (price !== null && (Number.isNaN(price) || price < 0)) return toast("El precio no es un número válido", 4000)
-    const row = { name, price_month: price, description: pDesc.trim() || null, color: pColor }
+    const max = pMax.trim() === "" ? null : Number(pMax)
+    if (max !== null && (!Number.isInteger(max) || max < 0 || max > 200)) return toast("El tope de fotos tiene que ser un número entre 0 y 200", 4000)
+    const base = { name, price_month: price, description: pDesc.trim() || null, color: pColor }
+    const row = needs165 ? base : { ...base, features: PLAN_FEATURES.map((f) => f.key).filter((k) => pFeatures.includes(k)), max_photos: max, is_default: pDefault }
+    // Solo un plan puede ser el de por defecto: se le quita al que lo era antes.
+    if (!needs165 && pDefault) {
+      const prev = plans.find((p) => p.is_default && p.id !== planEdit)
+      if (prev) {
+        const { error: e0 } = await supabase.from("noctua_plans").update({ is_default: false }).eq("id", prev.id)
+        if (e0) return toast("No se pudo guardar: " + e0.message, 5000)
+      }
+    }
     const { error } = planEdit
       ? await supabase.from("noctua_plans").update(row).eq("id", planEdit)
       : await supabase.from("noctua_plans").insert({ ...row, sort_order: plans.length })
@@ -144,6 +193,9 @@ export default function AdminPlansPage() {
     setPPrice(p.price_month === null ? "" : String(p.price_month))
     setPDesc(p.description || "")
     setPColor(p.color)
+    setPFeatures(p.features)
+    setPMax(p.max_photos === null ? "" : String(p.max_photos))
+    setPDefault(p.is_default)
   }
   const deletePlan = async (p: Plan) => {
     if (subs.some((s) => s.plan_id === p.id)) return toast("Este plan lo tiene algún local: cámbiale antes el plan", 5000)
@@ -237,6 +289,17 @@ export default function AdminPlansPage() {
       subtitle="Qué plan de Noctua tiene cada club o evento, desde cuándo, cuánto paga y si está al día. Los planes los defines tú. Solo lo ves tú."
     >
       {missing && <p className="mb-6 rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm text-warn">Falta ejecutar supabase/152_planes_de_locales.sql en Supabase.</p>}
+      {!missing && needs165 && (
+        <p className="mb-6 rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm text-warn">
+          Falta ejecutar supabase/165_planes_deciden_mi_club.sql en Supabase para elegir qué incluye cada plan.
+        </p>
+      )}
+      {!missing && !needs165 && plans.length > 0 && !defaultPlan && (
+        <p className="mb-6 rounded-xl border border-white/15 bg-white/[0.04] p-4 text-sm text-zinc-300">
+          Ningún plan es el de por defecto: los locales sin plan (o con el plan terminado o sin pagar) pueden usar todo «Mi club». Marca uno como
+          «plan por defecto» abajo, en «Tus planes».
+        </p>
+      )}
 
       {/* Resumen por plan */}
       <div className="flex flex-wrap gap-2">
@@ -390,6 +453,18 @@ export default function AdminPlansPage() {
                     <span className="font-semibold text-zinc-400">{p.price_month === null ? "· sin precio" : p.price_month === 0 ? "· gratis" : `· ${euros(p.price_month)}/mes`}</span>
                   </p>
                   {p.description && <p className="mt-1 text-xs text-zinc-400">{p.description}</p>}
+                  {!needs165 && (
+                    <p className="mt-1.5 text-xs leading-relaxed text-zinc-300">
+                      {p.is_default && <span className="mr-1.5 rounded-full bg-white/10 px-2 py-0.5 font-semibold text-ink">Por defecto</span>}
+                      {p.features.length === 0
+                        ? "Solo la ficha básica"
+                        : PLAN_FEATURES.filter((f) => p.features.includes(f.key))
+                            .map((f) => f.label)
+                            .join(", ")}
+                      {" · "}
+                      {p.max_photos === null ? "fotos sin límite" : `hasta ${p.max_photos} fotos`}
+                    </p>
+                  )}
                 </div>
                 <div className="flex shrink-0 gap-1.5">
                   <button type="button" onClick={() => editPlan(p)} className="rounded-lg border border-white/10 px-3 py-1.5 text-xs font-bold text-zinc-200 hover:bg-white/5">
@@ -409,6 +484,46 @@ export default function AdminPlansPage() {
           <input inputMode="decimal" value={pPrice} onChange={(e) => setPPrice(e.target.value)} placeholder="€ al mes" className={INPUT} />
           <input value={pDesc} onChange={(e) => setPDesc(e.target.value.slice(0, 300))} placeholder="Qué incluye (opcional)" className={`${INPUT} md:col-span-2`} />
         </div>
+        {!needs165 && (
+          <fieldset className="mt-4">
+            <legend className="text-xs font-semibold text-zinc-400">Qué puede usar el local en «Mi club» con este plan</legend>
+            <p className="mt-1 text-xs text-zinc-500">La ficha básica (horario, música, precio, portada, redes…), los avisos, la pegatina y los mensajes van siempre incluidos.</p>
+            <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {PLAN_FEATURES.map((f) => {
+                const on = pFeatures.includes(f.key)
+                return (
+                  <label key={f.key} className="flex cursor-pointer items-center gap-2.5 rounded-ctl border border-white/10 px-3 py-2.5 text-sm text-zinc-200 hover:bg-white/[0.03]">
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      onChange={() => setPFeatures((prev) => (on ? prev.filter((k) => k !== f.key) : [...prev, f.key]))}
+                      className="h-4 w-4 accent-brand"
+                    />
+                    {f.label}
+                  </label>
+                )
+              })}
+            </div>
+            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-[220px_1fr] md:items-center">
+              <input
+                inputMode="numeric"
+                value={pMax}
+                onChange={(e) => setPMax(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
+                placeholder="Fotos de la galería"
+                aria-label="Tope de fotos de la galería"
+                className={INPUT}
+              />
+              <p className="text-xs text-zinc-500">Cuántas fotos puede tener la galería, aparte de la portada. Vacío = sin límite.</p>
+            </div>
+            <label className="mt-3 flex cursor-pointer items-start gap-2.5 text-sm text-zinc-200">
+              <input type="checkbox" checked={pDefault} onChange={(e) => setPDefault(e.target.checked)} className="mt-0.5 h-4 w-4 accent-brand" />
+              <span>
+                Plan por defecto
+                <span className="block text-xs text-zinc-500">Lo tienen los locales sin plan y los que tienen el plan terminado o sin pagar. Solo puede haber uno.</span>
+              </span>
+            </label>
+          </fieldset>
+        )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="text-xs text-zinc-400">Color:</span>
           {COLORS.map((c) => (

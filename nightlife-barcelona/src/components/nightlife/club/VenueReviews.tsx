@@ -8,6 +8,8 @@ import { toast } from "../../ui/Toast"
 import { supabase } from "../../../lib/supabase"
 import { useLanguage } from "../../../context/LanguageContext"
 import { useIsAdmin } from "../../../lib/useIsAdmin"
+import { useClubPlan } from "../../../lib/clubPlan"
+import { PlanLockNote } from "../../owner/PlanLock"
 import { levelByKey } from "../../../lib/xp"
 
 // Opiniones de Noctua (25/10/2026): las reseñas propias de los usuarios de Noctua, en la
@@ -71,6 +73,9 @@ export default function VenueReviews({
   const [saving, setSaving] = useState(false)
   const [showAll, setShowAll] = useState(false)
   // Respuestas del local (supabase/60). Si la tabla aún no existe, simplemente no se ofrecen.
+  // Responder opiniones según el plan del local (07/12/2026, supabase/165). Fuera de «Mi club» y de la ficha de su dueño, sin límite.
+  const clubPlan = useClubPlan()
+  const replyAllowed = venueType !== "club" || clubPlan.can("review_replies")
   const [replies, setReplies] = useState<Record<number, Reply>>({})
   const [repliesReady, setRepliesReady] = useState(false)
   const [replyingId, setReplyingId] = useState<number | null>(null)
@@ -341,7 +346,10 @@ export default function VenueReviews({
             </div>
           )
         ) : isOwner && !isAdmin ? (
-          <p className="rounded-card border border-white/10 bg-white/[0.02] p-4 text-sm text-zinc-400">{t("reviews.ownerNote")}</p>
+          <div className="space-y-3">
+            <p className="rounded-card border border-white/10 bg-white/[0.02] p-4 text-sm text-zinc-400">{t("reviews.ownerNote")}</p>
+            {!replyAllowed && <PlanLockNote feature="review_replies" compact />}
+          </div>
         ) : editing || !mine ? (
           <div className="rounded-card border border-white/10 bg-surface p-4 sm:p-5">
             <p className="text-sm font-semibold text-ink">{mine ? t("reviews.editTitle") : firstOne ? t("reviews.firstTitle") : t("reviews.writeTitle")}</p>
@@ -405,7 +413,7 @@ export default function VenueReviews({
             const lvl = r.author_level ? levelByKey(r.author_level) : null
             const isMine = r.user_id === userId
             const rp = replies[r.id]
-            const canReply = isOwner && repliesReady && !r.hidden
+            const canReply = isOwner && replyAllowed && repliesReady && !r.hidden
             return (
               <li key={r.id} className={`rounded-card border bg-surface p-4 ${isMine ? "border-brand/40" : "border-white/10"} ${r.hidden ? "opacity-60" : ""}`}>
                 <div className="flex items-center gap-2.5">
@@ -505,9 +513,11 @@ export default function VenueReviews({
                   )}
                   {isOwner && rp && replyingId !== r.id && (
                     <>
-                      <button type="button" onClick={() => startReply(r)} className="text-zinc-300 hover:text-ink">
-                        {t("reviews.replyEdit")}
-                      </button>
+                      {replyAllowed && (
+                        <button type="button" onClick={() => startReply(r)} className="text-zinc-300 hover:text-ink">
+                          {t("reviews.replyEdit")}
+                        </button>
+                      )}
                       <button type="button" onClick={() => removeReply(r)} className="text-zinc-400 hover:text-red-300">
                         {t("reviews.replyDelete")}
                       </button>

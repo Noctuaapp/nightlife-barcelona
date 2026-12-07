@@ -8,6 +8,7 @@ import { useLanguage } from "../../context/LanguageContext"
 import { toast } from "../ui/Toast"
 import { PromoEditor } from "../nightlife/club/NoctuaPromo"
 import { ListEditor } from "../nightlife/club/GuestList"
+import PlanGate from "./PlanLock"
 
 // «Promos y lista» en /mi-club (28/11/2026). Antes el código Noctua y la Lista Noctua solo se editaban desde la ficha
 // pública y el dueño no los encontraba. Aquí ve si los tiene activos, los edita con los mismos editores que la ficha
@@ -79,7 +80,8 @@ export default function OwnerPromoList({ clubId, slug }: { clubId: number; slug:
 
   return (
     <div className="space-y-4">
-      {/* Código Noctua */}
+      {/* Código Noctua (con candado si el plan del local no lo incluye, supabase/165) */}
+      <PlanGate feature="promo_code">
       <div className={box}>
         <h3 className="flex items-center gap-2 text-base font-semibold text-ink">
           <Ticket size={17} className="text-brand-soft" aria-hidden="true" /> {t("ownerPortal.promoCardTitle")}
@@ -105,7 +107,10 @@ export default function OwnerPromoList({ clubId, slug }: { clubId: number; slug:
         )}
       </div>
 
-      {/* Lista Noctua */}
+      </PlanGate>
+
+      {/* Lista Noctua (con candado si el plan del local no la incluye) */}
+      <PlanGate feature="guest_list">
       <div className={box}>
         <h3 className="flex items-center gap-2 text-base font-semibold text-ink">
           <ListChecks size={17} className="text-brand-soft" aria-hidden="true" /> {t("ownerPortal.listCardTitle")}
@@ -159,6 +164,7 @@ export default function OwnerPromoList({ clubId, slug }: { clubId: number; slug:
         </div>
         )}
       </div>
+      </PlanGate>
     </div>
   )
 }

@@ -2143,7 +2143,13 @@
     "priceIdeas_drinks": "Mixed drink|Beer|Soft drink|Shot|Water|Cocktail",
     "priceIdeas_bottles": "Bottle|Table with bottle|Champagne bottle",
     "priceIdeas_shisha": "Shisha|Bowl refill",
-    "priceIdeas_services": "Cloakroom|Locker|Table booking"
+    "priceIdeas_services": "Cloakroom|Locker|Table booking",
+    "planLockedIn": "Included in the {plan} plan",
+    "planLockedNone": "Your plan doesn't include this",
+    "planAsk": "Ask us in Messages",
+    "planPhotosMax": "Your plan includes up to {n} gallery photos",
+    "planPhotosMore": "more with the {plan} plan",
+    "planCurrent": "Your plan: {plan}"
   },
   "ownerInbox": {
     "title": "Messages with Noctua",

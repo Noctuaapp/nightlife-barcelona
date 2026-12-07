@@ -2074,7 +2074,13 @@
     "priceIdeas_drinks": "Mixdrankje|Bier|Frisdrank|Shotje|Water|Cocktail",
     "priceIdeas_bottles": "Fles|Tafel met fles|Fles champagne",
     "priceIdeas_shisha": "Waterpijp|Nieuwe kop",
-    "priceIdeas_services": "Garderobe|Kluisje|Tafelreservering"
+    "priceIdeas_services": "Garderobe|Kluisje|Tafelreservering",
+    "planLockedIn": "Inbegrepen in het {plan}-abonnement",
+    "planLockedNone": "Je abonnement bevat dit niet",
+    "planAsk": "Vraag het ons via Berichten",
+    "planPhotosMax": "Je abonnement bevat tot {n} foto's in de galerij",
+    "planPhotosMore": "meer met het {plan}-abonnement",
+    "planCurrent": "Je abonnement: {plan}"
   },
   "ownerInbox": {
     "title": "Berichten met Noctua",

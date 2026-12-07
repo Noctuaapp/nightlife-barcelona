@@ -47,6 +47,7 @@ type User = {
 }
 
 type OwnableClub = { id: number; name: string; owner_user_id: string | null }
+type LinkPlan = { id: number; name: string; price_month: number | null; is_default?: boolean }
 // Festivales (tabla "events", distinta de las noches de club "club_events"). Una noche de club
 // pertenece automáticamente al dueño del club (se gestiona dentro de /mi-club), pero un festival
 // no está atado a ningún club, así que cada uno se vincula a mano aquí, igual que un club.
@@ -114,14 +115,39 @@ export default function AdminUsersPage() {
   const [ownableClubs, setOwnableClubs] = useState<OwnableClub[]>([])
   const [ownableFestivals, setOwnableFestivals] = useState<OwnableFestival[]>([])
   const [savingLink, setSavingLink] = useState(false)
+  // Plan del club al vincularlo (07/12/2026, supabase/152 y 165): decide qué puede usar el dueño en «Mi club». Las fechas,
+  // el precio pactado y los pagos se llevan en Admin › Planes.
+  const [linkPlans, setLinkPlans] = useState<LinkPlan[]>([])
+  const [clubPlanSubs, setClubPlanSubs] = useState<Record<number, { id: number; plan_id: number }>>({})
 
   const loadOwnables = async () => {
-    const [{ data: clubsData }, { data: festivalsData }] = await Promise.all([
+    const [{ data: clubsData }, { data: festivalsData }, plansRes, subsRes] = await Promise.all([
       supabase.from("clubs").select("id, name, owner_user_id").order("name"),
       supabase.from("events").select("id, title, date, owner_user_id").order("date", { ascending: true }),
+      supabase.from("noctua_plans").select("id, name, price_month, is_default").order("sort_order").order("id"),
+      supabase.from("venue_subscriptions").select("id, club_id, plan_id").not("club_id", "is", null),
     ])
     setOwnableClubs(clubsData || [])
     setOwnableFestivals(festivalsData || [])
+    if (!plansRes.error && !subsRes.error) {
+      setLinkPlans((plansRes.data || []) as LinkPlan[])
+      const map: Record<number, { id: number; plan_id: number }> = {}
+      for (const r of (subsRes.data || []) as { id: number; club_id: number; plan_id: number }[]) map[r.club_id] = { id: r.id, plan_id: r.plan_id }
+      setClubPlanSubs(map)
+    }
+  }
+
+  const setClubPlan = async (clubId: number, planId: number) => {
+    setSavingLink(true)
+    const current = clubPlanSubs[clubId]
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Madrid" })
+    const res = current
+      ? await supabase.from("venue_subscriptions").update({ plan_id: planId }).eq("id", current.id).select("id, plan_id").single()
+      : await supabase.from("venue_subscriptions").insert({ club_id: clubId, plan_id: planId, starts_on: today }).select("id, plan_id").single()
+    setSavingLink(false)
+    if (res.error || !res.data) { window.alert("No se pudo guardar el plan: " + (res.error?.message || "")); return }
+    const row = res.data as { id: number; plan_id: number }
+    setClubPlanSubs((prev) => ({ ...prev, [clubId]: { id: row.id, plan_id: row.plan_id } }))
   }
 
   const startLinking = (userId: string) => {
@@ -677,6 +703,42 @@ export default function AdminUsersPage() {
                           </option>
                         ))}
                       </select>
+
+                      {(() => {
+                        const linked = ownableClubs.find((c) => c.owner_user_id === user.id)
+                        if (!linked || linkPlans.length === 0) return null
+                        const sub = clubPlanSubs[linked.id]
+                        const def = linkPlans.find((p) => p.is_default)
+                        return (
+                          <div className="mt-3">
+                            <label className="mb-1 block text-xs text-zinc-400">Plan de {linked.name} (decide qué puede usar en /mi-club)</label>
+                            <select
+                              value={sub?.plan_id ?? ""}
+                              onChange={(e) => e.target.value && setClubPlan(linked.id, Number(e.target.value))}
+                              disabled={savingLink}
+                              style={{ colorScheme: "dark" }}
+                              className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-white outline-none focus:border-brand/60"
+                            >
+                              <option value="" disabled={!!sub} style={{ backgroundColor: "#18181b", color: "#fff" }}>
+                                {def ? `Sin plan: tiene el de por defecto (${def.name})` : "Sin plan: puede usarlo todo"}
+                              </option>
+                              {linkPlans.map((p) => (
+                                <option key={p.id} value={p.id} style={{ backgroundColor: "#18181b", color: "#fff" }}>
+                                  {p.name}
+                                  {p.price_month ? ` · ${p.price_month} €/mes` : ""}
+                                </option>
+                              ))}
+                            </select>
+                            <p className="mt-1.5 text-xs text-zinc-500">
+                              Si es de pago, cuenta desde que lo marques como pagado.{" "}
+                              <Link href="/admin/planes" className="underline underline-offset-2 hover:text-zinc-300">
+                                Fechas, precio y pagos en Planes
+                              </Link>
+                              .
+                            </p>
+                          </div>
+                        )
+                      })()}
 
                       <label className="mb-2 mt-4 block text-xs text-zinc-400">
                         Festivales vinculados (puede editarlos en /mi-festival)

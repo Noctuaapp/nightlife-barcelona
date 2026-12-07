@@ -2143,7 +2143,13 @@
     "priceIdeas_drinks": "Copa|Cervesa|Refresc|Xupito|Aigua|Còctel",
     "priceIdeas_bottles": "Ampolla|Reservat amb ampolla|Ampolla de xampany",
     "priceIdeas_shisha": "Xixa|Canvi de cassoleta",
-    "priceIdeas_services": "Guarda-roba|Taquilla|Reserva de taula"
+    "priceIdeas_services": "Guarda-roba|Taquilla|Reserva de taula",
+    "planLockedIn": "Inclòs al pla {plan}",
+    "planLockedNone": "El teu pla no ho inclou",
+    "planAsk": "Demana-ho a Missatges",
+    "planPhotosMax": "El teu pla inclou fins a {n} fotos a la galeria",
+    "planPhotosMore": "més amb el pla {plan}",
+    "planCurrent": "El teu pla: {plan}"
   },
   "ownerInbox": {
     "title": "Missatges amb Noctua",

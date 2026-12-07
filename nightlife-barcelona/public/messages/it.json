@@ -2074,7 +2074,13 @@
     "priceIdeas_drinks": "Drink|Birra|Bibita|Shot|Acqua|Cocktail",
     "priceIdeas_bottles": "Bottiglia|Tavolo con bottiglia|Bottiglia di champagne",
     "priceIdeas_shisha": "Narghilè|Cambio braciere",
-    "priceIdeas_services": "Guardaroba|Armadietto|Prenotazione tavolo"
+    "priceIdeas_services": "Guardaroba|Armadietto|Prenotazione tavolo",
+    "planLockedIn": "Incluso nel piano {plan}",
+    "planLockedNone": "Il tuo piano non lo include",
+    "planAsk": "Chiedilo in Messaggi",
+    "planPhotosMax": "Il tuo piano include fino a {n} foto nella galleria",
+    "planPhotosMore": "di più con il piano {plan}",
+    "planCurrent": "Il tuo piano: {plan}"
   },
   "ownerInbox": {
     "title": "Messaggi con Noctua",
