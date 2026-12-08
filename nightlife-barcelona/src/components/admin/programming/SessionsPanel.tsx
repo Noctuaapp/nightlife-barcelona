@@ -4,6 +4,8 @@ import { useMemo, useState, type ChangeEvent, type Dispatch, type SetStateAction
 import { Plus, Trash2, Upload, Repeat } from "lucide-react"
 import { supabase } from "../../../lib/supabase"
 import { toast } from "../../ui/Toast"
+import { touchCache, clubPaths } from "../../../lib/touchCache"
+import { createSlug } from "../../../lib/slug"
 import { BTN_DANGER, BTN_GHOST, BTN_GHOST_SM, BTN_PRIMARY, Tag } from "../ui"
 import { EditSheet, Field, FieldGrid, FormSection, SearchBox, SplitView, Thumb } from "../editor"
 import { DAY_OPTIONS, type Club, type ClubSession } from "./types"
@@ -100,6 +102,12 @@ export default function SessionsPanel({
     sort_order: Number(f.sort_order) || 0,
   })
 
+  // Las fichas se guardan 24 h en caché (08/12/2026): tras cada cambio se refresca la del club y la portada, para que se vea ya.
+  const refreshPages = (clubId: number | string | null | undefined, extra: string[] = []) => {
+    const c = clubs.find((x) => x.id === Number(clubId))
+    touchCache([...clubPaths(c ? c.slug || createSlug(c.name) : null), ...extra])
+  }
+
   const save = async () => {
     if (!form.club_id || !form.name.trim()) {
       toast("Elige un club y ponle un nombre a la sesión")
@@ -114,6 +122,7 @@ export default function SessionsPanel({
         return
       }
       if (data) setSessions((prev) => [...prev, data])
+      refreshPages(form.club_id)
       toast("Sesión añadida")
     } else if (editingId !== null) {
       const { data, error } = await supabase.from("club_sessions").update(payload(form)).eq("id", editingId).select().single()
@@ -123,6 +132,7 @@ export default function SessionsPanel({
         return
       }
       if (data) setSessions((prev) => prev.map((s) => (s.id === editingId ? data : s)))
+      refreshPages(form.club_id)
       toast("Cambios guardados")
     }
     closeSheet()
@@ -135,6 +145,7 @@ export default function SessionsPanel({
       toast("No se ha podido eliminar: " + error.message)
       return
     }
+    refreshPages(sessions.find((s) => s.id === id)?.club_id)
     setSessions((prev) => prev.filter((s) => s.id !== id))
     if (editingId === id) closeSheet()
   }

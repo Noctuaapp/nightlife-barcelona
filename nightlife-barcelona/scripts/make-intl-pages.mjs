@@ -20,7 +20,7 @@ const STATIC_PARAMS = `export async function generateStaticParams() {
 const ROUTES = [
   { dir: "", comp: "Home", meta: { kind: "static", fn: "homeMetadata" }, revalidate: 86400, props: [] },
   { dir: "clubs", comp: "ClubsList", meta: { kind: "static", fn: "clubsMetadata" }, revalidate: 43200, props: [] },
-  { dir: "clubs/[slug]", comp: "ClubDetail", meta: { kind: "param", fn: "clubMetadata", param: "slug" }, revalidate: 259200, staticParams: true, props: ["slug"] },
+  { dir: "clubs/[slug]", comp: "ClubDetail", meta: { kind: "param", fn: "clubMetadata", param: "slug" }, revalidate: 86400, staticParams: true, props: ["slug"] },
   { dir: "neighbourhoods/[slug]", comp: "Neighbourhood", meta: { kind: "param", fn: "neighbourhoodMetadata", param: "slug" }, revalidate: 86400, staticParams: true, props: ["slug"] },
   { dir: "night-bus", comp: "NightBus", meta: { kind: "static", fn: "nightBusMetadata" }, revalidate: 43200, props: [] },
   { dir: "night-bus/[line]", comp: "NightBusLine", meta: { kind: "param", fn: "nightBusLineMetadata", param: "line" }, revalidate: 43200, staticParams: true, props: ["line"] },

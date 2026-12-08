@@ -59,7 +59,7 @@ export default function AdminProgramacionPage() {
     let alive = true
     const load = async () => {
       const [clubsData, sessionsRes, nightsRes] = await Promise.all([
-        fetchAllPages<Club>((from, to) => supabase.from("clubs").select("id, name, city, latitude, longitude").order("name").order("id").range(from, to)),
+        fetchAllPages<Club>((from, to) => supabase.from("clubs").select("id, name, slug, city, latitude, longitude").order("name").order("id").range(from, to)),
         supabase.from("club_sessions").select("*").order("sort_order", { ascending: true }),
         supabase.from("club_events").select("*").order("date", { ascending: true }),
       ])

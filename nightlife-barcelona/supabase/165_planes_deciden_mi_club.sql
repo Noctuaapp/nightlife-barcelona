@@ -10,14 +10,21 @@
 --     opiniones (review_replies). Editar la ficha básica (horario, música, precio, fotos de portada, redes…), los avisos,
 --     la pegatina y los mensajes con Noctua van siempre incluidos.
 --   · noctua_plans.max_photos: cuántas fotos puede tener la galería (aparte de la portada). Vacío = sin límite.
---   · noctua_plans.is_default: el plan de quien no tiene plan, o lo tiene caducado o sin pagar (el «Gratis»). Solo uno.
+--   · noctua_plans.is_default: el plan de quien no tiene plan o lo tiene terminado (el «Gratis»). Solo uno.
 --
--- Qué plan tiene un club hoy: el de su fila en venue_subscriptions si ya ha empezado, no ha terminado y, si es de pago
--- (precio pactado o del plan mayor que 0), está pagado hasta hoy o después. Si no, el plan por defecto. Si aún no hay
--- plan por defecto, no se limita nada (es lo que pasa hoy: ningún dueño pierde nada hasta que lo configures).
+-- Qué plan tiene un club hoy: el de su fila en venue_subscriptions si ya ha empezado y no ha terminado («desde» y
+-- «hasta»). Es una suscripción mensual: mientras paga, sigue; para darle de baja se pone la fecha de «hasta» (08/12/2026:
+-- «el "pagado hasta" no tiene sentido si es suscripción mensual»; la columna paid_until se queda pero ya no cuenta).
+-- Si no tiene plan en vigor, el plan por defecto. Si no hay plan por defecto, no se limita nada.
 --
--- Al pasar a un plan que no incluye algo no se borra nada: lo ya publicado se queda, pero el dueño no puede crear ni
--- cambiar esa parte (sí borrarla o apagarla). El admin puede siempre con todo.
+-- Si se le acaba el plan, se le quita el beneficio (08/12/2026): lo que su plan ya no incluye deja de verse en la web
+-- (código Noctua, Lista Noctua, historias, respuestas a opiniones; en la ficha, los precios, las preguntas, la promo flash
+-- y las fotos de más). No se borra nada: si vuelve a tener el plan, reaparece. Esto solo afecta a locales con dueño
+-- vinculado: lo que Noctua pone en los locales sin dueño se ve siempre. El dueño no puede crear ni cambiar esas partes
+-- (sí borrarlas o apagarlas). El admin puede siempre con todo.
+--
+-- Al final se crean los planes de /para-locales (Gratis, Pro, Destacado y Socio) si aún no existen. Sus casillas se
+-- cambian luego en Admin › Planes.
 --
 -- Ejecutar entero en Supabase › SQL Editor. Se puede repetir sin problema.
 
@@ -43,7 +50,6 @@ begin
    where s.club_id = p_club
      and s.starts_on <= d
      and (s.ends_on is null or s.ends_on >= d)
-     and (coalesce(s.price_month, p.price_month, 0) = 0 or s.paid_until >= d)
    limit 1;
   if v is null then
     select id into v from public.noctua_plans where is_default limit 1;
@@ -119,6 +125,105 @@ grant execute on function public.club_plan_has(bigint, text) to authenticated;
 grant execute on function public.club_plan_max_photos(bigint) to authenticated;
 grant execute on function public.club_plan_allows(bigint, text) to authenticated;
 grant execute on function public.my_club_plan(bigint) to authenticated;
+
+-- ── Lo que se ve en la web: si el local tiene dueño, solo lo que incluye su plan ──
+create or replace function public.club_public_has(p_club bigint, p_feature text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select not exists (select 1 from public.clubs where id = p_club and owner_user_id is not null)
+      or public.club_plan_has(p_club, p_feature)
+$$;
+
+-- Para la ficha (en el servidor): qué partes no se enseñan y el tope de fotos. Sin dueño o sin planes, nada oculto.
+create or replace function public.club_public_limits(p_club bigint)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  pid bigint;
+  pl public.noctua_plans;
+begin
+  if not exists (select 1 from public.clubs where id = p_club and owner_user_id is not null) then
+    return jsonb_build_object('hidden', '[]'::jsonb, 'max_photos', null);
+  end if;
+  pid := public.club_plan_id(p_club);
+  if pid is null then
+    return jsonb_build_object('hidden', '[]'::jsonb, 'max_photos', null);
+  end if;
+  select * into pl from public.noctua_plans where id = pid;
+  return jsonb_build_object(
+    'hidden', coalesce((
+      select jsonb_agg(f) from unnest(array['stories', 'flash_promo', 'live_status', 'promo_code', 'guest_list', 'nights',
+        'price_list', 'faq', 'review_replies']) as f
+      where not (f = any (pl.features))
+    ), '[]'::jsonb),
+    'max_photos', pl.max_photos
+  );
+end $$;
+
+revoke all on function public.club_public_has(bigint, text) from public;
+revoke all on function public.club_public_limits(bigint) from public;
+grant execute on function public.club_public_has(bigint, text) to anon, authenticated;
+grant execute on function public.club_public_limits(bigint) to anon, authenticated;
+
+-- Código Noctua: el público solo ve (y solo puede pedir o canjear) el de los locales cuyo plan lo incluye.
+drop policy if exists "Promos activas para todos" on public.club_promos;
+create policy "Promos activas para todos" on public.club_promos for select
+  using (
+    (active and (ends_on is null or ends_on >= (now() at time zone 'Europe/Madrid')::date) and public.club_public_has(club_id, 'promo_code'))
+    or public.is_noctua_admin()
+    or public.noctua_owns_club(club_id)
+  );
+
+create or replace function public.noctua_promo_live(p_promo bigint)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.club_promos
+    where id = p_promo and active and (ends_on is null or ends_on >= (now() at time zone 'Europe/Madrid')::date)
+      and public.club_public_has(club_id, 'promo_code')
+  )
+$$;
+
+-- Lista Noctua: igual (y no se puede apuntar nadie).
+drop policy if exists "Listas activas para todos" on public.guest_list_settings;
+create policy "Listas activas para todos" on public.guest_list_settings for select
+  using ((active and public.club_public_has(club_id, 'guest_list')) or public.is_noctua_admin() or public.noctua_owns_club(club_id));
+
+-- guest_list_tonight() y join_guest_list() leen la lista directamente: se les añade la misma condición sobre la versión
+-- que haya ahora en la base de datos (sin reescribirlas enteras).
+do $$
+declare
+  fn text;
+  def text;
+begin
+  foreach fn in array array['public.guest_list_tonight(bigint)', 'public.join_guest_list(bigint,text,integer)'] loop
+    if to_regprocedure(fn) is null then
+      raise notice 'No existe %, se salta', fn;
+      continue;
+    end if;
+    def := pg_get_functiondef(fn::regprocedure);
+    if position('club_public_has' in def) > 0 then
+      continue;
+    end if;
+    if position('where club_id = p_club and active;' in def) = 0 then
+      raise notice 'No se ha podido añadir el plan a %: revisa la función', fn;
+      continue;
+    end if;
+    execute replace(def, 'where club_id = p_club and active;', 'where club_id = p_club and active and public.club_public_has(p_club, ''guest_list'');');
+  end loop;
+end $$;
+
+-- Historias
+drop policy if exists "Historias activas para todos" on public.club_stories;
+create policy "Historias activas para todos" on public.club_stories for select
+  using ((expires_at > now() and public.club_public_has(club_id, 'stories')) or public.is_noctua_admin() or public.noctua_owns_club(club_id));
+
+-- Respuestas a opiniones (el dueño ve siempre las suyas)
+drop policy if exists "Respuestas: leer" on public.venue_review_replies;
+create policy "Respuestas: leer" on public.venue_review_replies
+  for select to anon, authenticated
+  using (
+    (hidden = false and (venue_type <> 'club' or public.club_public_has(venue_id, 'review_replies')))
+    or public.is_noctua_admin()
+    or public.noctua_owns_venue(venue_type, venue_id)
+  );
 
 -- ── La ficha (tabla clubs): promo flash, estado de la cola, precios, preguntas y tope de fotos ──
 -- Solo frena al dueño desde la web al poner o cambiar algo que su plan no incluye. Quitarlo (vaciarlo) siempre puede.
@@ -227,5 +332,21 @@ drop policy if exists "Plan: responder opiniones (cambiar)" on public.venue_revi
 create policy "Plan: responder opiniones (cambiar)" on public.venue_review_replies as restrictive for update to authenticated
   using (true)
   with check (venue_type <> 'club' or public.club_plan_allows(venue_id, 'review_replies'));
+
+-- ── Los planes de /para-locales (solo si aún no existen; luego se cambian en Admin › Planes) ──
+-- Gratis lleva todo lo que hoy tiene «Mi club» (es lo que promete /para-locales) con hasta 5 fotos en la galería; los
+-- de pago, sin tope de fotos. Lo demás que prometen Pro y Destacado (varios códigos, botón de reserva, destacados) no
+-- depende de estas casillas.
+insert into public.noctua_plans (name, price_month, description, color, sort_order, features, max_photos, is_default)
+select v.name, v.price, v.descr, v.color, v.ord,
+       array['stories', 'flash_promo', 'live_status', 'promo_code', 'guest_list', 'nights', 'price_list', 'faq', 'review_replies'],
+       v.maxp, v.def and not exists (select 1 from public.noctua_plans where is_default)
+from (values
+  ('Gratis', 0::numeric, 'Ficha verificada que editas tú, código Noctua, historias, promo flash y Lista Noctua.', '#94a3b8', 0, 5, true),
+  ('Pro', 24::numeric, 'Todo lo del plan Gratis, más fotos, 8 idiomas y botón de reserva. 240 € al año.', '#a08bff', 1, null::int, false),
+  ('Destacado', 59::numeric, 'Todo lo de Pro, destacado por turnos en su zona, el mapa y Planifica, y 1 evento destacado y 1 publicación al mes. 590 € al año.', '#f5c542', 2, null::int, false),
+  ('Socio', null::numeric, 'Sin cuota: paga por cliente (1,50 € por canje en bares, 2,50 € en discotecas), con el tope al mes que elija.', '#2dd4bf', 3, null::int, false)
+) as v(name, price, descr, color, ord, maxp, def)
+where not exists (select 1 from public.noctua_plans p where lower(p.name) = lower(v.name));
 
 select 'El plan de cada local ya decide qué puede hacer en Mi club' as resultado;

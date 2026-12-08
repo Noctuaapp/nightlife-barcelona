@@ -3,7 +3,7 @@ import ClubDetail, { clubMetadata } from "../../../../components/intl/pages/Club
 
 // /en/clubs/[slug]: ruta fina; la página y sus textos están en components/intl/pages/ClubDetail.tsx
 // (archivo generado por scripts/make-intl-pages.mjs: no se edita a mano).
-export const revalidate = 259200
+export const revalidate = 86400
 export async function generateStaticParams() {
   return []
 }

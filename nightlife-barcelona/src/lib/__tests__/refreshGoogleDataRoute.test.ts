@@ -488,17 +488,17 @@ describe("refresh-google-data · reseñas de Google (GOOGLE_PLACES_FETCH_REVIEWS
       expect(upd.some((x: any) => "google_reviews_at" in x && "google_last_refreshed_at" in x)).toBe(true)
     })
 
-    it("al bajar reseñas nuevas refresca las fichas cacheadas; si no se baja ninguna, no", async () => {
+    it("refresca solo las fichas del club que ha cambiado, no todas (08/12/2026); si no cambia nada, ninguna", async () => {
       state.reviews = true
       state.clubsToRefresh = [club]
       state.reviewFlags = [{ id: "c9", google_reviews_at: null, google_review_count: 120 }]
       state.googleReply = () => ({ status: 200, body: place })
       await call()
-      expect(state.revalidated).toEqual([["/clubs/[slug]", "page"]])
+      expect(state.revalidated).toEqual(["/clubs/teatro-barcelo", "/en/clubs/teatro-barcelo", "/de/clubs/teatro-barcelo", "/fr/clubs/teatro-barcelo", "/it/clubs/teatro-barcelo"].map((p) => [p]))
+      expect(JSON.stringify(state.revalidated)).not.toContain("[slug]")
 
       state.revalidated = []
-      state.reviews = false
-      state.googleReply = () => ({ status: 200, body: { ...place, reviews: undefined } })
+      state.googleReply = () => ({ status: 404, body: {} })
       await call()
       expect(state.revalidated).toEqual([])
     })

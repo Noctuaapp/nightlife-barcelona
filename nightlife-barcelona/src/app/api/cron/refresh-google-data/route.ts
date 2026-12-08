@@ -5,6 +5,8 @@ import { isAuthorizedCronRequest } from "@/lib/adminAuth"
 import { startJobBudget, recordGoogleCalls, googleFetch, fetchRichData, fetchReviews, dailyLimit } from "@/lib/googlePlacesBudget"
 import { classifyGoogleWebsite } from "@/lib/googleWebsite"
 import { CITIES, EXCLUDE_PRELAUNCH_OR, inBox, type CityKey } from "@/lib/cities"
+import { createSlug } from "@/lib/slug"
+import { INTL_LANGS } from "@/lib/intl/lang"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 60
@@ -183,7 +185,7 @@ export async function GET(req: Request) {
   // Clubs con «manual_photos» (el admin o el dueño han subido o quitado fotos a mano): antes el proceso los dejaba fuera del todo, y por
   // eso no recibían ni ficha de Google, ni valoración, ni reseñas (le pasó a El Sabor Cubano, 26/11/2026). Ahora entran como los demás
   // para la ficha, la valoración y las reseñas, pero sus fotos (galería y portada) no se tocan nunca.
-  const clubCols = "id, name, image, gallery, google_place_id, website, instagram, tiktok, manual_photos"
+  const clubCols = "id, name, slug, image, gallery, google_place_id, website, instagram, tiktok, manual_photos"
   const clubBase = () =>
     supabase
       .from("clubs")
@@ -407,7 +409,7 @@ export async function GET(req: Request) {
         // Las reseñas de este club ya están bajadas: no se vuelven a pedir (ni a pagar) en la próxima vuelta.
         if (wantsReviews) await supabase.from("clubs").update({ google_reviews_at: new Date().toISOString() }).eq("id", club.id)
 
-        return { club: club.name, status: "ok", photos: photoUrls.length, reviews: data.reviews?.length || 0 }
+        return { club: club.name, slug: club.slug || createSlug(club.name), status: "ok", photos: photoUrls.length, reviews: data.reviews?.length || 0 }
       } catch (e: any) {
         return { club: club.name, status: "error", message: e.message }
       }
@@ -430,10 +432,13 @@ export async function GET(req: Request) {
     if (!reviewsLeftError && results.some((r: any) => r.status === "ok")) remaining = Math.max(remaining, reviewsLeft ?? 0)
   }
 
-  // Las fichas de club se cachean 6 h: tras bajar reseñas nuevas se refrescan para que se vean ya (sin esto, hasta 6 h de retraso).
-  if (results.some((r: any) => r.status === "ok" && r.reviews > 0)) {
+  // Las fichas de club se cachean 24 h: se refrescan solo las de los clubs que acaban de cambiar (nota, fotos). Antes se refrescaban
+  // TODAS las fichas cada vez que bajaba alguna reseña, y cada visita posterior a cualquier ficha la volvía a generar (08/12/2026, uso de
+  // Vercel). Las reseñas no hace falta: la ficha las pide al abrirse.
+  for (const r of results as any[]) {
+    if (r.status !== "ok" || !r.slug) continue
     try {
-      revalidatePath("/clubs/[slug]", "page")
+      for (const path of [`/clubs/${r.slug}`, ...INTL_LANGS.map((l) => `/${l}/clubs/${r.slug}`)]) revalidatePath(path)
     } catch {
       // fuera de una petición de Next (pruebas) no hay nada que refrescar
     }

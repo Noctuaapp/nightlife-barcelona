@@ -2,8 +2,8 @@ import { POLL_VOTES_KEY, type KeyValueStore } from "./consent"
 
 // Qué se ha votado ya en «¿Qué prefieres?» desde ESTE dispositivo, para quien juega sin cuenta
 // (30/10/2026): { "id-de-la-pregunta": día en que se votó }. Con cuenta se mira la base de datos y
-// esto no hace falta. Solo se guarda con permiso de cookies (lib/consent.ts): quien lo rechaza no
-// recibe la encuesta sin cuenta, porque no habría forma de recordar que ya votó.
+// esto no hace falta. Desde el 07/12/2026 se guarda para todos, también sin aceptar cookies: es memoria
+// funcional como la de los avisos leídos (lib/consent.ts, POLL_VOTES_KEY no es opcional).
 // Solo es memoria para no repetir preguntas: no identifica a nadie ni sale del dispositivo.
 
 export type LocalVotes = Record<string, number>

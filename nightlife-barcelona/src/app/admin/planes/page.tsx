@@ -46,10 +46,6 @@ const COLORS = ["#a08bff", "#f5c542", "#2dd4bf", "#f472b6", "#fb923c", "#60a5fa"
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date()) // AAAA-MM-DD en Madrid
 const fmtDay = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })
 const euros = (n: number) => `${n.toLocaleString("es-ES", { maximumFractionDigits: 2 })} €`
-const addMonth = (d: string) => {
-  const x = new Date(`${d}T12:00:00Z`)
-  return new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, x.getUTCDate(), 12)).toISOString().slice(0, 10)
-}
 const venueLabel = (v: Venue) => `${v.kind === "club" ? "Local" : "Evento"} · ${v.name}${v.area ? ` · ${v.area}` : ""}`
 
 export default function AdminPlansPage() {
@@ -78,7 +74,6 @@ export default function AdminPlansPage() {
   const [sStart, setSStart] = useState(today())
   const [sEnd, setSEnd] = useState("")
   const [sPrice, setSPrice] = useState("")
-  const [sPaid, setSPaid] = useState("")
   const [sNote, setSNote] = useState("")
   const [filter, setFilter] = useState<number | "all">("all")
 
@@ -137,19 +132,20 @@ export default function AdminPlansPage() {
   const priceOf = (s: Sub) => s.price_month ?? planById.get(s.plan_id)?.price_month ?? 0
   const activeNow = (s: Sub) => s.starts_on <= today() && (!s.ends_on || s.ends_on >= today())
 
-  const status = (s: Sub): { text: string; tone: "ok" | "warn" | "off" | "free" } => {
-    if (s.ends_on && s.ends_on < today()) return { text: `Terminó el ${fmtDay(s.ends_on)}`, tone: "off" }
+  // Suscripción mensual (08/12/2026): vale de «desde» a «hasta»; para darla de baja se pone «hasta». Ya no hay «pagado hasta».
+  const status = (s: Sub): { text: string; tone: "ok" | "off" | "free" } => {
+    if (s.ends_on && s.ends_on < today()) {
+      const after = defaultPlan && defaultPlan.id !== s.plan_id ? ` · ahora tiene «${defaultPlan.name}»` : ""
+      return { text: `Terminó el ${fmtDay(s.ends_on)}${after}`, tone: "off" }
+    }
     if (s.starts_on > today()) return { text: `Empieza el ${fmtDay(s.starts_on)}`, tone: "off" }
-    if (!priceOf(s)) return { text: "Gratis", tone: "free" }
-    if (s.paid_until && s.paid_until >= today()) return { text: `Pagado hasta el ${fmtDay(s.paid_until)}`, tone: "ok" }
-    const meanwhile = defaultPlan && defaultPlan.id !== s.plan_id ? ` · mientras, tiene «${defaultPlan.name}»` : ""
-    return { text: (s.paid_until ? `Pendiente desde el ${fmtDay(s.paid_until)}` : "Pendiente de pago") + meanwhile, tone: "warn" }
+    if (s.ends_on) return { text: `Activo hasta el ${fmtDay(s.ends_on)}`, tone: "ok" }
+    return { text: priceOf(s) ? "Activo · cada mes" : "Activo · gratis", tone: priceOf(s) ? "ok" : "free" }
   }
 
   const defaultPlan = plans.find((p) => p.is_default) || null
 
   const monthly = subs.filter(activeNow).reduce((a, s) => a + Number(priceOf(s) || 0), 0)
-  const pending = subs.filter((s) => status(s).tone === "warn").length
 
   // ── Planes ──
   const resetPlan = () => {
@@ -213,7 +209,6 @@ export default function AdminPlansPage() {
     setSStart(today())
     setSEnd("")
     setSPrice("")
-    setSPaid("")
     setSNote("")
   }
   const saveSub = async () => {
@@ -230,7 +225,6 @@ export default function AdminPlansPage() {
       starts_on: sStart,
       ends_on: sEnd || null,
       price_month: price,
-      paid_until: sPaid || null,
       note: sNote.trim() || null,
     }
     const existing = subs.find((s) => (v.kind === "club" ? s.club_id === v.id : s.event_id === v.id))
@@ -249,17 +243,16 @@ export default function AdminPlansPage() {
     setSStart(s.starts_on)
     setSEnd(s.ends_on || "")
     setSPrice(s.price_month === null ? "" : String(s.price_month))
-    setSPaid(s.paid_until || "")
     setSNote(s.note || "")
     window.scrollTo({ top: 0, behavior: "smooth" })
   }
-  const payMonth = async (s: Sub) => {
-    // Un mes más pagado: desde lo que ya estaba pagado o, si no hay nada o ya pasó, desde hoy.
-    const base = s.paid_until && s.paid_until >= today() ? s.paid_until : today()
-    const next = addMonth(base)
-    const { error } = await supabase.from("venue_subscriptions").update({ paid_until: next }).eq("id", s.id)
+  // Dar de baja: el plan sigue hasta hoy incluido y mañana pasa al plan por defecto.
+  const endToday = async (s: Sub) => {
+    const v = subVenue(s)
+    if (!window.confirm(`¿Dar de baja el plan de ${v?.name || "este local"}? Lo tiene hasta hoy y mañana pasa al plan por defecto.`)) return
+    const { error } = await supabase.from("venue_subscriptions").update({ ends_on: today() }).eq("id", s.id)
     if (error) return toast("No se pudo guardar: " + error.message, 5000)
-    toast(`Pagado hasta el ${fmtDay(next)}`)
+    toast("Dado de baja: termina hoy")
     load()
   }
   const removeSub = async (s: Sub) => {
@@ -281,12 +274,12 @@ export default function AdminPlansPage() {
   const shown = subs
     .filter((s) => filter === "all" || s.plan_id === filter)
     .sort((a, b) => (subVenue(a)?.name || "").localeCompare(subVenue(b)?.name || "", "es"))
-  const tone = { ok: "text-open", warn: "text-warn", off: "text-zinc-500", free: "text-zinc-300" }
+  const tone = { ok: "text-open", off: "text-zinc-500", free: "text-zinc-300" }
 
   return (
     <AdminShell
       title="Planes de los locales"
-      subtitle="Qué plan de Noctua tiene cada club o evento, desde cuándo, cuánto paga y si está al día. Los planes los defines tú. Solo lo ves tú."
+      subtitle="Qué plan de Noctua tiene cada club o evento, desde cuándo y cuánto paga al mes. Para darlo de baja, pon la fecha de «hasta». Los planes y lo que incluye cada uno los defines tú."
     >
       {missing && <p className="mb-6 rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm text-warn">Falta ejecutar supabase/152_planes_de_locales.sql en Supabase.</p>}
       {!missing && needs165 && (
@@ -324,13 +317,7 @@ export default function AdminPlansPage() {
         })}
       </div>
       <p className="mt-3 text-sm text-zinc-400">
-        Los planes activos suman <strong className="text-ink">{euros(monthly)}</strong> al mes
-        {pending > 0 && (
-          <>
-            {" "}· <strong className="text-warn">{pending} pendiente{pending === 1 ? "" : "s"} de pago</strong>
-          </>
-        )}
-        .
+        Los planes activos suman <strong className="text-ink">{euros(monthly)}</strong> al mes.
       </p>
 
       {/* Asignar plan */}
@@ -363,16 +350,12 @@ export default function AdminPlansPage() {
             <input type="date" value={sStart} onChange={(e) => e.target.value && setSStart(e.target.value)} className={`${INPUT} w-full`} />
           </label>
           <label className="block text-sm">
-            <span className="mb-1.5 block text-xs font-semibold text-zinc-400">Hasta (vacío = sin fecha de fin)</span>
+            <span className="mb-1.5 block text-xs font-semibold text-zinc-400">Hasta (vacío = cada mes, hasta que se dé de baja)</span>
             <input type="date" value={sEnd} min={sStart} onChange={(e) => setSEnd(e.target.value)} className={`${INPUT} w-full`} />
           </label>
           <label className="block text-sm">
             <span className="mb-1.5 block text-xs font-semibold text-zinc-400">Precio pactado al mes (vacío = el del plan)</span>
             <input inputMode="decimal" value={sPrice} onChange={(e) => setSPrice(e.target.value)} placeholder="Ej.: 39" className={`${INPUT} w-full`} />
-          </label>
-          <label className="block text-sm">
-            <span className="mb-1.5 block text-xs font-semibold text-zinc-400">Pagado hasta</span>
-            <input type="date" value={sPaid} onChange={(e) => setSPaid(e.target.value)} className={`${INPUT} w-full`} />
           </label>
           <label className="block text-sm md:col-span-2">
             <span className="mb-1.5 block text-xs font-semibold text-zinc-400">Nota para ti (opcional)</span>
@@ -419,9 +402,9 @@ export default function AdminPlansPage() {
                     {s.note && <p className="mt-1 text-xs text-zinc-500">{s.note}</p>}
                   </div>
                   <div className="flex shrink-0 flex-col gap-1.5">
-                    {st.tone !== "free" && st.tone !== "off" && (
-                      <button type="button" onClick={() => payMonth(s)} className="rounded-lg border border-open/40 px-3 py-1.5 text-xs font-bold text-open hover:bg-open/10">
-                        +1 mes pagado
+                    {st.tone !== "off" && !s.ends_on && (
+                      <button type="button" onClick={() => endToday(s)} className="rounded-lg border border-warn/40 px-3 py-1.5 text-xs font-bold text-warn hover:bg-warn/10">
+                        Dar de baja
                       </button>
                     )}
                     <button type="button" onClick={() => editSub(s)} className="rounded-lg border border-white/10 px-3 py-1.5 text-xs font-bold text-zinc-200 hover:bg-white/5">

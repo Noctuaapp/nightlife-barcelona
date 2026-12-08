@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { PLAN_FEATURES, OPEN_PLAN, parseClubPlan, planAllows, photosRoom } from "../planFeatures"
+import { PLAN_FEATURES, OPEN_PLAN, parseClubPlan, planAllows, photosRoom, NO_LIMITS, parsePublicLimits, applyPublicLimits, limitPhotos } from "../planFeatures"
 
 describe("planes de los locales en «Mi club» (07/12/2026)", () => {
   it("sin plan configurado (o sin respuesta) no se limita nada", () => {
@@ -47,6 +47,56 @@ describe("planes de los locales en «Mi club» (07/12/2026)", () => {
       }
       expect(j.ownerPortal.planLockedIn).toContain("{plan}")
       expect(j.ownerPortal.planPhotosMax).toContain("{n}")
+    }
+  })
+})
+
+describe("lo que se ve en la ficha según el plan (08/12/2026)", () => {
+  it("sin límites (o sin respuesta) no se quita nada", () => {
+    for (const raw of [null, undefined, "x", {}, { hidden: [], max_photos: null }]) expect(parsePublicLimits(raw)).toEqual(NO_LIMITS)
+    const club = { id: 1, price_list: [{ name: "Copa" }], owner_faq: [{ q: "a", a: "b" }], flash_promo: "2x1" }
+    expect(applyPublicLimits(club, NO_LIMITS)).toBe(club)
+    expect(limitPhotos(["a", "b", "c"], null)).toEqual(["a", "b", "c"])
+  })
+
+  it("quita lo que el plan no incluye y deja el resto", () => {
+    const limits = parsePublicLimits({ hidden: ["price_list", "faq", "flash_promo", "live_status", "inventado"], max_photos: 2 })
+    expect(limits.hidden).toEqual(["price_list", "faq", "flash_promo", "live_status"])
+    expect(limits.maxPhotos).toBe(2)
+    const club = {
+      id: 1,
+      name: "X",
+      price_list: [{ name: "Copa" }],
+      owner_faq: [{ q: "a", a: "b" }],
+      flash_promo: "2x1",
+      flash_promo_night: "2026-12-08",
+      live_status: "lleno",
+      live_status_updated_at: "2026-12-08T22:00:00Z",
+      gallery: ["a", "b", "c"],
+    }
+    const out = applyPublicLimits(club, limits)
+    expect(out).toMatchObject({ id: 1, name: "X", price_list: null, owner_faq: null, flash_promo: null, flash_promo_night: null, live_status: null })
+    expect(out.gallery).toEqual(["a", "b", "c"])
+    expect(club.price_list).toEqual([{ name: "Copa" }])
+    expect(limitPhotos(out.gallery, limits.maxPhotos)).toEqual(["a", "b"])
+  })
+
+  it("solo quita lo que toca", () => {
+    const out = applyPublicLimits({ price_list: [1], owner_faq: [2] }, parsePublicLimits({ hidden: ["stories"] }))
+    expect(out).toEqual({ price_list: [1], owner_faq: [2] })
+  })
+
+  it("la ficha pide los límites y SQL 165 crea la función", async () => {
+    const fs = await import("node:fs")
+    const path = await import("node:path")
+    const root = path.resolve(__dirname, "../../..")
+    const page = fs.readFileSync(path.join(root, "src/app/clubs/[slug]/page.tsx"), "utf8")
+    expect(page).toContain("club_public_limits")
+    const sqlFile = path.join(root, "supabase/165_planes_deciden_mi_club.sql")
+    if (fs.existsSync(sqlFile)) {
+      const sql = fs.readFileSync(sqlFile, "utf8")
+      expect(sql).toContain("function public.club_public_limits")
+      expect(sql).not.toMatch(/paid_until\s*>=/)
     }
   })
 })

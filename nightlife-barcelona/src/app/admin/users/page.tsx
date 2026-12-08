@@ -730,9 +730,9 @@ export default function AdminUsersPage() {
                               ))}
                             </select>
                             <p className="mt-1.5 text-xs text-zinc-500">
-                              Si es de pago, cuenta desde que lo marques como pagado.{" "}
+                              Empieza hoy y se renueva cada mes hasta que le pongas fecha de fin.{" "}
                               <Link href="/admin/planes" className="underline underline-offset-2 hover:text-zinc-300">
-                                Fechas, precio y pagos en Planes
+                                Fechas y precio en Planes
                               </Link>
                               .
                             </p>

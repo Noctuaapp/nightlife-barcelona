@@ -59,6 +59,7 @@ import { tonightStatus, type Tonight } from "../../lib/tonightStatus"
 import ClubHoursWeek from "./ClubHoursWeek"
 import ClubPriceList from "./club/ClubPriceList"
 import { parsePriceList } from "../../lib/priceList"
+import { NO_LIMITS, limitPhotos, type PublicLimits } from "../../lib/planFeatures"
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 
@@ -88,7 +89,20 @@ function PanelTitle({ children }: { children: React.ReactNode }) {
   return <h2 className="mb-3 text-lg font-bold tracking-tight text-ink sm:mb-5 sm:text-xl">{children}</h2>
 }
 
-export default function ClubPageContent({ club, clubEvents, clubSessions = [], initialRelated }: { club: any; clubEvents: any[]; clubSessions?: any[]; initialRelated?: any[] }) {
+export default function ClubPageContent({
+  club,
+  clubEvents,
+  clubSessions = [],
+  initialRelated,
+  limits = NO_LIMITS,
+}: {
+  club: any
+  clubEvents: any[]
+  clubSessions?: any[]
+  initialRelated?: any[]
+  // Lo que el plan del local no incluye (08/12/2026): ya llega quitado de `club`; aquí solo se usa para no volver a pedirlo.
+  limits?: PublicLimits
+}) {
   // La barra de navegación flotante se coloca encima de la barra de acciones fija (lib/useDockLift.ts).
   const actionBarRef = useDockLift<HTMLDivElement>()
   // «Me sale dos veces el botón de cómo llegar» (07/12/2026). El pase de esta noche ya lleva Llamar / Cómo llegar / Entradas,
@@ -280,14 +294,15 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
     supabase.rpc("club_live_checkins", { p_club_id: club.id }).then(({ data }) => {
       if (typeof data === "number") setLiveCheckins(data)
     })
-    supabase
-      .from("clubs")
-      .select("live_status, live_status_updated_at")
-      .eq("id", club.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (data) setLiveRow(data as LiveStatus)
-      })
+    if (!limits.hidden.includes("live_status"))
+      supabase
+        .from("clubs")
+        .select("live_status, live_status_updated_at")
+        .eq("id", club.id)
+        .maybeSingle()
+        .then(({ data }) => {
+          if (data) setLiveRow(data as LiveStatus)
+        })
     if (!initialRelated) loadRelated()
     loadUser().then(loadLiveNotes)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -420,9 +435,13 @@ export default function ClubPageContent({ club, clubEvents, clubSessions = [], i
     ...parseOwnerFaq(club.owner_faq),
   ].filter(Boolean) as { q: string; a: string }[]
 
-  const galleryImages: string[] = (
-    Array.isArray(club.gallery) ? club.gallery : Array.isArray(club.images) ? club.images : [club.image_2, club.image_3, club.image_4]
-  ).filter((src: unknown): src is string => typeof src === "string" && src.length > 0)
+  // Con plan, solo las fotos que incluye (el dueño las sigue viendo y ordenando todas al editar: ClubGallery usa `edit.gallery`).
+  const galleryImages: string[] = limitPhotos(
+    (Array.isArray(club.gallery) ? club.gallery : Array.isArray(club.images) ? club.images : [club.image_2, club.image_3, club.image_4]).filter(
+      (src: unknown): src is string => typeof src === "string" && src.length > 0,
+    ),
+    limits.maxPhotos,
+  )
   // Sin repetidas: las fichas que rellenó Google guardan la portada también como primera foto de la galería (19/11/2026).
   const allImages = Array.from(new Set([club.image, ...galleryImages].filter(Boolean))) as string[]
 

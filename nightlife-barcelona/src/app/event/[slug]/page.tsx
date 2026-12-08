@@ -17,7 +17,8 @@ import { EVENT_IMAGE_FALLBACK, eventDescription, offerValidFrom, eventEndDateTim
 // cuenta como una escritura, y con cientos de fichas a 5 min salían decenas de miles al día. Subido a 6 h. Los
 // cambios del admin y de «mi club» se ven al momento igualmente: guardan con touchCache (lib/touchCache.ts), que
 // refresca esa página en concreto.
-export const revalidate = 21600
+// 08/12/2026: 24 h (antes 6 h), por el uso de Vercel. Lo que se cambia desde el admin o «Mi club» se ve al momento igual (touchCache); lo que se cambia a mano con SQL, en 24 h como mucho.
+export const revalidate = 86400
 export async function generateStaticParams() {
   return []
 }

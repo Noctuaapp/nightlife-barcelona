@@ -69,3 +69,42 @@ export function photosRoom(info: ClubPlanInfo, current: number): number {
   if (!info.limited || info.maxPhotos === null) return Infinity
   return Math.max(0, info.maxPhotos - Math.max(0, current))
 }
+
+// ── Lo que se ve en la web (08/12/2026): «si se le acaba el plan se le debe quitar el beneficio» ──
+// club_public_limits() (supabase/165) dice, para un local con dueño, qué partes de su ficha no se enseñan y el tope de
+// fotos. El código Noctua, la Lista Noctua, las historias y las respuestas ya las filtra la base de datos; lo que va en
+// la propia fila del local (precios, preguntas, promo flash, estado de la cola, fotos) se quita en el servidor.
+export type PublicLimits = { hidden: PlanFeature[]; maxPhotos: number | null }
+
+export const NO_LIMITS: PublicLimits = { hidden: [], maxPhotos: null }
+
+export function parsePublicLimits(raw: unknown): PublicLimits {
+  if (!raw || typeof raw !== "object") return NO_LIMITS
+  const r = raw as Record<string, unknown>
+  const hidden = Array.isArray(r.hidden) ? r.hidden.filter(isPlanFeature) : []
+  const max = typeof r.max_photos === "number" && Number.isFinite(r.max_photos) && r.max_photos >= 0 ? Math.floor(r.max_photos) : null
+  return hidden.length === 0 && max === null ? NO_LIMITS : { hidden, maxPhotos: max }
+}
+
+// Copia del local sin lo que su plan no incluye. La galería no se toca aquí (el dueño la sigue gestionando entera): el
+// tope de fotos se aplica al enseñarla (limitPhotos).
+export function applyPublicLimits<T extends Record<string, unknown>>(club: T, limits: PublicLimits): T {
+  if (limits.hidden.length === 0) return club
+  const out: Record<string, unknown> = { ...club }
+  const hidden = new Set<PlanFeature>(limits.hidden)
+  if (hidden.has("price_list")) out.price_list = null
+  if (hidden.has("faq")) out.owner_faq = null
+  if (hidden.has("flash_promo")) {
+    out.flash_promo = null
+    out.flash_promo_night = null
+  }
+  if (hidden.has("live_status")) {
+    out.live_status = null
+    out.live_status_updated_at = null
+  }
+  return out as T
+}
+
+export function limitPhotos<T>(gallery: T[], maxPhotos: number | null): T[] {
+  return maxPhotos === null ? gallery : gallery.slice(0, maxPhotos)
+}

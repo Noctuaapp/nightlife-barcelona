@@ -20,6 +20,7 @@ import { cleanPriceRange, safeJsonLd } from "../../../lib/structuredData"
 import { clubOpeningHoursSpec } from "../../../lib/clubHours"
 import { spanishAlternates } from "../../../lib/intl/site"
 import { englishClubEligible } from "../../../lib/intl/clubEligible"
+import { NO_LIMITS, applyPublicLimits, limitPhotos, parsePublicLimits, type PublicLimits } from "../../../lib/planFeatures"
 
 // ISR: la ficha se genera la primera vez que alguien la pide y se sirve ya hecha durante 6 h
 // (antes se generaba de cero en cada visita, consultando la base de datos cada vez).
@@ -28,7 +29,8 @@ import { englishClubEligible } from "../../../lib/intl/clubEligible"
 // cuenta como una escritura, y con cientos de fichas a 5 min salían decenas de miles al día. Subido a 6 h. Los
 // cambios del admin y de «mi club» se ven al momento igualmente: guardan con touchCache (lib/touchCache.ts), que
 // refresca esa página en concreto.
-export const revalidate = 21600
+// 08/12/2026: 24 h (antes 6 h), por el uso de Vercel. Lo que se cambia desde el admin o «Mi club» se ve al momento igual (touchCache); lo que se cambia a mano con SQL, en 24 h como mucho.
+export const revalidate = 86400
 export async function generateStaticParams() {
   return []
 }
@@ -120,6 +122,12 @@ export async function generateMetadata({ params }: ClubPageProps): Promise<Metad
   }
 }
 
+// Lo que el plan del local no incluye no se enseña (08/12/2026, supabase/165). Sin la función aún, nada oculto.
+async function publicLimits(clubId: number): Promise<PublicLimits> {
+  const { data, error } = await supabase.rpc("club_public_limits", { p_club: clubId })
+  return error ? NO_LIMITS : parsePublicLimits(data)
+}
+
 export default async function ClubPage({ params }: ClubPageProps) {
   const { slug } = await params
   const match = visibleClub(await getClub(slug))
@@ -129,15 +137,16 @@ export default async function ClubPage({ params }: ClubPageProps) {
   if (!match) notFound()
   // URL antigua o con otro formato → 301 a la buena (una sola URL por club para Google).
   if (!match.exact) permanentRedirect(`/clubs/${match.canonicalSlug}`)
-  const club = match.row
-  const city = cityOfClub(club)
+  const city = cityOfClub(match.row)
 
   // En paralelo (antes iban una detrás de otra y sumaban sus tiempos).
-  const [{ data: clubEvents }, { data: clubSessions }, related] = await Promise.all([
-    supabase.from("club_events").select("*").eq("club_id", club.id).order("date", { ascending: true }),
-    supabase.from("club_sessions").select("*").eq("club_id", club.id).order("sort_order", { ascending: true }),
-    relatedClubs(club),
+  const [{ data: clubEvents }, { data: clubSessions }, related, limits] = await Promise.all([
+    supabase.from("club_events").select("*").eq("club_id", match.row.id).order("date", { ascending: true }),
+    supabase.from("club_sessions").select("*").eq("club_id", match.row.id).order("sort_order", { ascending: true }),
+    relatedClubs(match.row),
+    publicLimits(match.row.id),
   ])
+  const club = applyPublicLimits(match.row, limits)
 
   // Cerrado temporalmente: no se declara un horario que no se está cumpliendo.
   const openingHours = club.temporarily_closed === true ? [] : clubOpeningHoursSpec(club.hours, club.open_days)
@@ -149,7 +158,7 @@ export default async function ClubPage({ params }: ClubPageProps) {
     description: club.description || clubSummary(club),
     // Todas las fotos (portada + galería), no solo la portada: más posibilidades de salir en
     // Google Imágenes y en los resultados con foto.
-    image: Array.from(new Set([club.image, ...(Array.isArray(club.gallery) ? club.gallery : [])].filter(Boolean))).slice(0, 6),
+    image: Array.from(new Set([club.image, ...limitPhotos(Array.isArray(club.gallery) ? club.gallery : [], limits.maxPhotos)].filter(Boolean))).slice(0, 6),
     url: `https://www.noctuaapp.com/clubs/${match.canonicalSlug}`,
     ...(club.website ? { sameAs: [club.website, club.instagram].filter(Boolean) } : {}),
     // Teléfono del local (SQL 131): Google lo usa en la ficha del resultado.
@@ -191,7 +200,7 @@ export default async function ClubPage({ params }: ClubPageProps) {
       <Header />
       {/* El dueño vinculado puede editar su ficha aquí mismo, igual que el admin. */}
       <EditAccessProvider ownerUserId={club.owner_user_id}>
-        <ClubPageContent club={club} clubEvents={clubEvents || []} clubSessions={clubSessions || []} initialRelated={related} />
+        <ClubPageContent club={club} clubEvents={clubEvents || []} clubSessions={clubSessions || []} initialRelated={related} limits={limits} />
       </EditAccessProvider>
       <AdminEditButton kind="club" id={club.id} />
       <BottomNav />

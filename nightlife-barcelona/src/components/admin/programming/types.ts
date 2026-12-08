@@ -4,6 +4,7 @@
 export type Club = {
   id: number
   name: string
+  slug?: string | null
   city?: string | null
   latitude?: number | string | null
   longitude?: number | string | null

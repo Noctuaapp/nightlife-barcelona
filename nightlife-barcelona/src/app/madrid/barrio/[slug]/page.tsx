@@ -3,7 +3,8 @@ import { BarrioView, barrioMetadata } from "../../../../components/city/AreaPage
 
 // Barrios (zonas) de Madrid (Fase E): /madrid/barrio/malasana, /madrid/barrio/chueca… Mismas páginas que las de Barcelona,
 // con los locales de Madrid.
-export const revalidate = 21600
+// 08/12/2026: 24 h (antes 6 h), por el uso de Vercel. Lo que se cambia desde el admin o «Mi club» se ve al momento igual (touchCache); lo que se cambia a mano con SQL, en 24 h como mucho.
+export const revalidate = 86400
 export async function generateStaticParams() {
   return []
 }
