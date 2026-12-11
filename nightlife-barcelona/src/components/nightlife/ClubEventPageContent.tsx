@@ -26,6 +26,7 @@ import { ticketHref } from "../../lib/affiliate"
 import CineSection from "./cine/CineSection"
 import { CineBar, CineEventPass, CineHero, type CineAction, type CineTier } from "./cine/CineEvent"
 import { usePassOnScreen } from "./cine/usePassOnScreen"
+import { cineFont } from "./cine/cineFont"
 import AddToCalendar from "./AddToCalendar"
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
@@ -214,7 +215,7 @@ export default function ClubEventPageContent({
   }, [club?.id, clubEvent.id])
 
   return (
-    <main className="ficha cine relative min-h-screen pb-28 text-ink lg:pb-16">
+    <main className={`ficha cine ${cineFont.variable} relative min-h-screen pb-28 text-ink lg:pb-16`}>
       <CineHero
         backdrop={<ClubGallery backdrop posterFit images={image ? [image] : []} fallback={FALLBACK_IMAGE} name={clubEvent.title} />}
         status={status}
@@ -230,6 +231,7 @@ export default function ClubEventPageContent({
           </>
         }
         title={<InlineEditText table="club_events" id={clubEvent.id} field="title" value={clubEvent.title} />}
+        titleText={String(clubEvent.title || "")}
         meta={
           <>
             {clubName && (
@@ -268,7 +270,7 @@ export default function ClubEventPageContent({
             </span>
           </>
         }
-        adminImage={<InlineEditImage table="club_events" id={clubEvent.id} field="image" bucket="event-images" label="Cambiar foto" />}
+        adminImage={<InlineEditImage table="club_events" id={clubEvent.id} field="image" bucket="event-images" label="Cambiar foto" className="!left-4 !right-auto !top-4 lg:!left-auto lg:!right-10 lg:!top-20" />}
       />
 
       <div className="relative mx-auto max-w-[1280px] lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-14 lg:px-10">

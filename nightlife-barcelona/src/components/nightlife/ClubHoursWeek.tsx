@@ -121,9 +121,11 @@ export default function ClubHoursWeek({
                     ? "bg-[#f5a54a] text-[#1f1307] shadow-[0_8px_20px_rgba(245,165,74,0.35)]"
                     : isTonight
                       ? "bg-white/[0.06] text-ink ring-1 ring-white/25"
-                      : open
-                        ? "bg-[#121019] text-ink"
-                        : "text-[#5d5868]"
+                      : isVar
+                        ? "border border-dashed border-white/25 text-ink"
+                        : open
+                          ? "bg-[#121019] text-ink"
+                          : "text-[#5d5868]"
                 }`}
               >
                 <p className="text-xs font-extrabold lg:text-[13px]">
@@ -132,15 +134,16 @@ export default function ClubHoursWeek({
                   <span className="sr-only">: </span>
                 </p>
                 <p className={`mt-1 text-[10px] leading-tight tabular-nums lg:text-xs ${isTonight && open ? "font-extrabold" : open ? "text-[#b9b5c6]" : ""}`}>
-                  {time ? short(time) : isVar ? "?" : <><span className="lg:hidden" aria-hidden="true">—</span><span className="sr-only lg:not-sr-only">{t("cine.closed")}</span></>}
+                  {time ? short(time) : isVar ? <span aria-label={variableLabel}>·</span> : <><span className="lg:hidden" aria-hidden="true">—</span><span className="sr-only lg:not-sr-only">{t("cine.closed")}</span></>}
                 </p>
               </li>
             )
           })}
         </ul>
         {variable.length > 0 && (
-          <p className="mt-2.5 text-[13px] text-[#8f8a9f]">
-            ? {dayRuns(variable, long)}: {variableLabel}
+          <p className="mt-2.5 flex items-center gap-2 text-[13px] text-[#8f8a9f]">
+            <span aria-hidden="true" className="inline-block h-3 w-3 shrink-0 rounded-[4px] border border-dashed border-white/40" />
+            {dayRuns(variable, long)}: {variableLabel}
           </p>
         )}
         {adminEdit}

@@ -1,7 +1,8 @@
 "use client"
 
-import { useState, type ReactNode, type Ref } from "react"
+import { useState, type CSSProperties, type ReactNode, type Ref } from "react"
 import Icon from "../../ui/Icon"
+import { nameVars } from "./nameSize"
 
 // Piezas de las fichas de evento y de noche «cine» (11/12/2026, diseño aprobado): la portada con el cartel, el pase con la fecha
 // y las entradas, y la barra fija del móvil. Solo pintan: los datos y lo que se anota al pulsar llegan ya hechos de cada ficha.
@@ -14,6 +15,7 @@ export function CineHero({
   status,
   line,
   title,
+  titleText,
   meta,
   actions,
   adminImage,
@@ -22,6 +24,8 @@ export function CineHero({
   status: { tone: "live" | "soon" | "off"; text: string } | null
   line: ReactNode
   title: ReactNode
+  /** El título en texto, para calcular su tamaño (.cine-name: que la palabra más larga quepa en una línea). */
+  titleText: string
   meta: ReactNode
   actions: ReactNode
   adminImage?: ReactNode
@@ -49,7 +53,10 @@ export function CineHero({
             </p>
           )}
           <p className="pointer-events-auto text-[13px] font-bold text-[#c9bcff] lg:text-[15px]">{line}</p>
-          <h1 className="font-display pointer-events-auto mt-1.5 break-words text-[clamp(2.2rem,12vw,3.5rem)] font-bold leading-[0.95] tracking-[-0.025em] text-[#f6f4fa] [text-shadow:0_10px_40px_rgba(0,0,0,0.5)] lg:mt-2 lg:text-[clamp(3.5rem,7vw,6.5rem)] lg:leading-[0.92]">
+          <h1
+            style={nameVars(titleText) as CSSProperties}
+            className="font-display cine-name pointer-events-auto mt-1.5 font-bold leading-[0.95] tracking-[-0.025em] text-[#f6f4fa] [text-shadow:0_10px_40px_rgba(0,0,0,0.5)] lg:mt-2 lg:leading-[0.92]"
+          >
             {title}
           </h1>
           <div className="pointer-events-auto mt-3.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[13px] text-[#d8d4e2] lg:mt-[18px] lg:text-[15px]">{meta}</div>
@@ -194,9 +201,10 @@ export function CineEventPass({
         {action &&
           link(
             action,
-            "cine-raise flex h-[54px] min-w-0 flex-1 items-center justify-center gap-2 px-3 text-base",
+            "cine-raise flex h-[54px] min-w-0 flex-1 items-center justify-center gap-2 px-3 text-[15px]",
             <>
-              <Icon name={action.icon} className="h-5 w-5 shrink-0" />
+              {/* En pantallas estrechas, sin icono: así «Comprar entrada» cabe entero junto a los dos botones. */}
+              <Icon name={action.icon} className="hidden h-5 w-5 shrink-0 min-[400px]:block" />
               <span className="truncate">{action.label}</span>
             </>,
           )}

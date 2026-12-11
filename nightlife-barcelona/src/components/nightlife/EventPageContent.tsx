@@ -24,6 +24,7 @@ import { cityOfClub } from "../../lib/cities"
 import CineSection from "./cine/CineSection"
 import { CineBar, CineEventPass, CineHero, type CineAction, type CineTier } from "./cine/CineEvent"
 import { usePassOnScreen } from "./cine/usePassOnScreen"
+import { cineFont } from "./cine/cineFont"
 import Icon from "../ui/Icon"
 import { toast } from "../ui/Toast"
 import { useLanguage } from "../../context/LanguageContext"
@@ -235,7 +236,7 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
   const hasSocial = !!(event.instagram || event.instagram_url || event.tiktok || event.website)
 
   return (
-    <main className="ficha cine relative min-h-screen pb-28 text-ink lg:pb-16">
+    <main className={`ficha cine ${cineFont.variable} relative min-h-screen pb-28 text-ink lg:pb-16`}>
       <CineHero
         backdrop={<ClubGallery backdrop posterFit images={allImages} fallback={FALLBACK_IMAGE} name={event.title} />}
         status={status}
@@ -251,6 +252,7 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
           </>
         }
         title={<InlineEditText table="events" id={event.id} field="title" value={event.title} />}
+        titleText={String(event.title || "")}
         meta={
           <>
             <span className="flex min-w-0 items-center gap-1.5 font-bold">
@@ -286,13 +288,8 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
             </span>
           </>
         }
-        adminImage={<InlineEditImage table="events" id={event.id} field="image" bucket="event-images" label="Cambiar foto" />}
+        adminImage={<InlineEditImage table="events" id={event.id} field="image" bucket="event-images" label="Cambiar foto" className="!left-4 !right-auto !top-4 lg:!left-auto lg:!right-10 lg:!top-20" />}
       />
-
-      {/* Gestión de fotos (solo el admin o quien lleva el evento). */}
-      <div className="relative z-20 mx-auto max-w-[1280px] px-4 empty:hidden lg:px-10">
-        <ClubGallery manage images={allImages} name={event.title} edit={{ table: "events", id: event.id, bucket: "event-photos", gallery: Array.isArray(event.gallery) ? event.gallery : [] }} />
-      </div>
 
       <div className="relative mx-auto max-w-[1280px] lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-14 lg:px-10">
         <aside className="relative z-10 mx-3 -mt-14 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:-mt-[200px]">
@@ -363,6 +360,10 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
         </aside>
 
         <div className="min-w-0 px-5 lg:col-start-1 lg:row-start-1 lg:px-0 lg:pb-12">
+          {/* Gestión de fotos (solo el admin o quien lleva el evento), bajo el pase. */}
+          <div className="mt-4 empty:hidden lg:mt-12">
+            <ClubGallery manage images={allImages} name={event.title} edit={{ table: "events", id: event.id, bucket: "event-photos", gallery: Array.isArray(event.gallery) ? event.gallery : [] }} />
+          </div>
           {/* EL PLAN: lo que cuenta el evento y sus datos (artista, música, edad…). */}
           {(event.description || planFacts.length > 0 || isAdmin) && (
             <CineSection id="plan" title={t("cine.plan")} className="lg:!pt-12">
@@ -451,7 +452,7 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
 
           {/* OPINIONES: las de Noctua y las de Google. Sin ninguna de las dos, no sale. */}
           <CineSection id="opiniones" auto title={t("clubPage.tabReviews")}>
-            <div className="cine-card p-4 lg:p-6">
+            <div>
               <ReviewsBlock
                 venueType="event"
                 venueId={event.id}

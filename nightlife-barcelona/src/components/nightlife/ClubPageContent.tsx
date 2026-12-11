@@ -1,7 +1,7 @@
 "use client"
 
 import { useDockLift } from "../../lib/useDockLift"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import Link from "../system/CityLink"
 import NextLink from "next/link"
 import { cityOfClub, otherCityName } from "../../lib/cities"
@@ -49,6 +49,8 @@ import { safeUrl } from "../../lib/safeUrl"
 import { ticketHref } from "../../lib/affiliate"
 import CinePass, { type PassAction, type PassFact } from "./cine/CinePass"
 import CineSection from "./cine/CineSection"
+import { cineFont } from "./cine/cineFont"
+import { nameVars } from "./cine/nameSize"
 import NoctuaPromo from "./club/NoctuaPromo"
 import GuestList from "./club/GuestList"
 import FlashPromo from "./club/FlashPromo"
@@ -478,6 +480,8 @@ export default function ClubPageContent({
   const priceItems = parsePriceList(club.price_list)
   const drinkFrom = cheapestDrink(priceItems)
   const dress = dressCodeOf(club)
+  // Ancho de la palabra más larga del nombre (y el sello de verificado, si lo lleva): fija el tamaño del nombre (.cine-name).
+  const nameStyle = nameVars(club.name, club.verified ? 1.1 : 0) as CSSProperties
   const scrollToReviews = () => document.getElementById("opiniones")?.scrollIntoView({ behavior: "smooth", block: "start" })
 
   // La noche de hoy (nombre del día) y lo que dice el pase: horario de esta noche, barra de la noche si está abierto, o qué pasa.
@@ -605,7 +609,7 @@ export default function ClubPageContent({
 
   return (
     <ClubPlanProvider clubId={club.id} enabled={isOwnerOnly}>
-    <main className="ficha cine relative min-h-screen pb-28 text-ink lg:pb-16">
+    <main className={`ficha cine ${cineFont.variable} relative min-h-screen pb-28 text-ink lg:pb-16`}>
       {/* PORTADA: la foto a todo el ancho y, encima, si está abierto, qué es, el nombre, el barrio y la nota. Al tocar la foto se
           abren todas. */}
       <section className="relative h-[560px] overflow-hidden lg:h-[560px]" aria-label={club.name}>
@@ -675,7 +679,10 @@ export default function ClubPageContent({
                 </>
               )}
             </p>
-            <h1 className="font-display pointer-events-auto mt-1.5 flex items-end gap-2.5 break-words text-[clamp(2.4rem,13vw,4rem)] font-bold leading-[0.92] tracking-[-0.025em] text-[#f6f4fa] [text-shadow:0_10px_40px_rgba(0,0,0,0.5)] lg:mt-2 lg:text-[clamp(4rem,8vw,7.5rem)] lg:leading-[0.9]">
+            <h1
+              style={nameStyle}
+              className="font-display cine-name pointer-events-auto mt-1.5 flex items-end gap-2.5 font-bold leading-[0.95] tracking-[-0.025em] text-[#f6f4fa] [text-shadow:0_10px_40px_rgba(0,0,0,0.5)] lg:mt-2 lg:leading-[0.92]"
+            >
               <span className="min-w-0">
                 <InlineEditText table="clubs" id={club.id} field="name" value={club.name} />
               </span>
@@ -707,13 +714,8 @@ export default function ClubPageContent({
             </p>
           </div>
         </div>
-        <InlineEditImage table="clubs" id={club.id} field="image" bucket="club-images" label="Cambiar foto" />
+        <InlineEditImage table="clubs" id={club.id} field="image" bucket="club-images" label="Cambiar foto" className="!left-4 !right-auto !top-4 lg:!left-auto lg:!right-10 lg:!top-20" />
       </section>
-
-      {/* Gestión de fotos (solo el admin o el dueño): justo debajo de la portada. */}
-      <div className="relative z-20 mx-auto max-w-[1280px] px-4 empty:hidden lg:px-10">
-        <ClubGallery manage images={allImages} name={club.name} edit={{ table: "clubs", id: club.id, bucket: "club-photos", gallery: Array.isArray(club.gallery) ? club.gallery : [] }} />
-      </div>
 
       <div className="relative mx-auto max-w-[1280px] lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-14 lg:px-10">
         {/* PASE DE ESTA NOCHE: flota sobre la portada en el móvil; columna fija a la derecha en el ordenador. */}
@@ -734,6 +736,10 @@ export default function ClubPageContent({
         </aside>
 
         <div className="min-w-0 px-5 lg:col-start-1 lg:row-start-1 lg:px-0 lg:pb-12 lg:pt-0">
+          {/* Gestión de fotos (solo el admin o el dueño), bajo el pase: encima de él tapaba la tira. */}
+          <div className="mt-4 empty:hidden lg:mt-12">
+            <ClubGallery manage images={allImages} name={club.name} edit={{ table: "clubs", id: club.id, bucket: "club-photos", gallery: Array.isArray(club.gallery) ? club.gallery : [] }} />
+          </div>
           {/* Cerrado temporalmente y avisos del propio local («hoy cerramos», horario especial…). */}
           {(tempClosed || club.schedule_notices) && (
             <div className="mt-4 space-y-2.5 empty:hidden lg:mt-12">
@@ -887,16 +893,14 @@ export default function ClubPageContent({
 
           {/* OPINIONES: las de Noctua (con las respuestas del local) y las de Google. */}
           <CineSection id="opiniones" auto title={t("clubPage.tabReviews")}>
-            <div className="cine-card p-4 lg:p-6">
-              <ReviewsBlock
-                venueType="club"
-                venueId={club.id}
-                isOwner={!!userId && club.owner_user_id === userId}
-                google={
-                  <ClubReviews clubId={club.id} rating={displayRating} count={reviewCount} embedded mapsUrl={googleMapsReviewsUrl(club.name, club.address, club.google_place_id)} />
-                }
-              />
-            </div>
+            <ReviewsBlock
+              venueType="club"
+              venueId={club.id}
+              isOwner={!!userId && club.owner_user_id === userId}
+              google={
+                <ClubReviews clubId={club.id} rating={displayRating} count={reviewCount} embedded mapsUrl={googleMapsReviewsUrl(club.name, club.address, club.google_place_id)} />
+              }
+            />
           </CineSection>
 
           {/* FOTOS: desde la segunda (la primera es la portada). Sin más fotos, no sale. */}
@@ -1012,7 +1016,7 @@ export default function ClubPageContent({
                   <div className="pointer-events-none absolute inset-0 [&>div]:!h-full [&>div]:!min-h-0 [&>div]:!rounded-none">
                     <ClubMap latitude={club.latitude} longitude={club.longitude} name={club.name} />
                   </div>
-                  {club.address && <span className="absolute bottom-3 left-3 right-3 truncate rounded-[10px] bg-[rgba(8,7,13,0.75)] px-2.5 py-1.5 text-[11px] font-bold text-[#f6f4fa] lg:right-auto lg:text-xs">{club.address}</span>}
+                  {club.address && <span className="absolute left-3 right-3 top-3 truncate rounded-[10px] bg-[rgba(8,7,13,0.75)] px-2.5 py-1.5 text-[11px] font-bold text-[#f6f4fa] lg:right-auto lg:text-xs">{club.address}</span>}
                 </a>
               )}
               <div className="p-4 lg:p-5">

@@ -1210,7 +1210,15 @@ a.ess-pin:hover, a.ess-pin:focus-visible { transform: translate(-50%, -50%) scal
    ===================================================================== */
 .cine { --cine-bg: #08070d; --cine-card: #121019; --cine-cell: #1a1724; --cine-amber: #f5a54a; --cine-sub: #8f8a9f; --cine-dim: #b9b5c6; background: var(--cine-bg); }
 .cine-auto:not(:has([data-cine-item])) { display: none; }
-.cine-st { font-family: var(--font-display), system-ui, sans-serif; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; color: #f6f4fa; }
+.cine .font-display { font-family: var(--font-cine), var(--font-display), system-ui, sans-serif; }
+.cine-st { font-family: var(--font-cine), var(--font-display), system-ui, sans-serif; font-size: 22px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; color: #f6f4fa; }
+/* Nombre del local o del evento en la portada: el tamaño sale de su palabra más larga (--nm, letras), para que quepa entera en
+   una línea y nunca se parta a mitad de palabra («Razzmata / zz»). Los nombres de varias palabras bajan de línea por los
+   espacios. Con una palabra larguísima, tamaño mínimo y, solo entonces, se parte. */
+/* Los nombres largos (muchas palabras) además tienen un tope más bajo (--nmax-m en móvil, --nmax-d en ordenador), para que no
+   ocupen media portada en cinco líneas. */
+.cine-name { --nm: 5; font-size: max(1.75rem, min(var(--nmax-m, 4rem), calc((100vw - 2.5rem) / var(--nm)))); overflow-wrap: break-word; }
+@media (min-width: 1024px) { .cine-name { font-size: max(2.5rem, min(var(--nmax-d, 7.5rem), calc(700px / var(--nm)))); } }
 @media (min-width: 1024px) { .cine-st { font-size: 26px; } }
 .cine-card { border-radius: 24px; background: var(--cine-card); border: 1px solid rgb(255 255 255 / 0.08); }
 .cine-glass { background: rgb(8 7 13 / 0.5); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1px solid rgb(255 255 255 / 0.16); }

@@ -92,22 +92,23 @@ export default function NearbyEssentials({ latitude, longitude, variant = "defau
   if (variant === "cards") {
     if (items === null)
       return (
-        <div data-cine-item className="grid grid-cols-3 gap-2.5 lg:gap-3" aria-hidden="true">
+        <div data-cine-item className="flex gap-2.5 overflow-hidden lg:grid lg:grid-cols-3 lg:gap-3" aria-hidden="true">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="cine-card h-[86px] animate-pulse" />
+            <div key={i} className="cine-card h-[86px] w-[158px] shrink-0 animate-pulse lg:w-auto" />
           ))}
         </div>
       )
     if (found.length === 0) return null
     return (
       <div data-cine-item>
-        <ul className="grid grid-cols-3 gap-2.5 lg:gap-3">
+        {/* Móvil: una fila que se desliza (los nombres reales son largos y en tres columnas se partían). Ordenador: tres columnas. */}
+        <ul className="scrollbar-none -mx-5 flex snap-x gap-2.5 overflow-x-auto px-5 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-3 lg:overflow-visible lg:px-0">
           {found.map((cat) => {
             const r = items[cat.key][0]
             const st = getOpenStatus(r.open_hours, t)
             const catName = t(categoryNameKey(cat.cat))
             return (
-              <li key={cat.key} className="min-w-0">
+              <li key={cat.key} className="w-[158px] shrink-0 snap-start lg:w-auto lg:min-w-0">
                 <a
                   href={walkingDirectionsUrl(latitude, longitude, r.latitude, r.longitude)}
                   target="_blank"
@@ -119,7 +120,7 @@ export default function NearbyEssentials({ latitude, longitude, variant = "defau
                   <span className="block truncate text-[11px] text-[#8f8a9f] lg:text-xs">
                     {catName} · {walkingMinutes(r.distanceMeters)} min
                   </span>
-                  <span className="mt-1.5 line-clamp-2 block text-sm font-extrabold leading-snug text-[#f6f4fa] lg:text-[15px]">{r.name}</span>
+                  <span className="mt-1.5 line-clamp-2 block text-sm font-extrabold leading-snug text-[#f6f4fa] [overflow-wrap:normal] lg:text-[15px]">{r.name}</span>
                   {st.state !== "unknown" && (
                     <span className={`mt-1 block truncate text-[11px] font-extrabold lg:text-xs ${st.state === "open" ? "text-open" : "text-[#8f8a9f]"}`}>{st.label}</span>
                   )}
