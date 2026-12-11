@@ -25,8 +25,9 @@ import OwnerFaqEditor, { parseOwnerFaq, type OwnerFaq } from "../../components/o
 import PriceListEditor from "../../components/owner/PriceListEditor"
 import { cleanPriceList, parsePriceList, type PriceItem } from "../../lib/priceList"
 import { madridToday } from "../../lib/madridDay"
+import { EMAIL_RE } from "../../lib/contactEmail"
 import { addDays } from "../../lib/scheduleNotices"
-import { touchCache, clubPaths, clubEventPaths } from "../../lib/touchCache"
+import { touchCache, clubPaths, withSitemap } from "../../lib/touchCache"
 import { useLoadClubPlan, ClubPlanValue } from "../../lib/clubPlan"
 import PlanGate from "../../components/owner/PlanLock"
 
@@ -65,6 +66,9 @@ type Club = {
   people?: string
   dresscode?: string
   dress_code?: string | null
+  // Enlace de compra de entradas y edad mínima (11/12/2026): el dueño ya podía guardarlos, pero Mi club no tenía dónde.
+  tickets_url?: string | null
+  age_min?: number | null
   terrace?: boolean
   smoking_area?: boolean
   table_booking?: boolean
@@ -93,6 +97,7 @@ type Club = {
   twitter?: string | null
   website?: string | null
   phone?: string | null
+  email?: string | null
   // Avisos de cierre / horarios especiales (supabase/60). Se guardan al instante desde su editor.
   schedule_notices?: unknown
 }
@@ -167,10 +172,13 @@ type ClubFormData = {
   twitter: string
   website: string
   phone: string
+  email: string
   // Preguntas del local (28/11/2026, supabase/141).
   owner_faq: OwnerFaq[]
   // Precios de copas, botellas, shishas y servicios (04/12/2026, supabase/156).
   price_list: PriceItem[]
+  tickets_url: string
+  age_min: string
 }
 
 const clubToForm = (club: Club): ClubFormData => ({
@@ -209,9 +217,24 @@ const clubToForm = (club: Club): ClubFormData => ({
   twitter: club.twitter || "",
   website: club.website || "",
   phone: club.phone || "",
+  email: club.email || "",
   owner_faq: parseOwnerFaq(club.owner_faq),
   price_list: parsePriceList(club.price_list),
+  tickets_url: club.tickets_url || "",
+  age_min: club.age_min != null ? String(club.age_min) : "",
 })
+
+// «tienda.com/entradas» → «https://tienda.com/entradas». Vacío → null.
+const cleanTicketsUrl = (v: string): string | null => {
+  const s = v.trim()
+  if (!s) return null
+  return /^https?:\/\//i.test(s) ? s : `https://${s.replace(/^\/+/, "")}`
+}
+// Edad mínima entre 16 y 30; cualquier otra cosa (o vacío) se guarda como «sin dato».
+const cleanAgeMin = (v: string): number | null => {
+  const n = parseInt(v, 10)
+  return Number.isFinite(n) && n >= 16 && n <= 30 ? n : null
+}
 
 const formToPayload = (form: ClubFormData, row: Club) => ({
   name: form.name.trim(),
@@ -251,6 +274,11 @@ const formToPayload = (form: ClubFormData, row: Club) => ({
   ...("website" in row ? { website: form.website.trim() || null } : {}),
   // Teléfono (26/11/2026, SQL 131): igual, solo si la columna ya existe.
   ...("phone" in row ? { phone: form.phone.trim() || null } : {}),
+  // Correo (11/12/2026, SQL 166): igual, solo si la columna ya existe.
+  ...("email" in row ? { email: form.email.trim() || null } : {}),
+  // Enlace de entradas y edad mínima (11/12/2026): salen en el pase de esta noche de la ficha.
+  ...("tickets_url" in row ? { tickets_url: cleanTicketsUrl(form.tickets_url) } : {}),
+  ...("age_min" in row ? { age_min: cleanAgeMin(form.age_min) } : {}),
   // Preguntas del local (28/11/2026, SQL 141): solo las que tienen pregunta y respuesta.
   ...("owner_faq" in row
     ? (() => {
@@ -477,6 +505,15 @@ export default function MiClubPage() {
     e.target.value = ""
   }
 
+  // 11/12/2026: las noches salen también en la ficha del local («Próximas noches», en todos los idiomas) y en el sitemap.
+  // Antes solo se refrescaba la página de la noche: la ficha seguía sin la noche nueva (o con la borrada) hasta que caducaba
+  // su caché, y al borrar no se refrescaba nada. Una noche recién creada aún no tiene página en caché: basta con la ficha.
+  const refreshNightPages = (nightIds: number[], sitemap: boolean) => {
+    if (!club) return
+    const paths = [...clubPaths(club.slug || createSlug(club.name)), ...nightIds.map((id) => `/club-event/${id}`)]
+    touchCache(sitemap ? withSitemap(paths) : paths)
+  }
+
   const addEvent = async () => {
     if (!club) return
     if (!newEventForm.title.trim()) { fail("ownerPortal.errNightTitle"); return }
@@ -493,7 +530,7 @@ export default function MiClubPage() {
     const created = (data || []) as ClubEvent[]
     if (created.length) {
       setEvents((prev) => [...prev, ...created].sort((a, b) => (a.date || "").localeCompare(b.date || "")))
-      created.forEach((e) => touchCache(clubEventPaths(e.id)))
+      refreshNightPages([], true)
     }
     setNewEventForm(emptyEventForm)
     setRepeatWeeks(1)
@@ -531,7 +568,7 @@ export default function MiClubPage() {
     if (error) { fail("ownerPortal.errSave", error.message); return }
     if (data) {
       setEvents((prev) => prev.map((e) => (e.id === id ? data : e)))
-      touchCache(clubEventPaths(id))
+      refreshNightPages([id], false)
     }
     setEditingEventId(null)
     toast(t("ownerPortal.saved"))
@@ -547,11 +584,13 @@ export default function MiClubPage() {
     const { error } = await supabase.from("club_events").delete().eq("id", id)
     if (error) { fail("ownerPortal.errDelete", error.message); return }
     setEvents((prev) => prev.filter((e) => e.id !== id))
+    refreshNightPages([id], true)
   }
 
   const saveChanges = async () => {
     if (!club || !form) return
     if (!form.name.trim()) { fail("ownerPortal.errName"); return }
+    if ("email" in club && form.email.trim() && !EMAIL_RE.test(form.email.trim())) { fail("ownerPortal.errEmail"); return }
     setSaving(true)
     const { data, error } = await supabase.from("clubs").update(formToPayload(form, club)).eq("id", club.id).select().maybeSingle()
     setSaving(false)
@@ -836,7 +875,7 @@ export default function MiClubPage() {
     { label: t("ownerPortal.ckDays"), ok: form.open_days.length > 0, to: "datos" },
     { label: t("ownerPortal.ckMusic"), ok: !!form.music.trim(), to: "datos" },
     { label: t("ownerPortal.ckPrice"), ok: !!form.price.trim() || !!form.free_entry_info.trim(), to: "datos" },
-    { label: t("ownerPortal.ckSocial"), ok: !!(form.instagram.trim() || form.tiktok.trim() || form.twitter.trim() || form.website.trim()), to: "descripcion" },
+    { label: t("ownerPortal.ckSocial"), ok: !!(form.instagram.trim() || form.tiktok.trim() || form.twitter.trim() || form.website.trim() || form.email.trim()), to: "descripcion" },
     { label: t("ownerPortal.ckGallery"), ok: form.gallery.length >= Math.min(3, plan.maxPhotos ?? 3), to: "fotos" },
     // Sin la agenda de noches en su plan, no se le pide una noche para tener la ficha completa (07/12/2026).
     ...(plan.can("nights") ? [{ label: t("ownerPortal.ckNight"), ok: events.some((e) => (e.date || "") >= today), to: "noches" }] : []),
@@ -1069,6 +1108,26 @@ export default function MiClubPage() {
                   <label className={labelClass}>{t("event.price")}</label>
                   <input value={form.price} onChange={(e) => set("price", e.target.value)} placeholder="15–20 €" className={inputClass} />
                 </div>
+                {"age_min" in club && (
+                  <div>
+                    <label className={labelClass}>{t("ownerPortal.ageMin")}</label>
+                    <input
+                      value={form.age_min}
+                      onChange={(e) => set("age_min", e.target.value.replace(/[^0-9]/g, "").slice(0, 2))}
+                      placeholder="18"
+                      inputMode="numeric"
+                      className={inputClass}
+                    />
+                    <p className="mt-1 text-xs text-zinc-400">{t("ownerPortal.ageMinHint")}</p>
+                  </div>
+                )}
+                {"tickets_url" in club && (
+                  <div>
+                    <label className={labelClass}>{t("ownerPortal.ticketsUrl")}</label>
+                    <input value={form.tickets_url} onChange={(e) => set("tickets_url", e.target.value)} placeholder="https://…" autoCapitalize="none" inputMode="url" className={inputClass} />
+                    <p className="mt-1 text-xs text-zinc-400">{t("ownerPortal.ticketsUrlHint")}</p>
+                  </div>
+                )}
                 {/* Aforo quitado (26/11/2026): no se enseñaba en ningún sitio. El dato que hubiera se conserva al guardar. */}
                 <div className="md:col-span-2">
                   <label className={labelClass}>{t("planPage.dresscode")}</label>
@@ -1147,6 +1206,14 @@ export default function MiClubPage() {
                     <label className={labelClass}>{t("ownerPortal.phone")}</label>
                     <input value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder={t("ownerPortal.phonePh")} type="tel" inputMode="tel" autoComplete="tel" className={inputClass} />
                     <p className="mt-1 text-xs text-zinc-400">{t("ownerPortal.phoneHint")}</p>
+                  </div>
+                )}
+                {/* Correo de contacto (11/12/2026, SQL 166): solo cuando la columna ya existe. */}
+                {"email" in club && (
+                  <div className="md:col-span-2">
+                    <label className={labelClass}>{t("ownerPortal.email")}</label>
+                    <input value={form.email} onChange={(e) => set("email", e.target.value)} placeholder={t("ownerPortal.emailPh")} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" className={inputClass} />
+                    <p className="mt-1 text-xs text-zinc-400">{t("ownerPortal.emailHint")}</p>
                   </div>
                 )}
               </div>

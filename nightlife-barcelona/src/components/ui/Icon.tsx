@@ -48,6 +48,7 @@ export default function Icon({ name, className = "h-5 w-5", style }: { name: str
     case "car": return <svg {...p}><path d="M5 16l1.5-5a2 2 0 012-1.5h7a2 2 0 012 1.5L19 16" /><rect x="3" y="16" width="18" height="3" rx="1" /><circle cx="7.5" cy="19.5" r="1" /><circle cx="16.5" cy="19.5" r="1" /></svg>
     case "train": return <svg {...p}><rect x="5" y="3" width="14" height="14" rx="3" /><path d="M5 11h14M8 21l2-4M16 21l-2-4" /><circle cx="9" cy="14" r="0.8" fill="currentColor" /><circle cx="15" cy="14" r="0.8" fill="currentColor" /></svg>
     case "bus": return <svg {...p}><rect x="4" y="3" width="16" height="15" rx="3" /><path d="M4 11h16M8 21v-3M16 21v-3" /><circle cx="8" cy="14.5" r="0.8" fill="currentColor" /><circle cx="16" cy="14.5" r="0.8" fill="currentColor" /></svg>
+    case "mail": return <svg {...p}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3.5 6.5l8.5 6.5 8.5-6.5" /></svg>
     case "globe": return <svg {...p}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></svg>
     case "note": return <svg {...p}><path d="M5 4h14v12l-4 4H5z" /><path d="M15 20v-4h4M8 9h8M8 13h5" /></svg>
     case "search": return <svg {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
@@ -66,6 +67,13 @@ export default function Icon({ name, className = "h-5 w-5", style }: { name: str
     case "lock": return <svg {...p}><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></svg>
     case "key": return <svg {...p}><circle cx="8" cy="15" r="4" /><path d="M11 12l9-9M16 7l3 3M14 9l2 2" /></svg>
     case "scale": return <svg {...p}><path d="M12 4v16M7 20h10M5 7h14" /><path d="M5 7l-3 7a3.5 3.5 0 006 0zM19 7l-3 7a3.5 3.5 0 006 0z" /></svg>
+    // Ficha «cine» (11/12/2026)
+    case "alert": return <svg {...p}><path d="M12 9v4M12 17h.01M10.3 3.9L2.5 17.5A2 2 0 004.2 20.5h15.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" /></svg>
+    case "pin": return <svg {...p}><path d="M12 21s-6-5.3-6-11a6 6 0 0112 0c0 5.7-6 11-6 11z" /><circle cx="12" cy="10" r="2.2" /></svg>
+    case "navigate": return <svg {...p}><path d="M3 11l18-8-8 18-2-8z" /></svg>
+    case "shareUp": return <svg {...p}><path d="M12 3v12M7 8l5-5 5 5M5 14v5h14v-5" /></svg>
+    case "zap": return <svg {...p}><path d="M13 3L5 13h6l-1 8 8-10h-6z" /></svg>
+    case "chevronDown": return <svg {...p}><path d="M6 9l6 6 6-6" /></svg>
     case "megaphone": return <svg {...p}><path d="M3 11v2a1 1 0 001 1h2l7 4V6L6 10H4a1 1 0 00-1 1z" /><path d="M16 9a4 4 0 010 6" /></svg>
     default: return null
   }

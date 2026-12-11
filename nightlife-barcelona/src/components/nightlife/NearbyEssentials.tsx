@@ -31,7 +31,7 @@ type Nearest = {
   distanceMeters: number
 }
 
-export default function NearbyEssentials({ latitude, longitude }: { latitude: number; longitude: number }) {
+export default function NearbyEssentials({ latitude, longitude, variant = "default" }: { latitude: number; longitude: number; variant?: "default" | "cards" }) {
   const [items, setItems] = useState<Record<string, Nearest[]> | null>(null)
   const { t } = useLanguage()
 
@@ -72,15 +72,68 @@ export default function NearbyEssentials({ latitude, longitude }: { latitude: nu
           .slice(0, cat.count)
         return [cat.key, nearest] as const
       })
-    ).then((pairs) => {
-      if (!cancelled) setItems(Object.fromEntries(pairs))
-    })
+    )
+      .then((pairs) => {
+        if (!cancelled) setItems(Object.fromEntries(pairs))
+      })
+      // Si falla la consulta, como si no hubiera nada cerca (antes se quedaba cargando para siempre).
+      .catch(() => {
+        if (!cancelled) setItems({})
+      })
     return () => {
       cancelled = true
     }
   }, [latitude, longitude])
 
   const found = items ? CATS.filter((c) => items[c.key]?.length) : []
+
+  // «Cerca y abierto» de la ficha «cine» (11/12/2026): el más cercano de cada tipo en una tarjeta. Si no hay ninguno, no sale
+  // nada (la sección se esconde sola: .cine-auto).
+  if (variant === "cards") {
+    if (items === null)
+      return (
+        <div data-cine-item className="grid grid-cols-3 gap-2.5 lg:gap-3" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="cine-card h-[86px] animate-pulse" />
+          ))}
+        </div>
+      )
+    if (found.length === 0) return null
+    return (
+      <div data-cine-item>
+        <ul className="grid grid-cols-3 gap-2.5 lg:gap-3">
+          {found.map((cat) => {
+            const r = items[cat.key][0]
+            const st = getOpenStatus(r.open_hours, t)
+            const catName = t(categoryNameKey(cat.cat))
+            return (
+              <li key={cat.key} className="min-w-0">
+                <a
+                  href={walkingDirectionsUrl(latitude, longitude, r.latitude, r.longitude)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => track("essential_nearby", { itemType: "essential_nearby", itemName: r.name, meta: { category: cat.key } })}
+                  aria-label={`${catName}: ${r.name}, ${formatDistance(r.distanceMeters)}`}
+                  className="cine-card block h-full p-3.5 transition hover:border-white/20 lg:p-4"
+                >
+                  <span className="block truncate text-[11px] text-[#8f8a9f] lg:text-xs">
+                    {catName} · {walkingMinutes(r.distanceMeters)} min
+                  </span>
+                  <span className="mt-1.5 line-clamp-2 block text-sm font-extrabold leading-snug text-[#f6f4fa] lg:text-[15px]">{r.name}</span>
+                  {st.state !== "unknown" && (
+                    <span className={`mt-1 block truncate text-[11px] font-extrabold lg:text-xs ${st.state === "open" ? "text-open" : "text-[#8f8a9f]"}`}>{st.label}</span>
+                  )}
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+        <Link href="/essentials" className="mt-3 inline-block text-[13px] font-bold text-[#f5a54a] hover:underline">
+          {t("nearbyEssentials.more")}
+        </Link>
+      </div>
+    )
+  }
 
   return (
     <div>

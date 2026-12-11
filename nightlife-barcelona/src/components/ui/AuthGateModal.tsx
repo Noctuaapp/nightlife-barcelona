@@ -14,6 +14,8 @@ import { XP_AMOUNTS } from "../../lib/xp"
 // cuenta para guardarlo») y solo lo que de verdad se gana con ella: XP del check-in (XP_AMOUNTS), el
 // primer reto de bienvenida (guardar 3 sitios) y «Tu mes en Noctua» (que cuenta check-ins y «voy»).
 // Nada de promesas que la web no cumpla.
+// 11/12/2026: fuera el XP del check-in y «Tu mes en Noctua» (los dos dependían del check-in, que ya no está en las
+// fichas). En su lugar, seguir locales: avisos si cambian horario, sesión o promo.
 // 15/11/2026: «plan» (compartir un plan de /plan) y «poll» (tras votar en la encuesta del día). Antes compartir un plan mandaba
 // de golpe a /signup, sin explicar nada y perdiendo el plan; y la encuesta no ofrecía cuenta en ningún momento.
 export type AuthGateReason = "favorite" | "attend" | "checkin" | "plan" | "poll"
@@ -22,22 +24,22 @@ const REASONS: Record<AuthGateReason, { title: string; subtitle: string; benefit
   favorite: {
     title: "authGate.titleFavorite",
     subtitle: "authGate.subtitleFavorites",
-    benefits: ["authGate.benefitChallenge", "authGate.benefitXp", "authGate.benefitMonth"],
+    benefits: ["authGate.benefitChallenge", "authGate.benefitFollow"],
   },
   attend: {
     title: "authGate.titleAttend",
     subtitle: "authGate.subtitleAttend",
-    benefits: ["authGate.benefitGoing", "authGate.benefitXp", "authGate.benefitMonth"],
+    benefits: ["authGate.benefitChallenge", "authGate.benefitFollow"],
   },
   checkin: {
     title: "authGate.titleCheckin",
     subtitle: "authGate.subtitleCheckin",
-    benefits: ["authGate.benefitXp", "authGate.benefitMonth", "authGate.benefitChallenge"],
+    benefits: ["authGate.benefitChallenge", "authGate.benefitFollow"],
   },
   plan: {
     title: "authGate.titlePlan",
     subtitle: "authGate.subtitlePlan",
-    benefits: ["authGate.benefitPlanLink", "authGate.benefitChallenge", "authGate.benefitMonth"],
+    benefits: ["authGate.benefitPlanLink", "authGate.benefitChallenge", "authGate.benefitFollow"],
   },
   poll: {
     title: "authGate.titlePoll",

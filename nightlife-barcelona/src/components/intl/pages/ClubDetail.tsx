@@ -31,6 +31,8 @@ import { nearestMetroStations } from "../../../lib/metroStations"
 import { clubOpeningHoursSpec } from "../../../lib/clubHours"
 import { createSlug } from "../../../lib/slug"
 import { cleanPriceRange } from "../../../lib/structuredData"
+import AppInLang from "../AppInLang"
+import SpanishClubPage from "../../../app/clubs/[slug]/page"
 
 // /{idioma}/clubs/[slug]: ficha del local con los mismos datos que la española, el metro y los autobuses nocturnos para
 // volver a casa. Un local con pocos datos se puede abrir pero no se pide indexar (ver lib/intl/clubEligible.ts).
@@ -56,7 +58,7 @@ const num = (v: unknown): number | null => {
   return Number.isFinite(n) ? n : null
 }
 
-export default async function ClubDetail({ lang, slug }: { lang: IntlLang; slug: string }) {
+export async function ClubDetailClassic({ lang, slug }: { lang: IntlLang; slug: string }) {
   const ui = uiOf(lang)
   const t = ui.club
   const match = await getClub(slug)
@@ -240,5 +242,22 @@ export default async function ClubDetail({ lang, slug }: { lang: IntlLang; slug:
         </Section>
       )}
     </IntlShell>
+  )
+}
+
+// 11/12/2026: esta dirección enseña la MISMA página que en español, en su idioma (components/intl/AppInLang e IntlLocale):
+// «toda la web debería verse igual, no diferente por estar en otro idioma». La versión anterior, más sencilla, se queda
+// abajo como «…Classic» por si hiciera falta volver a ella; los metadatos (título, descripción, hreflang) siguen siendo
+// los de aquí, escritos en cada idioma.
+export default async function ClubDetail({ lang, slug }: { lang: IntlLang; slug: string }) {
+  // Dirección antigua (local renombrado o repetido): 301 a la nueva EN ESTE IDIOMA. Si se dejara a la página española,
+  // mandaría /en/clubs/viejo a /clubs/nuevo (en castellano). Local oculto o borrado: 404.
+  const match = await getClub(slug)
+  if (!match) notFound()
+  if (!match.exact) permanentRedirect(langPath(lang, `/clubs/${match.canonicalSlug}`))
+  return (
+    <AppInLang lang={lang}>
+      <SpanishClubPage params={Promise.resolve({ slug: match.canonicalSlug })} />
+    </AppInLang>
   )
 }

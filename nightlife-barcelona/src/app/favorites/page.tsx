@@ -9,6 +9,7 @@ import BottomNav from "../../components/layout/BottomNav"
 import LoginWall from "../../components/ui/LoginWall"
 
 import { supabase } from "../../lib/supabase"
+import { keepVisibleClubNights } from "../../lib/visibleFavorites"
 import { useFavorites } from "../../context/FavoritesContext"
 import { FALLBACK_IMAGE } from "../../lib/fallbackImage"
 import { createSlug } from "../../lib/slug"
@@ -112,6 +113,7 @@ export default function FavoritesPage() {
           .from("clubs")
           .select("id, name, slug, music, neighborhood, image, price, hours, open_days, temporarily_closed, schedule_notices")
           .in("id", clubFavs.map((f) => f.item_id))
+          .eq("hidden", false) // un local que ya no está en la web no sale en Siguiendo (11/12/2026)
         setClubs(attach(data || [], clubFavs))
       } else {
         setClubs([])
@@ -122,6 +124,7 @@ export default function FavoritesPage() {
           .from("events")
           .select("id, title, slug, club_name, image, music, date, price")
           .in("id", eventFavs.map((f) => f.item_id))
+          .eq("hidden", false)
         setEvents(attach(data || [], eventFavs))
       } else {
         setEvents([])
@@ -130,9 +133,10 @@ export default function FavoritesPage() {
       if (clubEventFavs.length > 0) {
         const { data } = await supabase
           .from("club_events")
-          .select("id, title, club_name, image, music, date, price")
+          .select("id, title, club_name, club_id, image, music, date, price")
           .in("id", clubEventFavs.map((f) => f.item_id))
-        setClubEvents(attach(data || [], clubEventFavs))
+        // Las noches de un local que ya no está en la web tampoco salen.
+        setClubEvents(attach(await keepVisibleClubNights((data || []) as (ClubEvent & { club_id?: number | null })[]), clubEventFavs))
       } else {
         setClubEvents([])
       }

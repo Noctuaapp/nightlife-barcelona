@@ -6,7 +6,7 @@ import { supabase } from "../../../lib/supabase"
 import { logError } from "../../../lib/log"
 import { madridToday } from "../../../lib/madridDay"
 import { toast } from "../../ui/Toast"
-import { touchCache, clubPaths } from "../../../lib/touchCache"
+import { touchCache, clubPaths, withSitemap } from "../../../lib/touchCache"
 import { createSlug } from "../../../lib/slug"
 import { BTN_DANGER, BTN_GHOST, BTN_GHOST_SM, BTN_PRIMARY, FilterChip, Tag } from "../ui"
 import { EditSheet, Field, FieldGrid, FormSection, SearchBox, ShowMore, SplitView, SwitchRow, Thumb } from "../editor"
@@ -179,10 +179,12 @@ export default function NightsPanel({
     age_min: f.age_min || 18,
   })
 
-  // Las fichas se guardan 24 h en caché (08/12/2026): tras cada cambio se refresca la del club y la portada, para que se vea ya.
-  const refreshPages = (clubId: number | string | null | undefined, extra: string[] = []) => {
+  // Las fichas se guardan en caché (08/12/2026): tras cada cambio se refresca la del club y la portada, para que se vea ya.
+  // Al añadir o borrar una noche, también el sitemap (11/12/2026).
+  const refreshPages = (clubId: number | string | null | undefined, extra: string[] = [], sitemap = false) => {
     const c = clubs.find((x) => x.id === Number(clubId))
-    touchCache([...clubPaths(c ? c.slug || createSlug(c.name) : null), ...extra])
+    const paths = [...clubPaths(c ? c.slug || createSlug(c.name) : null), ...extra]
+    touchCache(sitemap ? withSitemap(paths) : paths)
   }
 
   const save = async () => {
@@ -200,7 +202,7 @@ export default function NightsPanel({
         return
       }
       if (data) setNights((prev) => [data, ...prev])
-      refreshPages(form.club_id, data ? [`/club-event/${data.id}`] : [])
+      refreshPages(form.club_id, [], true)
       toast("Noche añadida")
     } else if (editingId !== null) {
       const { data, error } = await supabase.from("club_events").update(payload(form)).eq("id", editingId).select().single()
@@ -235,7 +237,7 @@ export default function NightsPanel({
       toast("No se ha podido eliminar: " + error.message)
       return
     }
-    refreshPages(nights.find((n) => n.id === id)?.club_id, [`/club-event/${id}`])
+    refreshPages(nights.find((n) => n.id === id)?.club_id, [`/club-event/${id}`], true)
     setNights((prev) => prev.filter((n) => n.id !== id))
     if (editingId === id) closeSheet()
   }

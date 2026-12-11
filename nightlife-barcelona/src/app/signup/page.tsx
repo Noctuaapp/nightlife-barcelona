@@ -17,7 +17,6 @@ import { consentMetadata } from "../../lib/signupConsent"
 import { parsePasswordIssue, passwordIssueCode, passwordIssueText } from "../../lib/authErrors"
 import CaptchaBox from "../../components/auth/CaptchaBox"
 import { captchaEnabled, captchaOptions, CAPTCHA_PENDING_MESSAGE } from "../../lib/captcha"
-import { XP_AMOUNTS } from "../../lib/xp"
 import NightBackdrop from "../../components/ui/NightBackdrop"
 
 // Dominios de correo temporal/desechable más usados (10 minutos, buzones de un solo uso, etc.).
@@ -256,9 +255,8 @@ export default function SignupPage() {
                 resumen mensual. Sin promesas que la web no cumpla. */}
             <ul className="mx-auto mt-6 max-w-xs space-y-2.5 text-left">
               {[
-                t("authGate.benefitXp").replace("{xp}", String(XP_AMOUNTS.checkin)),
                 t("authGate.benefitChallenge"),
-                t("authGate.benefitMonth"),
+                t("authGate.benefitFollow"),
               ].map((b) => (
                 <li key={b} className="flex items-start gap-2.5 text-sm text-zinc-300">
                   <span

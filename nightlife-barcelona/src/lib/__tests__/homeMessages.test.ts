@@ -130,7 +130,8 @@ describe("consejos revisados el 07/12/2026", () => {
   it("los nuevos tienen texto en las 8 lenguas y los de eventos solo salen en Barcelona", async () => {
     const fs = await import("node:fs")
     const path = await import("node:path")
-    for (const n of [5, 6, 31, 32, 33, 34]) {
+    // El 34 («Tu mes en Noctua») salió el 11/12/2026: dependía del check-in. Ver el test de abajo.
+    for (const n of [5, 6, 31, 32, 33]) {
       expect(TIPS.some((m) => m.id === `tip-${n}`)).toBe(true)
       for (const l of ["es", "ca", "en", "de", "fr", "it", "nl", "pt"]) {
         const j = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public/messages", `${l}.json`), "utf8"))
@@ -139,5 +140,12 @@ describe("consejos revisados el 07/12/2026", () => {
       }
     }
     for (const id of ["tip-6", "tip-31"]) expect(TIPS.find((m) => m.id === id)?.cities).toEqual(["barcelona"])
+  })
+})
+
+describe("consejos revisados el 11/12/2026", () => {
+  it("no queda ningún consejo que dependa del check-in (2: notas al hacer check-in, 34: «Tu mes en Noctua»)", () => {
+    expect(TIPS.some((m) => m.id === "tip-2")).toBe(false)
+    expect(TIPS.some((m) => m.id === "tip-34")).toBe(false)
   })
 })

@@ -124,7 +124,7 @@ const JOIN_TO: Record<string, string> = {
   google: "Continuar con Google", signup: "Crear cuenta con email", login: "Ya tengo cuenta", open: "Abierto ahora", map: "Mapa", plan: "Planifica tu noche", events: "Eventos",
 }
 const NEXT_TO: Record<string, string> = { hood: "más locales del barrio", style: "más locales del estilo", plan: "Planifica tu noche", events: "todos los eventos" }
-const WELCOME_TO: Record<string, string> = { search: "Buscar sitios", month: "Ver mi mes", dismiss: "Ahora no" }
+const WELCOME_TO: Record<string, string> = { search: "Buscar sitios", favorites: "Ver mis favoritos", month: "Ver mi mes", dismiss: "Ahora no" }
 const SIGNUP_REASONS: Record<string, string> = {
   fill_all: "faltan campos", disposable_email: "correo temporal", weak_password: "contraseña débil",
   birth_date: "sin fecha de nacimiento", under_18: "menor de 18", terms: "no acepta los términos", age_check: "no confirma +18",

@@ -10,7 +10,7 @@ import { useCanEdit } from "../../admin/EditAccess"
 import { useClubPlan } from "../../../lib/clubPlan"
 import { supabase } from "../../../lib/supabase"
 import { toast } from "../../ui/Toast"
-import { touchCache } from "../../../lib/touchCache"
+import { touchCache, currentPagePaths } from "../../../lib/touchCache"
 import { ownerFolder, prepareImageForUpload, uploadFileName } from "../../../lib/compressImage"
 
 // Galería de fotos de la ficha: mosaico en escritorio, carrusel en móvil y visor a pantalla
@@ -36,6 +36,9 @@ export default function ClubGallery({
   hero = false,
   strip = false,
   posterFit = false,
+  backdrop = false,
+  manage = false,
+  mosaic = false,
   fallback,
 }: {
   images: string[]
@@ -56,6 +59,13 @@ export default function ClubGallery({
   // posterFit (05/12/2026, fichas de evento): si la portada es un cartel vertical, se ve entero sobre su propia imagen
   // desenfocada en vez de cortarse (ui/PosterImage).
   posterFit?: boolean
+  // Ficha «cine» (11/12/2026):
+  //   backdrop: la portada llena el hueco que le da la ficha (position: absolute), detrás del nombre; al tocarla se abre el visor.
+  //   manage: solo la tira de gestión de fotos (admin o dueño), que va debajo de la portada.
+  //   mosaic: la sección «Fotos» con una grande y las demás alrededor, desde la segunda foto, y «Ver las N».
+  backdrop?: boolean
+  manage?: boolean
+  mosaic?: boolean
 }) {
   const { t } = useLanguage()
   const isAdmin = useCanEdit() // admin, o el dueño de esta ficha
@@ -124,7 +134,7 @@ export default function ClubGallery({
 
   // En modo «hero» se pinta siempre (05/12/2026): con una sola foto (lo normal en un evento) la portada no salía para el
   // público, porque esta salida, pensada para la galería de abajo, iba antes que la portada.
-  if (displayImages.length < 2 && !canManage && !hero) return null
+  if (displayImages.length < 2 && !canManage && !hero && !backdrop) return null
 
   // Guarda la lista completa reordenada: la posición 0 pasa a ser la portada de verdad (columna
   // `heroField`) y el resto, la galería (columna `gallery`).
@@ -140,7 +150,7 @@ export default function ClubGallery({
     }
     setPhotosOverride(next)
     // Sin esto, la ficha pública seguía enseñando las fotos viejas hasta 5 minutos.
-    touchCache(["/", "/clubs", "/events", "/map", window.location.pathname])
+    touchCache(currentPagePaths(window.location.pathname))
     router.refresh()
   }
 
@@ -324,6 +334,75 @@ export default function ClubGallery({
           </button>
         </div>
       )
+
+  if (backdrop) {
+    const cover = displayImages[0] || fallback
+    if (!cover) return null
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => displayImages.length > 0 && setOpen(0)}
+          className="absolute inset-0 block h-full w-full overflow-hidden"
+          aria-label={`${t("clubPage.openPhoto")} 1`}
+          tabIndex={displayImages.length > 0 ? 0 : -1}
+        >
+          {posterFit ? (
+            <PosterImage src={cover} alt={name} priority sizes="100vw" />
+          ) : (
+            <Image src={cover} alt={name} fill priority sizes="100vw" className="object-cover" />
+          )}
+        </button>
+        {viewer}
+      </>
+    )
+  }
+
+  if (manage) return adminStrip ? <div>{adminStrip}{viewer}</div> : null
+
+  if (mosaic) {
+    if (tiles.length === 0 || displayImages.length < 2) return null
+    const shownM = tiles.slice(0, 3)
+    const shownD = tiles.slice(0, 5)
+    // Rejilla del ordenador (4 columnas): la primera, 2×2; las demás rellenan sin dejar huecos según cuántas haya.
+    const dClass = (i: number, n: number) =>
+      i === 0 ? "lg:col-span-2 lg:row-span-2" : n === 2 ? "lg:col-span-2 lg:row-span-2" : n === 3 ? "lg:col-span-2" : n === 4 && i === 1 ? "lg:col-span-2" : ""
+    // Móvil (2 columnas): la primera ocupa dos filas; con solo dos, la segunda también.
+    const mClass = (i: number, n: number) => (i === 0 || n === 2 ? "row-span-2" : "")
+    return (
+      <section aria-labelledby="cine-photos-title">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="cine-photos-title" className="cine-st">{t("clubPage.gallery")}</h2>
+          <button type="button" onClick={() => setOpen(tileOffset)} className="shrink-0 text-[13px] font-bold text-[#f5a54a] hover:underline lg:text-sm">
+            {t("clubPage.allPhotos").replace("{n}", String(displayImages.length))}
+          </button>
+        </div>
+        {tiles.length === 1 ? (
+          <button type="button" onClick={() => setOpen(tileOffset)} className="relative mt-4 block h-56 w-full overflow-hidden rounded-[22px] lg:mt-[18px] lg:h-80" aria-label={`${t("clubPage.openPhoto")} ${1 + tileOffset}`}>
+            <Image src={tiles[0]} alt={`${name} ${1 + tileOffset}`} fill sizes="(max-width: 1024px) 100vw, 800px" className="object-cover" />
+          </button>
+        ) : (
+          <>
+            <div className="mt-4 grid grid-cols-2 grid-rows-[110px_110px] gap-1.5 overflow-hidden rounded-[22px] lg:hidden">
+              {shownM.map((src, i) => (
+                <button key={src + i} type="button" onClick={() => setOpen(i + tileOffset)} className={`relative overflow-hidden ${mClass(i, shownM.length)}`} aria-label={`${t("clubPage.openPhoto")} ${i + 1 + tileOffset}`}>
+                  <Image src={src} alt={`${name} ${i + 1 + tileOffset}`} fill sizes="50vw" className="object-cover" />
+                </button>
+              ))}
+            </div>
+            <div className="mt-[18px] hidden auto-rows-[150px] grid-cols-4 gap-2 overflow-hidden rounded-[22px] lg:grid">
+              {shownD.map((src, i) => (
+                <button key={src + i} type="button" onClick={() => setOpen(i + tileOffset)} className={`group relative overflow-hidden ${dClass(i, shownD.length)}`} aria-label={`${t("clubPage.openPhoto")} ${i + 1 + tileOffset}`}>
+                  <Image src={src} alt={`${name} ${i + 1 + tileOffset}`} fill sizes={i === 0 ? "420px" : "220px"} className="object-cover transition duration-300 group-hover:scale-[1.03]" />
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {viewer}
+      </section>
+    )
+  }
 
   if (hero) {
     const photos = displayImages.length ? displayImages : fallback ? [fallback] : []

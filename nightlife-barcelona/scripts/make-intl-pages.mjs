@@ -20,7 +20,10 @@ const STATIC_PARAMS = `export async function generateStaticParams() {
 const ROUTES = [
   { dir: "", comp: "Home", meta: { kind: "static", fn: "homeMetadata" }, revalidate: 86400, props: [] },
   { dir: "clubs", comp: "ClubsList", meta: { kind: "static", fn: "clubsMetadata" }, revalidate: 43200, props: [] },
-  { dir: "clubs/[slug]", comp: "ClubDetail", meta: { kind: "param", fn: "clubMetadata", param: "slug" }, revalidate: 86400, staticParams: true, props: ["slug"] },
+  // 11/12/2026: 7 días (antes 24 h). Vercel Hobby estaba por encima del tope de «ISR Writes» (276K de 200K en 30 días): cada
+  // ficha caducada que visita un robot se vuelve a escribir. Lo que se cambia en el admin o en «Mi club» se refresca al
+  // momento igual (touchCache); el «abierto ahora», las noches y los estados se calculan en el navegador.
+  { dir: "clubs/[slug]", comp: "ClubDetail", meta: { kind: "param", fn: "clubMetadata", param: "slug" }, revalidate: 604800, staticParams: true, props: ["slug"] },
   { dir: "neighbourhoods/[slug]", comp: "Neighbourhood", meta: { kind: "param", fn: "neighbourhoodMetadata", param: "slug" }, revalidate: 86400, staticParams: true, props: ["slug"] },
   { dir: "night-bus", comp: "NightBus", meta: { kind: "static", fn: "nightBusMetadata" }, revalidate: 43200, props: [] },
   { dir: "night-bus/[line]", comp: "NightBusLine", meta: { kind: "param", fn: "nightBusLineMetadata", param: "line" }, revalidate: 43200, staticParams: true, props: ["line"] },

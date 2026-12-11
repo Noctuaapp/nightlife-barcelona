@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Icon from "../../ui/Icon"
 import { supabase } from "../../../lib/supabase"
-import { touchCache } from "../../../lib/touchCache"
+import { touchCache, currentPagePaths } from "../../../lib/touchCache"
 import { useLanguage } from "../../../context/LanguageContext"
 import { toast } from "../../ui/Toast"
 import { EXTRA_FEATURES } from "../../../lib/extraFeatures"
@@ -48,7 +48,18 @@ export function activeFeatureCount(club: Club, capacity: number | null): number 
   return TOGGLES.filter((f) => !!club[f.field]).length + (dressCodeOf(club) ? 1 : 0) + (capacity ? 1 : 0)
 }
 
-export default function ClubFeatures({ club, capacity, isAdmin }: { club: Club; capacity: number | null; isAdmin: boolean }) {
+export default function ClubFeatures({
+  club,
+  capacity,
+  isAdmin,
+  variant = "default",
+}: {
+  club: Club
+  capacity: number | null
+  isAdmin: boolean
+  // «chips» (ficha «cine», 11/12/2026): una fila de etiquetas con su icono bajo «Sobre el local». La vestimenta va en el pase.
+  variant?: "default" | "chips"
+}) {
   const { t } = useLanguage()
   // Estado local: la ficha es ISR y puede tardar en traer el dato nuevo, así que lo que se acaba
   // de cambiar se enseña ya, sin esperar.
@@ -68,7 +79,7 @@ export default function ClubFeatures({ club, capacity, isAdmin }: { club: Club; 
       toast("No se pudo guardar: " + error.message, 4000)
       return
     }
-    touchCache(["/", "/clubs", "/map", window.location.pathname])
+    touchCache(currentPagePaths(window.location.pathname))
   }
 
   const active = TOGGLES.filter((f) => values[f.field])
@@ -82,6 +93,51 @@ export default function ClubFeatures({ club, capacity, isAdmin }: { club: Club; 
     dressCodeOf(club) && { key: "dresscode", label: t("clubPage.fDresscode"), value: dressCodeLabel(dressCodeOf(club), t), hint: dressCodeHint(dressCodeOf(club), t) },
     capacity && { key: "capacity", label: t("clubPage.fCapacityLabel"), value: String(capacity) },
   ].filter(Boolean) as { key: string; label: string; value: string; hint?: string }[]
+
+  const adminPanel = isAdmin && (
+    <div className={`rounded-ctl border border-dashed border-purple-400/40 bg-purple-500/[0.05] p-4 ${active.length + facts.length > 0 ? "mt-4" : ""}`}>
+      <p className="mb-3 text-xs font-semibold text-purple-200">{t("clubPage.editFeatures")}</p>
+      <div className="flex flex-wrap gap-2">
+        {TOGGLES.map((f) => {
+          const on = values[f.field]
+          return (
+            <button
+              key={f.field}
+              type="button"
+              onClick={() => toggle(f.field)}
+              disabled={busy === f.field}
+              aria-pressed={on}
+              className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-bold transition disabled:opacity-50 ${
+                on ? "bg-white text-[#0a0910]" : "border border-transparent bg-[#23202d] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:bg-[#2c2937]"
+              }`}
+            >
+              <Icon name={f.icon} className="h-3.5 w-3.5" />
+              {t(f.labelKey)}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+
+  if (variant === "chips") {
+    if (active.length === 0 && !isAdmin) return null
+    return (
+      <>
+        {active.length > 0 && (
+          <ul className="flex flex-wrap gap-2">
+            {active.map((f) => (
+              <li key={f.field} className="cine-chip">
+                <Icon name={f.icon} className="h-[15px] w-[15px] text-[#f5a54a]" />
+                {t(f.labelKey)}
+              </li>
+            ))}
+          </ul>
+        )}
+        {adminPanel}
+      </>
+    )
+  }
 
   return (
     <>
@@ -117,31 +173,7 @@ export default function ClubFeatures({ club, capacity, isAdmin }: { club: Club; 
         </div>
       )}
 
-      {isAdmin && (
-        <div className={`rounded-ctl border border-dashed border-purple-400/40 bg-purple-500/[0.05] p-4 ${active.length + facts.length > 0 ? "mt-4" : ""}`}>
-          <p className="mb-3 text-xs font-semibold text-purple-200">{t("clubPage.editFeatures")}</p>
-          <div className="flex flex-wrap gap-2">
-            {TOGGLES.map((f) => {
-              const on = values[f.field]
-              return (
-                <button
-                  key={f.field}
-                  type="button"
-                  onClick={() => toggle(f.field)}
-                  disabled={busy === f.field}
-                  aria-pressed={on}
-                  className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-bold transition disabled:opacity-50 ${
-                    on ? "bg-white text-[#0a0910]" : "border border-transparent bg-[#23202d] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:bg-[#2c2937]"
-                  }`}
-                >
-                  <Icon name={f.icon} className="h-3.5 w-3.5" />
-                  {t(f.labelKey)}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
+      {adminPanel}
     </>
   )
 }

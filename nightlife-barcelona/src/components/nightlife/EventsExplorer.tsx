@@ -9,6 +9,7 @@ import Link from "next/link"
 import { useLanguage } from "../../context/LanguageContext"
 import { createSlug } from "../../lib/slug"
 import { SearchIcon, CloseIcon, LocationIcon, CalendarIcon } from "../ui/FilterIcons"
+import ScrollRow from "../ui/ScrollRow"
 import ExploreSwitch from "./ExploreSwitch"
 import SectionHero from "../ui/SectionHero"
 import Icon from "../ui/Icon"
@@ -448,7 +449,9 @@ export default function EventsExplorer({ initialEvents }: { initialEvents: any[]
         {/* Fija solo en pantallas grandes (lg+); en móvil se va con el scroll para no tapar los resultados. */}
         <div className="relative z-30 border-b border-white/10 bg-night/90 py-3 backdrop-blur-xl lg:sticky lg:top-20">
           <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 lg:flex-row lg:items-center">
-            <div className="group flex min-w-0 flex-1 items-center gap-3 rounded-full border border-white/15 bg-surface px-5 py-3 transition focus-within:border-brand">
+            {/* 11/12/2026: en el ordenador el buscador tiene un ancho fijo. Antes, con muchos filtros al lado, se encogía hasta quedar
+                un círculo con la lupa descentrada. */}
+            <div className="group flex min-w-0 flex-1 items-center gap-3 rounded-full border border-white/15 bg-surface px-5 py-3 transition focus-within:border-brand lg:w-80 lg:flex-none">
               <SearchIcon className="h-5 w-5 shrink-0 text-zinc-400 transition group-focus-within:text-brand-soft" />
               <input
                 type="search"
@@ -465,7 +468,8 @@ export default function EventsExplorer({ initialEvents }: { initialEvents: any[]
               )}
             </div>
 
-            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] lg:mx-0 lg:px-0">
+            {/* Fila de filtros que se desliza: el borde se desvanece donde hay más y, con ratón, hay flechas (components/ui/ScrollRow). */}
+            <ScrollRow className="-mx-4 min-w-0 lg:mx-0 lg:flex-1" innerClassName="gap-2 px-4 pb-0.5 lg:px-0">
               {whenOptions.map((o) => (
                 <button key={o.key} onClick={() => setWhen(when === o.key ? "" : o.key)} aria-pressed={when === o.key} className={quick(when === o.key)}>
                   {o.label}
@@ -496,7 +500,7 @@ export default function EventsExplorer({ initialEvents }: { initialEvents: any[]
                     {z}
                   </button>
                 ))}
-            </div>
+            </ScrollRow>
           </div>
 
           {nearMeError && <p className="mx-auto mt-3 max-w-7xl px-4 text-sm font-semibold text-red-300">{nearMeError}</p>}

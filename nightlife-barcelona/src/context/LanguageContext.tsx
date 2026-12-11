@@ -11,7 +11,7 @@ import { usePagePath } from "../lib/pagePath"
 import { langFromPath } from "../lib/pathLang"
 
 // Idiomas de la web (los 8 del selector del menú, con su bandera).
-type Locale = "es" | "en" | "ca" | "fr" | "de" | "it" | "nl" | "pt"
+export type Locale = "es" | "en" | "ca" | "fr" | "de" | "it" | "nl" | "pt"
 const ACTIVE_LOCALES: Locale[] = ["es", "en", "ca", "fr", "de", "it", "nl", "pt"]
 
 type LanguageContextType = {
@@ -20,7 +20,9 @@ type LanguageContextType = {
   t: (key: string) => string
 }
 
-const LanguageContext = createContext<LanguageContextType>({
+// Exportado (11/12/2026) para components/intl/IntlLocale: las páginas /en, /de, /fr e /it ponen su idioma a todo lo que
+// cuelga de ellas, ya desde el servidor.
+export const LanguageContext = createContext<LanguageContextType>({
   locale: "es",
   setLocale: () => {},
   t: (key) => key,
@@ -31,7 +33,7 @@ const LanguageContext = createContext<LanguageContextType>({
 // vea el texto en español en vez de la clave técnica en crudo (ej. "profile.title").
 const FALLBACK_LOCALE: Locale = "es"
 
-function lookup(messages: Record<string, any>, key: string): string | undefined {
+export function lookup(messages: Record<string, any>, key: string): string | undefined {
   const keys = key.split(".")
   let value: any = messages
   for (const k of keys) {

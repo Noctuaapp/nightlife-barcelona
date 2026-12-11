@@ -5,6 +5,7 @@ import Link from "next/link"
 import Header from "../../components/layout/Header"
 import BottomNav from "../../components/layout/BottomNav"
 import { supabase } from "../../lib/supabase"
+import { keepVisibleClubNights } from "../../lib/visibleFavorites"
 import { isAdminEmail } from "../../lib/admin"
 import { useFavorites } from "../../context/FavoritesContext"
 import { EVENTS_HIDDEN } from "../../lib/featureFlags"
@@ -305,9 +306,11 @@ function ProfileInner() {
       const clubEventIds = favorites.filter((f) => f.item_type === "club_event").map((f) => f.item_id)
 
       const [eventsRes, clubEventsRes] = await Promise.all([
-        eventIds.length > 0 ? supabase.from("events").select("*").in("id", eventIds) : Promise.resolve({ data: [] as any[] }),
+        eventIds.length > 0 ? supabase.from("events").select("*").in("id", eventIds).eq("hidden", false) : Promise.resolve({ data: [] as any[] }),
         clubEventIds.length > 0 ? supabase.from("club_events").select("*").in("id", clubEventIds) : Promise.resolve({ data: [] as any[] }),
       ])
+      // Lo que ya no está en la web (evento oculto o noche de un local oculto) no sale (11/12/2026).
+      const visibleNights = await keepVisibleClubNights((clubEventsRes.data || []) as any[])
 
       const merged = [
         ...(eventsRes.data || []).map((e: any) => ({
@@ -318,7 +321,7 @@ function ProfileInner() {
           time: e.start_time,
           slug: e.slug || createSlug(e.title || ""),
         })),
-        ...(clubEventsRes.data || []).map((e: any) => ({
+        ...visibleNights.map((e: any) => ({
           id: e.id,
           kind: "club_event" as const,
           title: e.title || e.name || t("clubEvent.defaultClubName"),
@@ -360,8 +363,13 @@ function ProfileInner() {
       const eventIds = EVENTS_HIDDEN ? [] : ids("event")
       const count = async (table: string, list: number[]) => {
         if (list.length === 0) return 0
-        const { data } = await supabase.from(table).select("id").in("id", list)
-        return (data || []).length
+        // Solo lo que sigue en la web (11/12/2026): eventos no ocultos y noches de locales no ocultos.
+        if (table === "events") {
+          const { data } = await supabase.from("events").select("id").in("id", list).eq("hidden", false)
+          return (data || []).length
+        }
+        const { data } = await supabase.from(table).select("id, club_id").in("id", list)
+        return (await keepVisibleClubNights((data || []) as { id: number; club_id?: number | null }[])).length
       }
       const loadClubs = async () => {
         if (clubIds.length === 0) return []
@@ -421,7 +429,8 @@ function ProfileInner() {
         // Antes esto era .eq("user_id", userId), lo que excluía los avisos "broadcast" del admin
         // (user_id = null) — nunca aparecían en el buzón de nadie. Con .or() se incluyen también.
         supabase.from("notifications").select("*").or(`user_id.eq.${userId},user_id.is.null`).order("created_at", { ascending: false }).limit(50),
-        supabase.from("contact_messages").select("*").eq("email", email).order("created_at", { ascending: false }).limit(50),
+        // 11/12/2026: por user_id (la cuenta), con permiso de lectura propio (SQL 167). Antes no había permiso y salía siempre vacío.
+        supabase.from("contact_messages").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(50),
       ])
 
       const readIds = readBroadcastIds()
@@ -1376,7 +1385,6 @@ function ProfileInner() {
             <section className="mx-auto mt-9 max-w-3xl space-y-3 px-4">
               {[
                 { href: "/club-noctua", title: t("profilePage.challenges"), sub: t("profilePage.challengesSub") },
-                { href: "/mi-mes", title: t("profilePage.monthTitle"), sub: t("profilePage.monthSub") },
                 { href: "/invitar", title: t("profilePage.inviteTitle"), sub: t("profilePage.inviteSub") },
               ].map((l) => (
                 <Link key={l.href} href={l.href} className={`${card} flex items-center justify-between gap-4 transition hover:border-white/25`}>
@@ -1481,8 +1489,8 @@ function ProfileInner() {
                     <div className="flex items-start justify-between gap-3">
                       <p className="font-semibold text-ink">{m.subject || t("profilePage.messageSent")}</p>
                       <div className="flex shrink-0 items-center gap-1">
-                        <span className={`mr-1 rounded-full px-2.5 py-1 text-xs font-semibold ${m.reply ? "bg-open/15 text-open" : "bg-white/10 text-zinc-300"}`}>
-                          {m.reply ? t("profilePage.answered") : t("profilePage.pending")}
+                        <span className={`mr-1 rounded-full px-2.5 py-1 text-xs font-semibold ${m.admin_reply ? "bg-open/15 text-open" : "bg-white/10 text-zinc-300"}`}>
+                          {m.admin_reply ? t("profilePage.answered") : t("profilePage.pending")}
                         </span>
                         <button
                           onClick={() => toggleMessagePinned(m.id, !!m.pinned)}
@@ -1509,10 +1517,10 @@ function ProfileInner() {
                     )}
                     <p className="mt-2 text-sm text-zinc-300">{m.message}</p>
                     <p className="mt-2 text-xs text-zinc-400">{ago(m.created_at)}</p>
-                    {m.reply && (
+                    {m.admin_reply && (
                       <div className="mt-3 rounded-ctl border border-open/20 bg-open/5 p-3">
                         <p className="mb-1 text-xs font-semibold text-open">{t("profilePage.replyFromNoctua")}</p>
-                        <p className="text-sm text-zinc-200">{m.reply}</p>
+                        <p className="text-sm text-zinc-200">{m.admin_reply}</p>
                       </div>
                     )}
                   </li>

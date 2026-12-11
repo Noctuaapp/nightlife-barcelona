@@ -42,6 +42,8 @@ const getData = cache(async (rawId: string) => {
       .eq("id", clubEvent.club_id)
       .maybeSingle()
     if (data && !data.hidden) club = data
+    // Si el local ya no está en la web (oculto o borrado), sus noches tampoco (11/12/2026): 404.
+    if (!club) return null
   }
   return { clubEvent, club }
 })

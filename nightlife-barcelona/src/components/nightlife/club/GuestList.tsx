@@ -50,7 +50,7 @@ function fmtNight(day: string, locale: string): string {
   }
 }
 
-export default function GuestList({ clubId, slug }: { clubId: number; slug?: string | null }) {
+export default function GuestList({ clubId, slug, variant = "default" }: { clubId: number; slug?: string | null; variant?: "default" | "cine" }) {
   const { t, locale } = useLanguage()
   const canEdit = useCanEdit()
   // El dueño solo abre o cambia la lista si su plan la incluye (07/12/2026, supabase/165); si no, candado.
@@ -150,18 +150,26 @@ export default function GuestList({ clubId, slug }: { clubId: number; slug?: str
   const mine = info?.mine || null
   const sizes = Array.from({ length: Math.max(1, info?.max_party || 1) }, (_, i) => i + 1)
 
+  // Ficha «cine» (11/12/2026): tarjeta violeta dentro de la sección «Esta noche» (data-cine-item: la sección sale si hay lista).
+  const cine = variant === "cine"
   return (
-    <section className="mx-auto mt-3 max-w-6xl px-4 sm:px-6" aria-labelledby="guest-list-title">
+    <section
+      {...(cine ? { "data-cine-item": "" } : {})}
+      className={cine ? "" : "mx-auto mt-3 max-w-6xl px-4 sm:px-6"}
+      aria-labelledby="guest-list-title"
+    >
       {info && (
-        <div className="rounded-card bg-surface p-4 ring-1 ring-white/10 sm:p-5">
+        <div className={cine ? "cine-lila p-4 lg:p-5" : "rounded-card bg-surface p-4 ring-1 ring-white/10 sm:p-5"}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex min-w-0 items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.07] text-brand-soft">
-                <Icon name="users" className="h-5 w-5" />
-              </span>
+              {!cine && (
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/[0.07] text-brand-soft">
+                  <Icon name="users" className="h-5 w-5" />
+                </span>
+              )}
               <div className="min-w-0">
-                <p className="text-xs font-bold text-brand-soft">{tx("guestList.label", "Lista Noctua")}</p>
-                <h2 id="guest-list-title" className="mt-0.5 text-lg font-bold leading-snug text-ink">
+                <p className={`text-xs font-bold ${cine ? "text-[#c9bcff]" : "text-brand-soft"}`}>{tx("guestList.label", "Lista Noctua")}</p>
+                <h2 id="guest-list-title" className={`mt-0.5 font-bold leading-snug text-ink ${cine ? "text-[15px] lg:text-[17px]" : "text-lg"}`}>
                   {info.title}
                 </h2>
                 {info.details && <p className="mt-1 text-sm leading-snug text-zinc-300">{info.details}</p>}
@@ -206,7 +214,7 @@ export default function GuestList({ clubId, slug }: { clubId: number; slug?: str
               {/* Sin cuenta */}
               {!mine && info.open && signedIn === false && (
                 <div className="flex flex-col gap-2">
-                  <Link href={`/signup${next}`} className="btn-pill btn-primary inline-flex items-center justify-center px-4 py-3 text-center text-sm">
+                  <Link href={`/signup${next}`} className={cine ? "cine-violet-btn inline-flex min-h-[46px] items-center justify-center px-4 py-2.5 text-center text-sm" : "btn-pill btn-primary inline-flex items-center justify-center px-4 py-3 text-center text-sm"}>
                     {tx("guestList.signup", "Crea tu cuenta gratis para apuntarte")}
                   </Link>
                   <Link href={`/login${next}`} className="text-center text-xs font-semibold text-zinc-300 underline-offset-4 hover:underline">
@@ -243,7 +251,7 @@ export default function GuestList({ clubId, slug }: { clubId: number; slug?: str
                       ))}
                     </div>
                   </div>
-                  <button type="button" onClick={join} disabled={busy} className="btn-pill btn-primary mt-1 inline-flex w-full items-center justify-center px-4 py-3 text-sm disabled:opacity-60">
+                  <button type="button" onClick={join} disabled={busy} className={`${cine ? "cine-violet-btn min-h-[46px]" : "btn-pill btn-primary"} mt-1 inline-flex w-full items-center justify-center px-4 py-3 text-sm disabled:opacity-60`}>
                     {tx("guestList.join", "Apuntarme a la lista")}
                   </button>
                   <p className="text-center text-[11px] leading-snug text-zinc-400">{tx("guestList.privacy", "El local verá este nombre y cuántos sois.")}</p>

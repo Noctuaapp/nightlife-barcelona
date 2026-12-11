@@ -39,7 +39,7 @@ function fmtDay(day: string, locale: string) {
   }
 }
 
-export default function NoctuaPromo({ clubId, slug }: { clubId: number; slug?: string | null }) {
+export default function NoctuaPromo({ clubId, slug, variant = "default" }: { clubId: number; slug?: string | null; variant?: "default" | "cine" }) {
   const { t, locale } = useLanguage()
   const canEdit = useCanEdit()
   // El dueño solo crea o cambia su código si su plan lo incluye (07/12/2026, supabase/165); si no, candado.
@@ -108,10 +108,66 @@ export default function NoctuaPromo({ clubId, slug }: { clubId: number; slug?: s
   if (!promo && !canEdit) return null
 
   const next = `?next=${encodeURIComponent(pathname)}`
+  const cine = variant === "cine"
+
+  // Ficha «cine» (11/12/2026): tarjeta dorada. El código sale tapado («•••• ••») hasta que la persona lo desbloquea con su cuenta.
+  const cineCard = promo && (
+    <div className="cine-gold">
+      <div className="relative flex min-h-[212px] flex-col p-5 lg:min-h-[230px] lg:p-[22px]">
+        <div className="flex items-center justify-between gap-3">
+          <p className="flex items-center gap-2 text-[13px] font-extrabold text-[#ffcf8f]">
+            <Icon name="ticket" className="h-5 w-5" />
+            {tx("promo.label", "Código Noctua")}
+          </p>
+          <p className="text-[11px] font-bold text-[#c9a77a] lg:text-xs">{tx("cine.onlyAccount", "Solo con tu cuenta")}</p>
+        </div>
+        <h2 id="noctua-promo-title" className="font-display mt-auto pt-6 text-[26px] font-bold leading-[1.05] text-[#fff3e2] lg:text-[30px]">
+          {promo.title}
+        </h2>
+        {(promo.details || promo.ends_on) && (
+          <p className="mt-1.5 text-[13px] leading-snug text-[#d9bf9a]">
+            {[promo.details, promo.ends_on ? tx("promo.until", "Hasta el {date}").replace("{date}", fmtDay(promo.ends_on, locale)) : null].filter(Boolean).join(" · ")}
+          </p>
+        )}
+        {signedIn && code ? (
+          <div className="mt-4">
+            <p className="font-display rounded-xl border-2 border-dashed border-[#ffcf8f]/60 bg-black/30 py-3 text-center text-2xl tracking-[0.18em] text-[#fff3e2]">{code}</p>
+            {redeemedAt ? (
+              <p className="mt-2 flex items-center justify-center gap-1.5 text-sm font-semibold text-open">
+                <Icon name="check" className="h-4 w-4" />
+                {tx("promo.redeemed", "Canjeado a las {time}").replace("{time}", fmtTime(redeemedAt, locale))}
+              </p>
+            ) : (
+              <>
+                <p className="mt-2 text-center text-xs text-[#d9bf9a]">{tx("promo.show", "Enséñalo en la barra antes de pedir")}</p>
+                <button type="button" onClick={redeem} disabled={busy} className="cine-ghost mt-2 w-full px-4 py-2.5 text-xs font-bold disabled:opacity-60">
+                  {tx("promo.redeem", "Marcar como usado (lo pulsa el local)")}
+                </button>
+              </>
+            )}
+          </div>
+        ) : (
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <p aria-hidden="true" className="font-display text-base font-semibold tracking-[0.08em] text-[#c9a77a]">•••• ••</p>
+            {signedIn === false ? (
+              <Link href={`/signup${next}`} className="cine-raise inline-flex min-h-11 items-center px-[18px] text-center text-sm">
+                {tx("promo.reveal", "Ver código")}
+              </Link>
+            ) : (
+              <button type="button" onClick={reveal} disabled={busy || signedIn === null} className="cine-raise inline-flex min-h-11 items-center px-[18px] text-sm disabled:opacity-60">
+                {tx("promo.reveal", "Ver código")}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  )
 
   return (
-    <section className="mx-auto mt-3 max-w-6xl px-4 sm:px-6" aria-labelledby="noctua-promo-title">
-      {promo && (
+    <section className={cine ? "" : "mx-auto mt-3 max-w-6xl px-4 sm:px-6"} aria-labelledby="noctua-promo-title">
+      {cine && cineCard}
+      {!cine && promo && (
         <div className="relative overflow-hidden rounded-card bg-surface p-4 ring-1 ring-brand/40 sm:p-5">
           <div aria-hidden="true" className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-brand/20 blur-2xl" />
           <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

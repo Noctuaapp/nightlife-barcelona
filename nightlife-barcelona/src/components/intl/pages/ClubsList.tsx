@@ -8,6 +8,8 @@ import type { IntlLang } from "../../../lib/intl/lang"
 import { intlMetadata } from "../../../lib/intl/meta"
 import { breadcrumbLd, langPath, langUrl } from "../../../lib/intl/site"
 import { uiOf } from "../../../lib/intl/ui"
+import AppInLang from "../AppInLang"
+import ClubsView from "../../city/ClubsView"
 
 // /{idioma}/clubs: lista de locales con ficha propia, de los mejor cuidados a los demás. Se renueva cada 12 h.
 
@@ -18,7 +20,7 @@ export function clubsMetadata(lang: IntlLang): Metadata {
   return intlMetadata(lang, { title: t.title, description: t.description, sub: "/clubs", esPath: "/clubs" })
 }
 
-export default async function ClubsList({ lang }: { lang: IntlLang }) {
+export async function ClubsListClassic({ lang }: { lang: IntlLang }) {
   const ui = uiOf(lang)
   const t = ui.clubs
   const clubs = await getAllClubs()
@@ -87,5 +89,17 @@ export default async function ClubsList({ lang }: { lang: IntlLang }) {
         </p>
       </Section>
     </IntlShell>
+  )
+}
+
+// 11/12/2026: esta dirección enseña la MISMA página que en español, en su idioma (components/intl/AppInLang e IntlLocale):
+// «toda la web debería verse igual, no diferente por estar en otro idioma». La versión anterior, más sencilla, se queda
+// abajo como «…Classic» por si hiciera falta volver a ella; los metadatos (título, descripción, hreflang) siguen siendo
+// los de aquí, escritos en cada idioma.
+export default function ClubsList({ lang }: { lang: IntlLang }) {
+  return (
+    <AppInLang lang={lang}>
+      <ClubsView city="barcelona" />
+    </AppInLang>
   )
 }

@@ -48,7 +48,7 @@ const FIELDS: Record<string, string> = {
   dance_floor: "Pista de baile", cloakroom: "Guardarropa", food: "Comida", shisha: "Shisha",
   birthdays: "Cumpleaños", private_events: "Eventos privados", venue_rental: "Alquiler del local", schedule_notices: "Avisos de cierre y horarios especiales",
   wheelchair_accessible: "Accesible", sports_tv: "Partidos en TV", hot_shows: "Ambiente hot", cocktails: "Cócteles", games: "Juegos", temporarily_closed: "Cerrado temporalmente", tiktok: "TikTok", subcategory: "Subcategoría / líneas", category: "Categoría", day_of_week: "Día",
-  rank: "Puesto", note: "Nota", artist: "Artista", featured: "Destacado", price_tiers: "Tarifas", duplicate_of: "Repetido de",
+  email: "Correo", rank: "Puesto", note: "Nota", artist: "Artista", featured: "Destacado", price_tiers: "Tarifas", duplicate_of: "Repetido de",
 }
 
 const fmt = (iso: string) =>

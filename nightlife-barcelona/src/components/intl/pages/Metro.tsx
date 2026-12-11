@@ -9,6 +9,8 @@ import type { IntlLang } from "../../../lib/intl/lang"
 import { intlMetadata } from "../../../lib/intl/meta"
 import { breadcrumbLd, faqLd, langPath, langUrl } from "../../../lib/intl/site"
 import { uiOf } from "../../../lib/intl/ui"
+import AppInLang from "../AppInLang"
+import MetroPage from "../../../app/metro/page"
 
 // /{idioma}/metro: horario nocturno y líneas. Los datos son fijos (lib/metroLines.ts), así que la página se genera al compilar.
 
@@ -17,7 +19,7 @@ export function metroMetadata(lang: IntlLang): Metadata {
   return intlMetadata(lang, { title: t.title, description: t.description, sub: "/metro", esPath: "/metro" })
 }
 
-export default function MetroIndex({ lang }: { lang: IntlLang }) {
+export function MetroIndexClassic({ lang }: { lang: IntlLang }) {
   const ui = uiOf(lang)
   const t = ui.metro
   const faq = [
@@ -109,5 +111,17 @@ export default function MetroIndex({ lang }: { lang: IntlLang }) {
         <SourceList items={[sourcesOf(lang).tmbHours]} />
       </Section>
     </IntlShell>
+  )
+}
+
+// 11/12/2026: esta dirección enseña la MISMA página que en español, en su idioma (components/intl/AppInLang e IntlLocale):
+// «toda la web debería verse igual, no diferente por estar en otro idioma». La versión anterior, más sencilla, se queda
+// abajo como «…Classic» por si hiciera falta volver a ella; los metadatos (título, descripción, hreflang) siguen siendo
+// los de aquí, escritos en cada idioma.
+export default function MetroIndex({ lang }: { lang: IntlLang }) {
+  return (
+    <AppInLang lang={lang}>
+      <MetroPage />
+    </AppInLang>
   )
 }

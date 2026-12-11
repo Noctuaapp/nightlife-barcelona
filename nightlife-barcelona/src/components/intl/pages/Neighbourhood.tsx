@@ -13,6 +13,8 @@ import { computeAreaFacts } from "../../../lib/areaFactsData"
 import { createSlug } from "../../../lib/slug"
 import { STYLES } from "../../../lib/areas"
 import { englishClubEligible } from "../../../lib/intl/clubEligible"
+import AppInLang from "../AppInLang"
+import { BarrioView } from "../../city/AreaPages"
 
 // /{idioma}/neighbourhoods/[slug]: locales de un barrio con sus datos reales (entrada, horario, metro y Nitbus cerca).
 // Solo existe para los barrios que tienen página en español y suficientes locales. Se renueva una vez al día.
@@ -42,7 +44,7 @@ export async function neighbourhoodMetadata(lang: IntlLang, slug: string): Promi
   })
 }
 
-export default async function Neighbourhood({ lang, slug }: { lang: IntlLang; slug: string }) {
+export async function NeighbourhoodClassic({ lang, slug }: { lang: IntlLang; slug: string }) {
   const ui = uiOf(lang)
   const t = ui.area
   const data = await getData(slug)
@@ -139,5 +141,17 @@ export default async function Neighbourhood({ lang, slug }: { lang: IntlLang; sl
         </div>
       </Section>
     </IntlShell>
+  )
+}
+
+// 11/12/2026: esta dirección enseña la MISMA página que en español, en su idioma (components/intl/AppInLang e IntlLocale):
+// «toda la web debería verse igual, no diferente por estar en otro idioma». La versión anterior, más sencilla, se queda
+// abajo como «…Classic» por si hiciera falta volver a ella; los metadatos (título, descripción, hreflang) siguen siendo
+// los de aquí, escritos en cada idioma.
+export default function Neighbourhood({ lang, slug }: { lang: IntlLang; slug: string }) {
+  return (
+    <AppInLang lang={lang}>
+      <BarrioView city="barcelona" params={Promise.resolve({ slug })} />
+    </AppInLang>
   )
 }

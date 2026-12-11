@@ -26,6 +26,7 @@ import { cityTextKey } from "../../lib/cityText"
 import { featureLevels, featuredFirst, useActiveFeatures } from "../../lib/featured"
 import { freshLiveStatus, useRecentLiveStatuses } from "../../lib/liveStatus"
 import { zoneOf } from "../../lib/zones"
+import ScrollRow from "../ui/ScrollRow"
 
 // Rediseño del listado (03/11/2026). Antes: cabecera de 230 px con título gigante, una barra con seis
 // botones y un desplegable, un fondo animado fijo y tarjetas de 300 px una debajo de otra en el móvil.
@@ -523,10 +524,13 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
           {/* Fila que se desliza. En el móvil los iconos se quitan para que Ahora, Cerca, Trending y Ofertas
               quepan enteros sin cortarse (03/11/2026); lo que sigue (los estilos) se desvanece por la
               derecha para que se note que hay más. */}
-          <div
+          {/* 11/12/2026: ahora con components/ui/ScrollRow: se desvanece por el lado donde hay más (también por la izquierda al
+              deslizar) y, con ratón, tiene flechas. */}
+          <ScrollRow
             role="group"
             aria-label={u("quickFilters")}
-            className="scrollbar-none order-3 -mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto pl-4 pr-6 [mask-image:linear-gradient(to_right,#000_calc(100%_-_24px),transparent)] lg:order-2 lg:mx-0 lg:w-auto lg:min-w-0 lg:flex-1 lg:pl-0"
+            className="order-3 -mx-4 w-[calc(100%+2rem)] lg:order-2 lg:mx-0 lg:w-auto lg:min-w-0 lg:flex-1"
+            innerClassName="gap-2 pl-4 pr-6 lg:pl-0"
           >
             <Chip active={openNow} tone="open" onClick={() => setOpenNow(!openNow)}>
               <span className={`h-2 w-2 shrink-0 rounded-full ${openNow ? "live-dot bg-open" : "bg-zinc-500"}`} />
@@ -555,7 +559,7 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
                 {g}
               </Chip>
             ))}
-          </div>
+          </ScrollRow>
         </div>
 
         {activeFilters.length > 0 && (

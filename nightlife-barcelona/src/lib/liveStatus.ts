@@ -29,7 +29,7 @@ export function fetchRecentLiveStatuses(): Promise<Map<number, LiveStatus>> {
   return promise
 }
 
-// null mientras carga (entonces se usa lo que traiga la página).
+// null mientras carga.
 export function useRecentLiveStatuses(): Map<number, LiveStatus> | null {
   const [map, setMap] = useState<Map<number, LiveStatus> | null>(null)
   useEffect(() => {
@@ -44,8 +44,11 @@ export function useRecentLiveStatuses(): Map<number, LiveStatus> | null {
   return map
 }
 
-// El estado al día de un local de la lista: el recién pedido si ya ha llegado; si no, el de la página.
-export function freshLiveStatus(map: Map<number, LiveStatus> | null, club: { id?: unknown; live_status?: unknown; live_status_updated_at?: unknown }): LiveStatus {
-  if (!map) return { live_status: (club.live_status as string | null) ?? null, live_status_updated_at: (club.live_status_updated_at as string | null) ?? null }
-  return map.get(Number(club.id)) ?? { live_status: null, live_status_updated_at: null }
+// El estado al día de un local de la lista: solo el recién pedido. 11/12/2026: antes, mientras cargaba, se usaba el de la
+// página; pero la página está en caché (horas o días) y el servidor la pintaba con su propia hora, así que podía salir un
+// «Lleno» de hace días hasta que el navegador lo corregía (y React avisaba de que el HTML no coincidía).
+const NO_LIVE: LiveStatus = { live_status: null, live_status_updated_at: null }
+export function freshLiveStatus(map: Map<number, LiveStatus> | null, club: { id?: unknown }): LiveStatus {
+  if (!map) return NO_LIVE
+  return map.get(Number(club.id)) ?? NO_LIVE
 }

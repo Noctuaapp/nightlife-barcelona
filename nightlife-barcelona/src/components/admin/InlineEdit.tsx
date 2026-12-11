@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { supabase } from "../../lib/supabase"
 import { useCanEdit } from "./EditAccess"
 import { toast } from "../ui/Toast"
-import { touchCache } from "../../lib/touchCache"
+import { touchCache, currentPagePaths } from "../../lib/touchCache"
 import { ownerFolder, prepareImageForUpload, uploadFileName, COVER_IMAGE } from "../../lib/compressImage"
 
 // Edición in situ: para el admin, cualquier texto envuelto aquí se puede tocar y editar sin salir
@@ -80,7 +80,7 @@ export function InlineEditText({
       return
     }
     setSaved(next)
-    touchCache(["/", "/clubs", "/events", "/map", window.location.pathname])
+    touchCache(currentPagePaths(window.location.pathname))
     router.refresh()
   }
 
@@ -232,7 +232,7 @@ export function InlineEditImage({ table, id, field, bucket, label = "Cambiar ima
         return
       }
       setSavedUrl(data.publicUrl)
-      touchCache(["/", "/clubs", "/events", "/map", window.location.pathname])
+      touchCache(currentPagePaths(window.location.pathname))
       router.refresh()
       toast("Foto cambiada")
     } catch (err) {
@@ -315,7 +315,7 @@ export function InlineEditTiers({ table, id, value }: { table: string; id: numbe
     setSaving(false)
     if (error) toast("No se pudo guardar: " + error.message)
     else {
-      touchCache(["/", "/clubs", "/events", "/map", window.location.pathname])
+      touchCache(currentPagePaths(window.location.pathname))
       router.refresh()
     }
   }

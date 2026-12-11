@@ -31,3 +31,14 @@ export const clubEventPaths = (id?: number | string | null): string[] =>
   ["/", "/mapa", "/map", ...(id !== null && id !== undefined ? [`/club-event/${id}`] : [])]
 
 export const essentialPaths = (): string[] => ["/esenciales", "/mapa", "/map"]
+
+// Desde el admin (11/12/2026): al crear, ocultar, borrar o renombrar un local o un evento, también el sitemap. Antes se
+// quedaba hasta 24 h con fichas que ya daban 404 (Search Console las marcaba como «No se ha encontrado»).
+export const withSitemap = (paths: string[]): string[] => (paths.includes("/sitemap.xml") ? paths : [...paths, "/sitemap.xml"])
+
+// Lo que se edita desde la propia página (edición rápida del admin, casillas de la ficha), 11/12/2026: si es la ficha de un
+// local, también la misma ficha en los otros idiomas, que ahora enseñan lo mismo y se guardan 7 días.
+export const currentPagePaths = (pathname: string): string[] => {
+  const m = pathname.match(/^\/(?:(?:en|de|fr|it)\/)?clubs\/([^/?#]+)\/?$/)
+  return m ? [...clubPaths(decodeURIComponent(m[1])), "/events"] : ["/", "/clubs", "/events", "/map", pathname]
+}

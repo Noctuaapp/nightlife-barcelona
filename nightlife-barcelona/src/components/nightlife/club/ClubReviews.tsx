@@ -56,7 +56,7 @@ export default function ClubReviews({
     // Sin reseñas guardadas ni nota de Google: dentro de la pestaña «Opiniones» se deja al menos
     // la salida a Google Maps, para que quien llega no se encuentre solo con una invitación (12/11/2026).
     return embedded && mapsUrl ? (
-      <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm font-semibold text-brand-soft hover:underline">
+      <a data-cine-item href={mapsUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm font-semibold text-brand-soft hover:underline">
         <Icon name="google" className="h-3.5 w-3.5" />
         {t("clubPage.reviewsGoogleFallback")}
       </a>
@@ -64,7 +64,7 @@ export default function ClubReviews({
   }
 
   return (
-    <section className={embedded ? "" : "mx-auto mb-16 max-w-6xl px-4 sm:px-6"} aria-label={t("clubPage.googleReviews")}>
+    <section data-cine-item className={embedded ? "" : "mx-auto mb-16 max-w-6xl px-4 sm:px-6"} aria-label={t("clubPage.googleReviews")}>
       <div className={`flex flex-wrap items-end justify-between gap-3 ${reviews.length > 0 ? "mb-4" : ""}`}>
         <div className="flex items-center gap-3">
           {rating && <p className="font-display text-3xl text-ink">{Number(rating).toFixed(1)}</p>}

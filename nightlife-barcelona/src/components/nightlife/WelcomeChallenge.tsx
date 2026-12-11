@@ -101,8 +101,8 @@ export default function WelcomeChallenge({ wide = false }: { wide?: boolean }) {
           <div className="shrink-0">
             <div className="flex items-center gap-2.5">
               <Link
-                href={reached ? "/mi-mes" : "/clubs"}
-                onClick={() => track("welcome_click", { meta: { to: reached ? "month" : "search" } })}
+                href={reached ? "/favorites" : "/clubs"}
+                onClick={() => track("welcome_click", { meta: { to: reached ? "favorites" : "search" } })}
                 className="flex flex-1 items-center justify-center rounded-ctl px-6 py-3 text-center text-sm font-bold text-white shadow-[0_10px_30px_-10px_rgba(236,72,153,0.7)] transition hover:opacity-90 sm:flex-none"
                 style={{ background: "linear-gradient(135deg, #a855f7 0%, #ec4899 100%)" }}
               >
@@ -143,7 +143,7 @@ export default function WelcomeChallenge({ wide = false }: { wide?: boolean }) {
         {!reached && (
           <p className="relative mt-3 text-xs leading-snug text-zinc-400">
             {t("welcome.foot")}{" "}
-            <Link href="/mi-mes" onClick={() => track("welcome_click", { meta: { to: "month" } })} className="font-semibold text-brand-soft hover:underline">
+            <Link href="/favorites" onClick={() => track("welcome_click", { meta: { to: "favorites" } })} className="font-semibold text-brand-soft hover:underline">
               {t("welcome.footLink")}
             </Link>
           </p>

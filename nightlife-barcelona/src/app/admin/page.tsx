@@ -12,7 +12,7 @@ import { ADMIN_EMAIL } from "../../lib/admin"
 import { toast } from "../../components/ui/Toast"
 import CoordsField from "../../components/admin/CoordsField"
 import { coordsPayload, coordToInput } from "../../lib/coords"
-import { touchCache, clubPaths } from "../../lib/touchCache"
+import { touchCache, clubPaths, withSitemap } from "../../lib/touchCache"
 import { createSlug } from "../../lib/slug"
 import { DRESS_CODES, DRESS_ES } from "../../lib/dressCode"
 import ClubHoursEditor from "../../components/admin/ClubHoursEditor"
@@ -340,7 +340,7 @@ export default function AdminPage() {
     setClubs((prev) => prev.map((c) => c.id === club.id ? { ...c, [field]: newValue } : c))
     // Mismo motivo que en deleteClub de abajo: si no se avisa a Next, el listado público sigue
     // sirviendo la versión cacheada (p. ej. si esto esconde/muestra el club) hasta que caduque.
-    touchCache(clubPaths(club.slug || createSlug(club.name)))
+    touchCache(withSitemap(clubPaths(club.slug || createSlug(club.name))))
   }
 
   const deleteClub = async (id: number): Promise<boolean> => {
@@ -358,7 +358,7 @@ export default function AdminPage() {
     // Antes esto faltaba aquí (sí estaba al crear/editar un club): sin avisar a Next, el listado
     // público de /clubs seguía sirviendo la versión en caché con el club todavía dentro hasta que
     // caducaba por su cuenta (hasta 1 hora) — exactamente el "lo borro y me vuelve a aparecer".
-    touchCache(clubPaths(slug))
+    touchCache(withSitemap(clubPaths(slug)))
     return true
   }
 
@@ -393,7 +393,7 @@ export default function AdminPage() {
     }
     const idSet = new Set(ids)
     setClubs((prev) => prev.map((c) => (idSet.has(c.id) ? { ...c, hidden } : c)))
-    touchCache(clubPaths())
+    touchCache(withSitemap(clubPaths()))
   }
 
   const formToPayload = (form: ClubFormData) => ({
@@ -610,6 +610,9 @@ export default function AdminPage() {
       return
     }
     setSaving(true)
+    // La dirección de antes: si el nombre cambia, la ficha vieja tiene que pasar ya a redirigir a la nueva (11/12/2026).
+    const before = clubs.find((c) => c.id === id) as (Club & { slug?: string | null }) | undefined
+    const oldSlug = before ? before.slug || createSlug(before.name) : null
     const { data, error } = await supabase.from("clubs").update(formToPayload(editForm)).eq("id", id).select()
     setSaving(false)
     if (error) {
@@ -618,7 +621,8 @@ export default function AdminPage() {
     }
     if (data && data[0]) {
       setClubs((prev) => prev.map((c) => c.id === id ? (data[0] as Club) : c))
-      touchCache(clubPaths((data[0] as { slug?: string | null }).slug || createSlug((data[0] as { name?: string }).name)))
+      const newSlug = (data[0] as { slug?: string | null }).slug || createSlug((data[0] as { name?: string }).name)
+      touchCache(withSitemap([...clubPaths(newSlug), ...(oldSlug && oldSlug !== newSlug ? clubPaths(oldSlug).filter((p) => p.includes(oldSlug)) : [])]))
     }
     setEditingId(null)
   }
@@ -680,7 +684,7 @@ export default function AdminPage() {
     const idSet = new Set(ids)
     setClubs((prev) => prev.map((c) => (idSet.has(c.id) ? { ...c, [bulkTag]: bulkValue } : c)))
     setLastBulk({ key: bulkTag, label: bulkTagRef.label, ids, value: bulkValue })
-    touchCache(clubPaths())
+    touchCache(withSitemap(clubPaths()))
     toast(`${bulkValue ? "Etiqueta puesta" : "Etiqueta quitada"} en ${n} club${n === 1 ? "" : "s"}`)
   }
 
@@ -699,7 +703,7 @@ export default function AdminPage() {
     }
     const idSet = new Set(lastBulk.ids)
     setClubs((prev) => prev.map((c) => (idSet.has(c.id) ? { ...c, [lastBulk.key]: !lastBulk.value } : c)))
-    touchCache(clubPaths())
+    touchCache(withSitemap(clubPaths()))
     toast("Deshecho")
     setLastBulk(null)
   }

@@ -2,11 +2,11 @@
 
 import { useDockLift } from "../../lib/useDockLift"
 import { useEffect, useState } from "react"
+import { supabase } from "../../lib/supabase"
 import Link from "next/link"
 import Image from "../ui/SafeImage" // <Image> que nunca deja una foto rota
 import ClubGallery from "./club/ClubGallery"
 import FavoriteButton from "../favorites/FavoriteButton"
-import AttendanceButton from "../gamification/AttendanceButton"
 import ClubMap from "../map/ClubMap"
 import NitbusNearby from "./NitbusNearby"
 import RideButtons from "./club/RideButtons"
@@ -23,11 +23,15 @@ import { InlineEditText, InlineEditImage } from "../admin/InlineEdit"
 import { useCanEdit } from "../admin/EditAccess"
 import { safeUrl } from "../../lib/safeUrl"
 import { ticketHref } from "../../lib/affiliate"
-import { factCellClass, factsGridClass } from "../../lib/factsGrid"
+import CineSection from "./cine/CineSection"
+import { CineBar, CineEventPass, CineHero, type CineAction, type CineTier } from "./cine/CineEvent"
+import { usePassOnScreen } from "./cine/usePassOnScreen"
+import AddToCalendar from "./AddToCalendar"
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 
-// Noche concreta de un club (las que publica el local desde /mi-club). Misma estructura que las
+// Noche concreta de un club (las que publica el local desde /mi-club). 11/12/2026: diseño «cine», como las fichas de local y de
+// evento: cartel arriba con el título, el pase con la fecha y las entradas, y secciones seguidas. Antes: misma estructura que las
 // fichas de club y evento. Antes: portada de 75 % de pantalla con un velo negro al 70 %, emojis en
 // cada dato y "Por confirmar" en todo lo que faltaba; ahora solo se enseña lo que hay.
 
@@ -63,10 +67,6 @@ type Club = Record<string, any> | null
 
 function dateOnly(value: string): Date {
   return new Date(value.length <= 10 ? `${value}T12:00:00` : value)
-}
-
-function Panel({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-card border border-white/10 bg-surface p-6 sm:p-7">{children}</div>
 }
 
 export default function ClubEventPageContent({
@@ -139,267 +139,310 @@ export default function ClubEventPageContent({
     }
   }
 
-  const facts = [
-    dateLabel && { key: "date", field: null, icon: "calendar", label: t("event.date"), value: past ? t("event.finishedValue") : dateLabel },
-    timeLabel && { key: "time", field: null, icon: "clock", label: t("event.schedule"), value: timeLabel },
-    clubEvent.price && { key: "price", field: "price", icon: "ticket", label: t("event.price"), value: isAdmin ? clubEvent.price : ct.price(clubEvent.price) },
-    clubEvent.music && { key: "music", field: "music", icon: "music", label: t("club.music"), value: isAdmin ? clubEvent.music : ct.music(clubEvent.music) },
-  ].filter(Boolean) as { key: string; field: string | null; icon: string; label: string; value: string }[]
 
-  // Botones de acción: principal blanca y secundarios con el icono en el color de su función (04/11/2026, ver .act en globals.css).
-  const primaryBtn = "act act-primary flex items-center justify-center gap-2 rounded-ctl px-6 py-3.5 text-sm font-semibold"
-  const secondaryBtn = "act flex items-center justify-center gap-2 rounded-ctl px-5 py-3.5 text-sm font-semibold"
-  const ticketsTone = "act-tickets"
-  const routeTone = "act-route"
+  // ================= Ficha «cine» (11/12/2026) =================
+  const { ref: passRef, onScreen: passOnScreen } = usePassOnScreen()
+  const d = clubEvent.date ? dateOnly(clubEvent.date) : null
+  const stub = d
+    ? {
+        top: cap(d.toLocaleDateString(toDateLocale(locale), { weekday: "short" }).replace(".", "")),
+        day: d.getDate(),
+        month: d.toLocaleDateString(toDateLocale(locale), { month: "short" }).replace(".", ""),
+        bottom: null,
+      }
+    : null
+  const time = clubEvent.start_time ? `${String(clubEvent.start_time).slice(0, 5)}${clubEvent.end_time ? ` → ${String(clubEvent.end_time).slice(0, 5)}` : ""}` : null
+  const buyTrack = (url: string | null | undefined) => () => trackClick("tickets_click", { host: outboundHost(safeUrl(url || "")) })
+  const priceText = clubEvent.price ? (isAdmin ? clubEvent.price : ct.price(clubEvent.price)) : null
+  const tiers: CineTier[] =
+    tickets.length > 0
+      ? tickets.map((tk) => ({
+          key: `t${tk.id}`,
+          name: tk.name,
+          detail: tk.description,
+          price: tk.price ? (!tk.currency || tk.currency.toUpperCase() === "EUR" ? `${tk.price} €` : `${tk.price} ${tk.currency}`) : null,
+          href: tk.external_url && !past && !clubEvent.sold_out ? ticketHref(tk.external_url) || null : null,
+          soldOut: !!clubEvent.sold_out,
+          onClick: buyTrack(tk.external_url),
+        }))
+      : priceText && !isAdmin
+        ? [{ key: "price", name: t("tonightPass.entry"), price: priceText, soldOut: !!clubEvent.sold_out }]
+        : []
+  const routeAction: CineAction | null = directionsUrl
+    ? { key: "route", href: directionsUrl, label: t("clubPage.directions"), icon: "navigate", external: true, onClick: () => trackClick("directions_click") }
+    : null
+  const buyAction = (tier: CineTier | null): CineAction | null => {
+    if (tier?.href) return { key: "tickets", href: tier.href, label: t("clubEvent.buyTicket"), icon: "ticket", external: true, onClick: tier.onClick }
+    if (ticketUrl) return { key: "tickets", href: ticketHref(ticketUrl) || ticketUrl, label: t("clubEvent.buyTicket"), icon: "ticket", external: true, onClick: buyTrack(ticketUrl) }
+    return null
+  }
+  const [picked, setPicked] = useState<CineTier | null>(null)
+  const firstBuyable = tiers.find((x) => x.href && !x.soldOut) ?? null
+  const barTier = picked ?? firstBuyable
+  const barAction = buyAction(barTier) || routeAction
+  const shortDate = d ? cap(d.toLocaleDateString(toDateLocale(locale), { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "")) : null
+  const status: { tone: "live" | "soon" | "off"; text: string } | null = past ? { tone: "off", text: t("event.finished") } : null
+  const planFacts = [
+    clubEvent.artist && { key: "artist", label: t("clubEvent.artist"), value: clubEvent.artist },
+    clubEvent.music && { key: "music", label: t("club.music"), value: isAdmin ? clubEvent.music : ct.music(clubEvent.music) },
+    clubEvent.age_min && { key: "age", label: t("cine.age"), value: `+${clubEvent.age_min}` },
+  ].filter(Boolean) as { key: string; label: string; value: string }[]
+  const calEvent = { id: clubEvent.id, title: clubEvent.title, date: clubEvent.date, date_end: null, start_time: clubEvent.start_time, end_time: clubEvent.end_time, venue: clubName, address: club?.address ?? null }
+
+  // MÁS EN EL LOCAL: sus próximas noches (se piden en el navegador: dependen del día).
+  type Other = { id: number; title: string; date: string; music: string | null; price: string | null; image: string | null }
+  const [others, setOthers] = useState<Other[]>([])
+  useEffect(() => {
+    const clubId = club?.id
+    if (!clubId) return
+    let alive = true
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date())
+    supabase
+      .from("club_events")
+      .select("id, title, date, music, price, image")
+      .eq("club_id", clubId)
+      .gte("date", today)
+      .neq("id", clubEvent.id)
+      .order("date", { ascending: true })
+      .limit(4)
+      .then(({ data }) => {
+        if (alive && Array.isArray(data)) setOthers(data as Other[])
+      })
+    return () => {
+      alive = false
+    }
+  }, [club?.id, clubEvent.id])
 
   return (
-    <main className="ficha relative min-h-screen bg-night pb-40 text-ink lg:pb-16">
-      {/* PORTADA (28/11/2026): la foto en grande arriba y el título debajo, igual que en las fichas de club y de evento. */}
-      <section className="relative">
-        <div className="relative">
-          <ClubGallery hero images={image ? [image] : []} fallback={FALLBACK_IMAGE} name={clubEvent.title} />
-          <InlineEditImage table="club_events" id={clubEvent.id} field="image" bucket="event-images" label="Cambiar foto" />
-        </div>
-
-        <div className="relative px-4 pt-5 sm:px-6 sm:pt-6">
-          <div className="mx-auto max-w-6xl">
-            {(past || clubEvent.featured || clubEvent.sold_out || clubEvent.age_min) && (
-              <div className="mb-3 flex flex-wrap gap-2">
-                {past && <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-zinc-300">{t("event.finished")}</span>}
-                {clubEvent.featured && !past && (
-                  <span className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-ink">
-                    <Icon name="star" className="h-3.5 w-3.5 text-warn" /> {t("event.featured")}
-                  </span>
-                )}
-                {clubEvent.sold_out && (
-                  <span className="flex items-center gap-1.5 rounded-full border border-red-400/30 bg-red-400/15 px-3 py-1.5 text-xs font-semibold text-red-200">
-                    <Icon name="ban" className="h-3.5 w-3.5" /> {t("event.soldOut")}
-                  </span>
-                )}
-                {clubEvent.age_min ? (
-                  <span className="rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-ink">+{clubEvent.age_min}</span>
-                ) : null}
-              </div>
+    <main className="ficha cine relative min-h-screen pb-28 text-ink lg:pb-16">
+      <CineHero
+        backdrop={<ClubGallery backdrop posterFit images={image ? [image] : []} fallback={FALLBACK_IMAGE} name={clubEvent.title} />}
+        status={status}
+        line={
+          <>
+            {(clubEvent.music || isAdmin) && (
+              <>
+                <InlineEditText table="club_events" id={clubEvent.id} field="music" value={clubEvent.music} emptyLabel="añadir estilo musical" />
+                {dateLabel ? " · " : ""}
+              </>
             )}
+            {dateLabel}
+          </>
+        }
+        title={<InlineEditText table="club_events" id={clubEvent.id} field="title" value={clubEvent.title} />}
+        meta={
+          <>
+            {clubName && (
+              <span className="flex min-w-0 items-center gap-1.5 font-bold">
+                <Icon name="pin" className="h-[15px] w-[15px] shrink-0 text-[#f5a54a]" />
+                {clubHref ? (
+                  <Link href={clubHref} className="truncate underline decoration-white/25 underline-offset-4 hover:decoration-white">
+                    {clubName}
+                    {club?.neighborhood ? ` · ${club.neighborhood}` : ""}
+                  </Link>
+                ) : (
+                  <span className="truncate">{clubName}</span>
+                )}
+              </span>
+            )}
+            {clubEvent.age_min ? <span>+{clubEvent.age_min}</span> : null}
+            {clubEvent.sold_out && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-red-400/40 bg-red-500/25 px-2.5 py-1 text-xs font-bold text-red-100">
+                <Icon name="ban" className="h-3.5 w-3.5" /> {t("event.soldOut")}
+              </span>
+            )}
+            {clubEvent.featured && !past && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold">
+                <Icon name="star" className="h-3.5 w-3.5 text-warn" /> {t("event.featured")}
+              </span>
+            )}
+          </>
+        }
+        actions={
+          <>
+            <button type="button" onClick={share} aria-label={t("clubPage.share")} className="cine-glass flex h-11 w-11 items-center justify-center rounded-full text-[#f6f4fa]">
+              <Icon name="shareUp" className="h-5 w-5" />
+            </button>
+            <span className="lg:hidden">
+              <FavoriteButton itemType="club_event" itemId={clubEvent.id} variant="glass" />
+            </span>
+          </>
+        }
+        adminImage={<InlineEditImage table="club_events" id={clubEvent.id} field="image" bucket="event-images" label="Cambiar foto" />}
+      />
 
-            <p className="text-sm font-semibold text-brand-soft empty:hidden">
-              <InlineEditText table="club_events" id={clubEvent.id} field="music" value={clubEvent.music} emptyLabel="añadir estilo musical" />
-            </p>
-            <h1 className="font-display mt-1 break-words text-[2.1rem] leading-[1.05] text-ink sm:text-6xl">
-              <InlineEditText table="club_events" id={clubEvent.id} field="title" value={clubEvent.title} />
-            </h1>
-
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-zinc-300">
-              {dateLabel && (
-                <span className="flex items-center gap-1.5">
-                  <Icon name="calendar" className="h-4 w-4 text-muted" /> {dateLabel}
-                </span>
-              )}
-              {timeLabel && (
-                <span className="flex items-center gap-1.5">
-                  <Icon name="clock" className="h-4 w-4 text-muted" /> {timeLabel}
-                </span>
-              )}
-              {clubName && (
-                <span className="flex items-center gap-1.5">
-                  <Icon name="map" className="h-4 w-4 text-muted" />
-                  {clubHref ? (
-                    <Link href={clubHref} className="font-semibold text-ink underline decoration-white/30 underline-offset-4 hover:decoration-white">
-                      {clubName}
-                    </Link>
-                  ) : (
-                    clubName
-                  )}
-                  {club?.neighborhood ? <span className="text-zinc-400">· {club.neighborhood}</span> : null}
-                </span>
-              )}
-            </div>
-
-            <div className="mt-6 flex flex-wrap gap-3">
-              {ticketUrl ? (
-                <a href={ticketHref(ticketUrl)} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("tickets_click", { host: outboundHost(ticketUrl) })} className={`${primaryBtn} ${ticketsTone}`}>
-                  <Icon name="ticket" className="h-4 w-4" /> {t("clubPage.tickets")}
-                </a>
-              ) : directionsUrl ? (
-                <a href={directionsUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("directions_click")} className={`${primaryBtn} ${routeTone}`}>
-                  <Icon name="map" className="h-4 w-4" /> {t("clubPage.directions")}
-                </a>
-              ) : null}
-              {clubHref && (
-                <Link href={clubHref} className={`${secondaryBtn} act-club`}>
-                  {t("clubEvent.seeClub")}
-                </Link>
-              )}
-              <button onClick={share} className={`${secondaryBtn} act-share px-4`} aria-label={t("clubPage.share")}>
-                <Icon name="share" className="h-4 w-4" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {facts.length > 0 && (
-        <section className="mx-auto mt-8 max-w-6xl px-4 sm:px-6">
-          <dl className={factsGridClass(facts.length)}>
-            {facts.map((f, i) => (
-              <div key={f.key} className={`flex items-start gap-3 bg-surface p-4 ${factCellClass(i, facts.length)}`}>
-                <Icon name={f.icon} className="mt-0.5 h-4 w-4 shrink-0 text-brand-soft" />
-                <div className="min-w-0">
-                  <dt className="text-xs text-zinc-400">{f.label}</dt>
-                  <dd className="mt-0.5 break-words text-sm font-semibold leading-snug text-ink">
-                    {f.field ? <InlineEditText table="club_events" id={clubEvent.id} field={f.field} value={f.value} /> : f.value}
-                  </dd>
+      <div className="relative mx-auto max-w-[1280px] lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-14 lg:px-10">
+        <aside className="relative z-10 mx-3 -mt-14 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:-mt-[200px]">
+          <CineEventPass
+            passRef={passRef}
+            ariaLabel={t("clubEvent.tickets")}
+            stub={stub}
+            time={time}
+            detail={past ? t("event.finishedValue") : null}
+            tiersTitle={t("clubEvent.tickets")}
+            tiers={tiers}
+            soldOutLabel={t("event.soldOut")}
+            primary={(sel) => buyAction(sel) || routeAction}
+            onSelect={setPicked}
+            extras={
+              <>
+                {!past && <AddToCalendar variant="icon" event={calEvent} onPick={(target) => trackClick("calendar_click", { target })} />}
+                <FavoriteButton itemType="club_event" itemId={clubEvent.id} variant="cineIcon" />
+              </>
+            }
+            extrasWide={
+              <>
+                {!past && <AddToCalendar variant="tile" event={calEvent} onPick={(target) => trackClick("calendar_click", { target })} />}
+                <FavoriteButton itemType="club_event" itemId={clubEvent.id} variant="cineTile" />
+                {clubHref && (
+                  <Link href={clubHref} className="cine-ghost flex h-16 min-w-0 flex-col items-center justify-center gap-[5px] px-1 text-xs font-extrabold">
+                    <Icon name="pin" className="h-5 w-5" />
+                    <span className="max-w-full truncate">{t("clubEvent.seeClub")}</span>
+                  </Link>
+                )}
+              </>
+            }
+            note={buyAction(firstBuyable) ? t("cine.buyNote") : null}
+            admin={
+              isAdmin ? (
+                <div className="mt-3 rounded-2xl border border-dashed border-purple-400/40 bg-purple-500/[0.05] p-3 text-sm">
+                  <p className="flex items-baseline justify-between gap-3">
+                    <span className="text-xs text-zinc-400">{t("event.price")}</span>
+                    <InlineEditText table="club_events" id={clubEvent.id} field="price" value={clubEvent.price} emptyLabel="precio" />
+                  </p>
                 </div>
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
+              ) : null
+            }
+          />
+          <p className="mt-4 hidden px-2 text-[13px] lg:block">
+            <a href={"/contact?type=report_issue&subject=" + encodeURIComponent(`${t("event.reportSubjectPrefix")} ${clubEvent.title}`)} className="text-[#8f8a9f] hover:text-[#f6f4fa]">
+              {t("cine.wrong")}
+            </a>
+          </p>
+        </aside>
 
-      <section className="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-          <div className="order-last min-w-0 space-y-6 lg:order-none lg:col-span-2">
-            {(clubEvent.description || clubEvent.artist || isAdmin) && (
-              <Panel>
-                <h2 className="mb-4 text-lg font-semibold text-ink">{t("clubEvent.aboutThisNight")}</h2>
-                <p className="whitespace-pre-line text-base leading-relaxed text-zinc-200 empty:hidden">
+        <div className="min-w-0 px-5 lg:col-start-1 lg:row-start-1 lg:px-0 lg:pb-12">
+          {/* EL PLAN: lo que cuenta el local de esta noche y sus datos. */}
+          {(clubEvent.description || planFacts.length > 0 || isAdmin) && (
+            <CineSection id="plan" title={t("cine.plan")} className="lg:!pt-12">
+              {(clubEvent.description || isAdmin) && (
+                <p className="whitespace-pre-line text-[15px] leading-[1.55] text-[#d8d4e2] empty:hidden lg:text-base">
                   <InlineEditText table="club_events" id={clubEvent.id} field="description" value={clubEvent.description} multiline emptyLabel="añadir descripción" />
                 </p>
-                {clubEvent.artist && (
-                  <div className="mt-5 flex items-center gap-3 rounded-ctl border border-white/10 p-4">
-                    <Icon name="headphones" className="h-5 w-5 shrink-0 text-brand-soft" />
-                    <div>
-                      <p className="text-xs text-zinc-400">{t("clubEvent.artist")}</p>
-                      <p className="text-sm font-semibold text-ink">{clubEvent.artist}</p>
+              )}
+              {planFacts.length > 0 && (
+                <dl className={`grid grid-cols-2 gap-px overflow-hidden rounded-[18px] bg-white/[0.08] ${clubEvent.description || isAdmin ? "mt-[18px]" : ""}`}>
+                  {planFacts.map((f, i) => (
+                    <div key={f.key} className={`min-w-0 bg-[#121019] p-3.5 ${planFacts.length % 2 === 1 && i === planFacts.length - 1 ? "col-span-2" : ""}`}>
+                      <dt className="text-[11px] font-bold text-[#8f8a9f]">{f.label}</dt>
+                      <dd className="font-display mt-1 break-words text-[17px] font-semibold leading-tight">{f.value}</dd>
                     </div>
-                  </div>
-                )}
-              </Panel>
-            )}
-
-            {(hasCoords || club?.address) && (
-              <Panel>
-                <h2 className="mb-4 text-lg font-semibold text-ink">{t("clubPage.getThereBack")}</h2>
-                {hasCoords && (
-                  <div className="overflow-hidden rounded-ctl">
-                    <ClubMap latitude={lat as number} longitude={lng as number} name={clubName || clubEvent.title} />
-                  </div>
-                )}
-                {hasCoords && (
-                  <div className="mt-5">
-                    <NitbusNearby lat={lat as number} lng={lng as number} />
-                  </div>
-                )}
-                {directionsUrl && (
-                  <a href={directionsUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("directions_click")} className={`${primaryBtn} ${routeTone} mt-4 w-full`}>
-                    <Icon name="map" className="h-4 w-4" /> {t("clubPage.openRoute")}
-                  </a>
-                )}
-                <div className="mt-5">
-                  <p className="mb-2 text-sm font-semibold text-ink">{t("clubPage.taxi")}</p>
-                  <RideButtons
-                    name={clubName || clubEvent.title}
-                    address={club?.address}
-                    lat={lat}
-                    lng={lng}
-                    city={cityOfClub({ city: club?.city, latitude: club?.latitude, longitude: club?.longitude })}
-                    onRideClick={(provider) => trackClick("ride_click", { provider, source: "event_page" })}
-                    onTaxiCall={() => trackClick("phone_click", { category: "taxi", source: "event_page" })}
-                  />
-                </div>
-              </Panel>
-            )}
-          </div>
-
-          <aside className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:self-start">
-            <div className="rounded-card border border-white/10 bg-surface p-5">
-              {(dateLabel || timeLabel || clubEvent.price) && (
-                <dl className="space-y-2.5 border-b border-white/10 pb-4 text-sm">
-                  {dateLabel && (
-                    <div className="flex items-start justify-between gap-4">
-                      <dt className="text-zinc-400">{t("event.date")}</dt>
-                      <dd className="text-right font-semibold text-ink">{dateLabel}</dd>
-                    </div>
-                  )}
-                  {timeLabel && (
-                    <div className="flex items-center justify-between gap-4">
-                      <dt className="text-zinc-400">{t("event.time")}</dt>
-                      <dd className="font-semibold text-ink">{timeLabel}</dd>
-                    </div>
-                  )}
-                  {clubEvent.price && (
-                    <div className="flex items-center justify-between gap-4">
-                      <dt className="text-zinc-400">{t("event.price")}</dt>
-                      <dd className="font-semibold text-ink">{ct.price(clubEvent.price)}</dd>
-                    </div>
-                  )}
+                  ))}
                 </dl>
               )}
+            </CineSection>
+          )}
 
-              <div className="mt-4 space-y-3">
-                {tickets.length > 0
-                  ? tickets.map((ticket) => (
-                      <div key={ticket.id} className="rounded-ctl border border-white/10 p-4">
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-ink">{ticket.name}</p>
-                            {ticket.description && <p className="mt-1 text-xs text-zinc-400">{ticket.description}</p>}
-                          </div>
-                          {ticket.price ? <p className="shrink-0 text-sm font-semibold text-ink">{`${ticket.price} ${ticket.currency || "EUR"}`}</p> : null}
-                        </div>
-                        {ticket.external_url && !clubEvent.sold_out && !past && (
-                          <a href={ticketHref(ticket.external_url)} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("tickets_click", { host: outboundHost(safeUrl(ticket.external_url)) })} className={`${primaryBtn} ${ticketsTone} mt-3 w-full py-3`}>
-                            <Icon name="ticket" className="h-4 w-4" /> {t("clubEvent.buyTicket")}
-                          </a>
-                        )}
-                      </div>
-                    ))
-                  : ticketUrl && (
-                      <a href={ticketHref(ticketUrl)} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("tickets_click", { host: outboundHost(ticketUrl) })} className={`${primaryBtn} ${ticketsTone} hidden w-full lg:flex`}>
-                        <Icon name="ticket" className="h-4 w-4" /> {t("clubPage.tickets")}
-                      </a>
+          {/* DÓNDE Y CÓMO VOLVER: el local, el mapa, el Nitbus y el taxi. */}
+          {(hasCoords || club?.address) && (
+            <CineSection id="llegar" title={t("cine.whereBack")}>
+              <div className="cine-card overflow-hidden">
+                {clubName && (
+                  <div className="flex items-center gap-3 px-4 py-3.5 lg:px-5">
+                    <span className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-[14px] bg-[#1a1724] text-[#f5a54a]">
+                      {club?.image ? <Image src={club.image} alt="" fill sizes="56px" className="object-cover" /> : <Icon name="pin" className="h-5 w-5" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="font-display block truncate text-[17px] font-semibold">{clubName}</span>
+                      {club?.address && <span className="mt-0.5 block truncate text-xs text-[#8f8a9f]">{club.address}</span>}
+                    </span>
+                    {clubHref && (
+                      <Link href={clubHref} className="cine-ghost shrink-0 px-3 py-2 text-xs font-extrabold">
+                        {t("clubEvent.seeClub")}
+                      </Link>
                     )}
-                {clubEvent.sold_out && (
-                  <p className="flex items-center justify-center gap-2 rounded-ctl border border-red-400/25 bg-red-400/10 px-4 py-3 text-sm font-semibold text-red-200">
-                    <Icon name="ban" className="h-4 w-4" /> {t("event.soldOut")}
-                  </p>
+                  </div>
                 )}
-
-                <FavoriteButton itemType="club_event" itemId={clubEvent.id} />
-                {!past && !clubEvent.sold_out && <AttendanceButton itemType="club_event" itemId={clubEvent.id} />}
-
-                <a
-                  href={"/contact?type=report_issue&subject=" + encodeURIComponent(`${t("event.reportSubjectPrefix")} ${clubEvent.title}`)}
-                  className="flex items-center justify-center gap-2 pt-1 text-xs font-semibold text-zinc-400 transition hover:text-ink"
-                >
-                  <Icon name="flag" className="h-3.5 w-3.5" /> {t("clubPage.report")}
-                </a>
+                {hasCoords && (
+                  <a href={directionsUrl || undefined} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("directions_click")} className="relative block h-[170px] overflow-hidden bg-[#100e17] lg:h-[220px]" aria-label={t("clubPage.openRoute")}>
+                    <div className="pointer-events-none absolute inset-0 [&>div]:!h-full [&>div]:!min-h-0 [&>div]:!rounded-none">
+                      <ClubMap latitude={lat as number} longitude={lng as number} name={clubName || clubEvent.title} />
+                    </div>
+                  </a>
+                )}
+                <div className="space-y-5 p-4 lg:p-5">
+                  {hasCoords && <NitbusNearby lat={lat as number} lng={lng as number} />}
+                  <div>
+                    <p className="mb-2 text-sm font-bold text-ink">{t("clubPage.taxi")}</p>
+                    <RideButtons
+                      name={clubName || clubEvent.title}
+                      address={club?.address}
+                      lat={lat}
+                      lng={lng}
+                      city={cityOfClub({ city: club?.city, latitude: club?.latitude, longitude: club?.longitude })}
+                      onRideClick={(provider) => trackClick("ride_click", { provider, source: "event_page" })}
+                      onTaxiCall={() => trackClick("phone_click", { category: "taxi", source: "event_page" })}
+                    />
+                  </div>
+                </div>
               </div>
-            </div>
-          </aside>
-        </div>
-      </section>
+            </CineSection>
+          )}
 
-      <div ref={actionBarRef} className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-night/95 px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
-        <div className="mx-auto flex max-w-md items-center gap-2">
-          {ticketUrl ? (
-            <a href={ticketHref(ticketUrl)} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("tickets_click", { host: outboundHost(ticketUrl) })} className={`${primaryBtn} ${ticketsTone} flex-1 py-3`}>
-              <Icon name="ticket" className="h-4 w-4" /> {t("clubPage.tickets")}
+          {/* MÁS EN EL LOCAL: sus próximas noches. Sin ninguna, no sale. */}
+          <CineSection
+            id="mas"
+            auto
+            title={t("cine.moreAt").replace("{name}", clubName || "")}
+            action={
+              clubHref ? (
+                <Link href={clubHref} className="shrink-0 text-[13px] font-bold text-[#f5a54a] hover:underline lg:text-sm">
+                  {t("cine.seeAll")}
+                </Link>
+              ) : null
+            }
+          >
+            <ul className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 lg:gap-3">
+              {others.map((o) => (
+                <li key={o.id} data-cine-item>
+                  <Link href={`/club-event/${o.id}`} className="cine-card block h-full overflow-hidden transition hover:border-white/20">
+                    <div className="relative h-[118px] bg-[#1d1338] lg:h-[140px]">
+                      {o.image ? (
+                        <Image src={o.image} alt="" fill sizes="(max-width: 1024px) 50vw, 280px" className="object-cover" />
+                      ) : (
+                        <div className="grid h-full place-items-center bg-[radial-gradient(90%_90%_at_70%_20%,#3a2413_0%,#1d1338_70%)]">
+                          <Icon name="calendar" className="h-7 w-7 text-white/40" />
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-3">
+                      <p className="text-[11px] font-extrabold text-[#f5a54a]">
+                        {cap(dateOnly(o.date).toLocaleDateString(toDateLocale(locale), { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, ""))}
+                      </p>
+                      <p className="mt-1 line-clamp-2 text-sm font-extrabold leading-snug text-[#f6f4fa]">{o.title}</p>
+                      {(o.music || o.price) && <p className="mt-0.5 truncate text-xs text-[#8f8a9f]">{[o.music, o.price].filter(Boolean).join(" · ")}</p>}
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </CineSection>
+
+          <p className="mt-7 text-[13px] lg:hidden">
+            <a href={"/contact?type=report_issue&subject=" + encodeURIComponent(`${t("event.reportSubjectPrefix")} ${clubEvent.title}`)} className="text-[#8f8a9f] hover:text-[#f6f4fa]">
+              {t("cine.wrong")}
             </a>
-          ) : directionsUrl ? (
-            <a href={directionsUrl} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("directions_click")} className={`${primaryBtn} ${routeTone} flex-1 py-3`}>
-              <Icon name="map" className="h-4 w-4" /> {t("clubPage.directions")}
-            </a>
-          ) : clubHref ? (
-            <Link href={clubHref} className={`${primaryBtn} act-club flex-1 py-3`}>
-              {t("clubEvent.seeClub")}
-            </Link>
-          ) : null}
-          <button onClick={share} className="act act-solo act-share flex h-11 w-11 shrink-0 items-center justify-center rounded-ctl" aria-label={t("clubPage.share")}>
-            <Icon name="share" className="h-4 w-4" />
-          </button>
+          </p>
         </div>
       </div>
+
+      <CineBar
+        barRef={actionBarRef}
+        hidden={passOnScreen}
+        title={barTier ? [barTier.name, barTier.price].filter(Boolean).join(" · ") : priceText ? `${t("tonightPass.entry")} · ${priceText}` : clubEvent.title}
+        sub={[shortDate, clubEvent.start_time ? String(clubEvent.start_time).slice(0, 5) : null].filter(Boolean).join(" · ") || null}
+        action={barAction}
+      />
     </main>
   )
 }

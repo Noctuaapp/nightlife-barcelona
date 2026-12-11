@@ -23,6 +23,7 @@ import { useLanguage } from "../../context/LanguageContext"
 import { distanceInMeters, formatDistance, walkingMinutes } from "../../lib/geo"
 import { availabilityOf, availabilityClass } from "../../lib/availability"
 import { categoryInfo, categoryRank, categoryNameKey, categoryDescKey, groupNameKey, usesOwnPhoto, essentialEntryHref, ESSENTIAL_GROUPS } from "../../lib/essentialCategories"
+import ScrollRow from "../../components/ui/ScrollRow"
 
 // Portada de Esenciales. Rediseñada el 27/11/2026 (la anterior, de tarjetas iguales con un icono de marca de agua, parecía
 // una versión beta): buscador; «Ahora mismo» con el rótulo de la calle de farmacia, cajero, comida y súper y cuántos hay
@@ -295,7 +296,7 @@ export default function EssentialsPage() {
         {showResults ? (
           <section className="mx-auto mt-8 max-w-7xl px-4">
             {nearMe && userLocation && (
-              <div className="mb-4 flex gap-2.5 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <ScrollRow className="mb-4" innerClassName="gap-2.5 pb-1">
                 {["All", ...nearCategories].map((c) => (
                   <button
                     key={c}
@@ -307,7 +308,7 @@ export default function EssentialsPage() {
                     {c === "All" ? t("essentialsPage.allSubcategories") : t(categoryNameKey(c))}
                   </button>
                 ))}
-              </div>
+              </ScrollRow>
             )}
             <p className="mb-4 text-sm text-zinc-400" aria-live="polite">
               {nearMe && !userLocation

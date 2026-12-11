@@ -12,6 +12,8 @@ import type { IntlLang } from "../../../lib/intl/lang"
 import { intlMetadata } from "../../../lib/intl/meta"
 import { breadcrumbLd, langPath, langUrl } from "../../../lib/intl/site"
 import { uiOf } from "../../../lib/intl/ui"
+import AppInLang from "../AppInLang"
+import NitbusLinePage from "../../../app/nitbus/[line]/page"
 
 // /{idioma}/night-bus/N24: recorrido de la línea con sus paradas en orden. Se genera al pedirla y se renueva cada 12 h.
 
@@ -33,7 +35,7 @@ export async function nightBusLineMetadata(lang: IntlLang, rawLine: string): Pro
   })
 }
 
-export default async function NightBusLine({ lang, line: raw }: { lang: IntlLang; line: string }) {
+export async function NightBusLineClassic({ lang, line: raw }: { lang: IntlLang; line: string }) {
   const ui = uiOf(lang)
   const t = ui.busLine
   const code = raw.toUpperCase()
@@ -103,5 +105,17 @@ export default async function NightBusLine({ lang, line: raw }: { lang: IntlLang
         </p>
       </Section>
     </IntlShell>
+  )
+}
+
+// 11/12/2026: esta dirección enseña la MISMA página que en español, en su idioma (components/intl/AppInLang e IntlLocale):
+// «toda la web debería verse igual, no diferente por estar en otro idioma». La versión anterior, más sencilla, se queda
+// abajo como «…Classic» por si hiciera falta volver a ella; los metadatos (título, descripción, hreflang) siguen siendo
+// los de aquí, escritos en cada idioma.
+export default function NightBusLine({ lang, line }: { lang: IntlLang; line: string }) {
+  return (
+    <AppInLang lang={lang}>
+      <NitbusLinePage params={Promise.resolve({ line })} />
+    </AppInLang>
   )
 }

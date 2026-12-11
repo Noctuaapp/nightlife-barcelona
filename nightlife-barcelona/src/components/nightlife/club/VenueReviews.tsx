@@ -281,7 +281,7 @@ export default function VenueReviews({
   const firstOne = visible.length === 0
 
   return (
-    <section {...(firstOne ? { "aria-label": t("reviews.title") } : { "aria-labelledby": `noctua-reviews-${venueType}-${venueId}` })}>
+    <section data-cine-item {...(firstOne ? { "aria-label": t("reviews.title") } : { "aria-labelledby": `noctua-reviews-${venueType}-${venueId}` })}>
       {!firstOne && (
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

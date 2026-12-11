@@ -124,6 +124,9 @@ export default function CheckInDex({ userId }: { userId: string }) {
   }, [entries])
 
   if (entries === null) return null // mientras carga no se enseña nada (no hay recuadro que salte)
+  // 11/12/2026: el check-in ya no existe en las fichas. Quien nunca hizo uno no ve el recuadro (antes le pedía
+  // «haz el primero desde la ficha de un club», algo imposible); quien sí hizo, conserva su historial.
+  if (entries.length === 0) return null
 
   const totalVisits = numbered.reduce((n, e) => n + e.visits, 0)
   const shown = showAll ? numbered : numbered.slice(0, INITIAL_SHOWN)

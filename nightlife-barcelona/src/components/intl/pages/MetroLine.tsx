@@ -9,6 +9,8 @@ import type { IntlLang } from "../../../lib/intl/lang"
 import { intlMetadata } from "../../../lib/intl/meta"
 import { breadcrumbLd, langPath, langUrl } from "../../../lib/intl/site"
 import { uiOf } from "../../../lib/intl/ui"
+import AppInLang from "../AppInLang"
+import MetroLinePage from "../../../app/metro/[line]/page"
 
 // /{idioma}/metro/L1: estaciones de la línea en orden y los transbordos. Datos fijos: todas las líneas se generan al compilar.
 
@@ -32,7 +34,7 @@ export async function metroLineMetadata(lang: IntlLang, rawLine: string): Promis
   })
 }
 
-export default function MetroLine({ lang, line: raw }: { lang: IntlLang; line: string }) {
+export function MetroLineClassic({ lang, line: raw }: { lang: IntlLang; line: string }) {
   const ui = uiOf(lang)
   const t = ui.metroLine
   const code = raw.toUpperCase()
@@ -90,5 +92,17 @@ export default function MetroLine({ lang, line: raw }: { lang: IntlLang; line: s
         </p>
       </Section>
     </IntlShell>
+  )
+}
+
+// 11/12/2026: esta dirección enseña la MISMA página que en español, en su idioma (components/intl/AppInLang e IntlLocale):
+// «toda la web debería verse igual, no diferente por estar en otro idioma». La versión anterior, más sencilla, se queda
+// abajo como «…Classic» por si hiciera falta volver a ella; los metadatos (título, descripción, hreflang) siguen siendo
+// los de aquí, escritos en cada idioma.
+export default function MetroLine({ lang, line }: { lang: IntlLang; line: string }) {
+  return (
+    <AppInLang lang={lang}>
+      <MetroLinePage params={Promise.resolve({ line })} />
+    </AppInLang>
   )
 }

@@ -14,7 +14,7 @@ type FavoriteButtonProps = {
   itemId: number
   // "tile": recuadro pequeño (ficha de club). "icon": solo el corazón (barra fija del móvil).
   // "overlay": corazón redondo pequeño para ponerlo sobre la foto de una tarjeta de un listado.
-  variant?: "full" | "tile" | "icon" | "overlay"
+  variant?: "full" | "tile" | "icon" | "overlay" | "glass" | "cine" | "cineIcon" | "cineTile"
 }
 
 const REMINDER_OPTIONS = [
@@ -71,7 +71,39 @@ export default function FavoriteButton({
 
   return (
     <>
-      {variant === "overlay" ? (
+      {variant === "glass" ? (
+        // Ficha «cine» (11/12/2026): botón redondo de cristal sobre la foto de portada.
+        <button
+          type="button"
+          onClick={handleToggle}
+          aria-pressed={active}
+          aria-label={label(active)}
+          className={`cine-glass flex h-11 w-11 items-center justify-center rounded-full transition ${active ? "!border-[#f5a54a]/60 text-[#f5a54a]" : "text-[#f6f4fa]"}`}
+        >
+          <Icon name="heart" className={`h-5 w-5 ${active ? "fill-current" : ""}`} />
+        </button>
+      ) : variant === "cineIcon" || variant === "cineTile" ? (
+        // Pase de las fichas de evento «cine» (11/12/2026): cuadrado con el icono (móvil) o casilla con el nombre (ordenador).
+        <button
+          type="button"
+          onClick={handleToggle}
+          aria-pressed={active}
+          aria-label={variant === "cineIcon" ? label(active) : undefined}
+          className={`cine-ghost ${variant === "cineIcon" ? "flex h-[54px] w-[54px] items-center justify-center" : "flex h-16 w-full min-w-0 flex-col items-center justify-center gap-[5px] px-1 text-xs font-extrabold"} ${active ? "!text-[#f5a54a]" : ""}`}
+        >
+          <Icon name="heart" className={`h-5 w-5 ${active ? "fill-current" : ""}`} />
+          {variant === "cineTile" && <span className="max-w-full truncate">{label(active, true)}</span>}
+        </button>
+      ) : variant === "cine" ? (
+        // Columna fija de la ficha en ordenador (11/12/2026): «Seguir» con la explicación de lo que pasa al seguir.
+        <button type="button" onClick={handleToggle} aria-pressed={active} className="cine-ghost flex w-full items-center gap-3 px-4 py-3.5 text-left">
+          <Icon name="heart" className={`h-5 w-5 shrink-0 text-[#f5a54a] ${active ? "fill-current" : ""}`} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-extrabold">{label(active)}</span>
+            {isClub && !active && <span className="mt-0.5 block text-xs text-[#8f8a9f]">{t("cine.followHint")}</span>}
+          </span>
+        </button>
+      ) : variant === "overlay" ? (
         <button
           type="button"
           onClick={(e) => {
@@ -114,7 +146,7 @@ export default function FavoriteButton({
         </button>
       )}
 
-      {showReminder && variant !== "icon" && (
+      {showReminder && variant !== "icon" && variant !== "glass" && variant !== "cineIcon" && variant !== "cineTile" && (
         <div className={`mt-3 rounded-ctl border border-white/10 bg-white/5 p-4 ${variant === "tile" ? "col-span-full" : ""}`}>
           <p className="mb-3 text-xs font-semibold text-zinc-400">{t("favorites.remindMe")}</p>
           <div className="flex flex-wrap gap-2">

@@ -18,6 +18,7 @@ import { clubMetaDescription, clubSummary, clubTitle } from "../../../lib/clubSu
 import { clubsOfCity, type DbRow } from "../../../lib/clubQueries"
 import { cleanPriceRange, safeJsonLd } from "../../../lib/structuredData"
 import { clubOpeningHoursSpec } from "../../../lib/clubHours"
+import { EMAIL_RE } from "../../../lib/contactEmail"
 import { spanishAlternates } from "../../../lib/intl/site"
 import { englishClubEligible } from "../../../lib/intl/clubEligible"
 import { NO_LIMITS, applyPublicLimits, limitPhotos, parsePublicLimits, type PublicLimits } from "../../../lib/planFeatures"
@@ -30,7 +31,11 @@ import { NO_LIMITS, applyPublicLimits, limitPhotos, parsePublicLimits, type Publ
 // cambios del admin y de «mi club» se ven al momento igualmente: guardan con touchCache (lib/touchCache.ts), que
 // refresca esa página en concreto.
 // 08/12/2026: 24 h (antes 6 h), por el uso de Vercel. Lo que se cambia desde el admin o «Mi club» se ve al momento igual (touchCache); lo que se cambia a mano con SQL, en 24 h como mucho.
-export const revalidate = 86400
+// 11/12/2026: 7 días. Aun a 24 h, Vercel Hobby seguía por encima del tope de «ISR Writes» (276K de 200K en 30 días) y un
+// proyecto Hobby que se pasa puede quedar en pausa (la web daría error 503). Las fichas no dependen de la hora del servidor:
+// el «abierto ahora», las noches que ya pasaron, la promo flash y el estado en directo se calculan en el navegador, y lo que
+// cambia el admin o el dueño se refresca al momento (touchCache). Lo que se cambie a mano con SQL tarda hasta 7 días.
+export const revalidate = 604800
 export async function generateStaticParams() {
   return []
 }
@@ -163,6 +168,7 @@ export default async function ClubPage({ params }: ClubPageProps) {
     ...(club.website ? { sameAs: [club.website, club.instagram].filter(Boolean) } : {}),
     // Teléfono del local (SQL 131): Google lo usa en la ficha del resultado.
     ...(typeof club.phone === "string" && club.phone.trim() ? { telephone: club.phone.trim() } : {}),
+    ...(typeof club.email === "string" && EMAIL_RE.test(club.email.trim()) ? { email: club.email.trim() } : {}),
     address: {
       "@type": "PostalAddress",
       streetAddress: club.address || undefined,

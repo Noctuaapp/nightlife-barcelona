@@ -43,7 +43,9 @@ export function clubPlace(club: Club): string {
   // Un local de otra ciudad (Madrid) lleva siempre su ciudad: «Chamberí (Madrid)». Sus zonas («Centro») no se entienden solas.
   const other = otherCityName(club)
   if (other) return !area || area === other ? other : `${area} (${other})`
-  const city = clean(club.city) || "Barcelona"
+  // La columna city guarda la ciudad en minúsculas («barcelona»): en el texto va con mayúscula (11/12/2026).
+  const rawCity = clean(club.city) || "Barcelona"
+  const city = rawCity.charAt(0).toUpperCase() + rawCity.slice(1)
   if (!area || area === city) return city
   return /^barcelona$/i.test(city) ? `${area} (Barcelona)` : area
 }

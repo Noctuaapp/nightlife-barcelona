@@ -80,7 +80,18 @@ function calendarRange(ev: CalEvent): { allDay: boolean; start: string; end: str
 
 const icsText = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n")
 
-export default function AddToCalendar({ event, onPick, className = "" }: { event: CalEvent; onPick?: (target: "google" | "ics") => void; className?: string }) {
+export default function AddToCalendar({
+  event,
+  onPick,
+  className = "",
+  variant = "default",
+}: {
+  event: CalEvent
+  onPick?: (target: "google" | "ics") => void
+  className?: string
+  // Ficha «cine» (11/12/2026): «icon», cuadrado con solo el icono (móvil); «tile», casilla con el icono encima del nombre.
+  variant?: "default" | "icon" | "tile"
+}) {
   const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -152,18 +163,28 @@ export default function AddToCalendar({ event, onPick, className = "" }: { event
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="menu"
-        className="act flex w-full items-center justify-center gap-2 rounded-ctl px-5 py-3.5 text-sm font-semibold"
+        aria-label={variant === "icon" ? t("event.addToCalendar") : undefined}
+        className={
+          variant === "icon"
+            ? "cine-ghost flex h-[54px] w-[54px] items-center justify-center"
+            : variant === "tile"
+              ? "cine-ghost flex h-16 w-full min-w-0 flex-col items-center justify-center gap-[5px] px-1 text-xs font-extrabold"
+              : "act flex w-full items-center justify-center gap-2 rounded-ctl px-5 py-3.5 text-sm font-semibold"
+        }
       >
-        <Icon name="calendar" className="h-4 w-4" /> {t("event.addToCalendar")}
+        <Icon name="calendar" className={variant === "default" ? "h-4 w-4" : "h-5 w-5"} />
+        {variant === "default" ? <> {t("event.addToCalendar")}</> : variant === "tile" ? <span className="max-w-full truncate">{t("cine.calendar")}</span> : null}
       </button>
       {open && (
-        <div role="menu" className="absolute left-0 right-0 top-full z-30 mt-2 min-w-[220px] overflow-hidden rounded-ctl border border-white/10 bg-[#1e1b29] p-1 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.7)]">
+        <div role="menu" className={`absolute top-full z-30 mt-2 min-w-[220px] ${variant === "icon" ? "right-0" : "left-0 right-0"}`}>
+        <div className=" overflow-hidden rounded-ctl border border-white/10 bg-[#1e1b29] p-1 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.7)]">
           <button type="button" role="menuitem" onClick={google} className="flex w-full items-center gap-3 rounded-[10px] px-3.5 py-3 text-left text-sm font-semibold text-ink hover:bg-white/[0.06]">
             <Icon name="calendar" className="h-4 w-4 text-brand-soft" /> {t("event.calendarGoogle")}
           </button>
           <button type="button" role="menuitem" onClick={ics} className="flex w-full items-center gap-3 rounded-[10px] px-3.5 py-3 text-left text-sm font-semibold text-ink hover:bg-white/[0.06]">
             <Icon name="calendar" className="h-4 w-4 text-brand-soft" /> {t("event.calendarIcs")}
           </button>
+        </div>
         </div>
       )}
     </div>

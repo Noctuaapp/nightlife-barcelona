@@ -10,6 +10,8 @@ import type { IntlLang } from "../../../lib/intl/lang"
 import { intlMetadata } from "../../../lib/intl/meta"
 import { faqLd, langPath, langUrl } from "../../../lib/intl/site"
 import { uiOf } from "../../../lib/intl/ui"
+import AppInLang from "../AppInLang"
+import HomeView from "../../city/HomeView"
 
 // Portada de cada idioma (/en, /de, /fr, /it). Se genera al pedirla y se renueva una vez al día.
 
@@ -18,7 +20,7 @@ export function homeMetadata(lang: IntlLang): Metadata {
   return intlMetadata(lang, { title: t.title, description: t.description, sub: "", esPath: "" })
 }
 
-export default async function IntlHome({ lang }: { lang: IntlLang }) {
+export async function IntlHomeClassic({ lang }: { lang: IntlLang }) {
   const ui = uiOf(lang)
   const t = ui.home
   const { GUIDES, buildGuide } = guidesOf(lang)
@@ -148,5 +150,17 @@ export default async function IntlHome({ lang }: { lang: IntlLang }) {
         </Section>
       )}
     </IntlShell>
+  )
+}
+
+// 11/12/2026: esta dirección enseña la MISMA página que en español, en su idioma (components/intl/AppInLang e IntlLocale):
+// «toda la web debería verse igual, no diferente por estar en otro idioma». La versión anterior, más sencilla, se queda
+// abajo como «…Classic» por si hiciera falta volver a ella; los metadatos (título, descripción, hreflang) siguen siendo
+// los de aquí, escritos en cada idioma.
+export default function IntlHome({ lang }: { lang: IntlLang }) {
+  return (
+    <AppInLang lang={lang}>
+      <HomeView city="barcelona" />
+    </AppInLang>
   )
 }

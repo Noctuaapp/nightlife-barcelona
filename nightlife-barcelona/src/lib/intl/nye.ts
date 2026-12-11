@@ -11,6 +11,9 @@ import type { IntlLang } from "./lang"
 //  - El plan de 2026 todavía NO está publicado (se mira el 15/11/2026): la página separa lo CONFIRMADO para 2026
 //    (solo el recargo de taxi, que está en la tarifa 2026 de AMB), lo que pasó en 2025 y lo PENDIENTE. Cuando el
 //    Ajuntament/TMB publiquen el plan de 2026 hay que revisar este archivo (NYE_CHECKED y las filas de la tabla).
+//  - 10/12/2026: sigue sin plan oficial. betevé (fuentes municipales, julio de 2026) adelanta que el espectáculo pasa
+//    de la avenida de la Reina Maria Cristina a la Anella Olímpica por las obras de la Fira: se dice así, como anunciado
+//    y no confirmado, y lo de 2025 queda como lo que se hizo en 2025.
 //  - No se citan locales ni fiestas de pago de ningún local.
 
 export type NyeLang = IntlLang | "es"
@@ -18,7 +21,7 @@ export type NyeLang = IntlLang | "es"
 export const NYE_SLUG = "new-years-eve-barcelona"
 export const NYE_ES_PATH = "/nochevieja-barcelona"
 /** Día en que se comprobaron las fuentes de esta guía. */
-export const NYE_CHECKED = "2026-11-15"
+export const NYE_CHECKED = "2026-12-10"
 
 type Fares = { min: string; km: string; sup: string }
 
@@ -51,7 +54,7 @@ type Text = {
   essIntro: string
   essLinks: [string, string, string]
   faq: (f: Fares) => { q: string; a: string }[]
-  src: { op: string; xmas: string; transport: string; show: string; y21: string }
+  src: { op: string; xmas: string; transport: string; show: string; y21: string; move: string }
   cta: string
 }
 
@@ -65,14 +68,14 @@ const ES: Text = {
   lead:
     "La Nochevieja de 2026 cae en jueves. El Ajuntament y TMB todavía no han publicado los planes de transporte y seguridad de este año, así que esta guía separa lo que está confirmado, lo que pasó en 2025 y lo que conviene comprobar antes de salir.",
   statusH2: "Qué está confirmado y qué falta por publicar",
-  noteTitle: "Comprobado el 15 de noviembre de 2026",
+  noteTitle: "Comprobado el 10 de diciembre de 2026",
   noteText:
     "Los planes oficiales de 2026 para la noche del 31 de diciembre aún no están publicados. Lo que se indica de 2021 a 2025 describe ediciones pasadas, no una promesa para este año. Antes de salir, mira las fuentes oficiales que hay al final de la página.",
-  tableHead: ["Tema", "Estado a 15 de noviembre de 2026"],
+  tableHead: ["Tema", "Estado a 10 de diciembre de 2026"],
   rows: [
     ["Metro toda la noche", "Sin anunciar todavía. Funcionó toda la noche cada año de 2021 a 2025."],
     ["Tranvía y trenes de FGC", "Sin anunciar todavía. Los dos funcionaron toda la noche en 2025."],
-    ["Espectáculo de medianoche en la avenida de la Reina Maria Cristina", "Sin anunciar todavía. En 2025 fue gratuito y duró de 23:50 a 00:15."],
+    ["Espectáculo de medianoche", "Sin programa oficial todavía. Según fuentes municipales citadas por betevé (julio de 2026), se traslada de la avenida de la Reina Maria Cristina a la Anella Olímpica por las obras de la Fira. En 2025 fue gratuito y duró de 23:50 a 00:15."],
     ["Recargo de taxi", "Confirmado en la tarifa 2026 de AMB: 4,60 € de 20:00 a 08:00 del 31 de diciembre al 1 de enero."],
     ["Autobuses nocturnos (Nitbus)", "AMB indica que circulan todas las noches del año. Comprueba el horario de tu línea esa misma semana."],
   ],
@@ -84,9 +87,9 @@ const ES: Text = {
     "Frecuencia del metro: de 21:00 a 02:00, trenes con menos de 4 minutos de intervalo en L1 y L3 y menos de 6 en L5. De 02:00 a 05:00, menos de 10 minutos en L1, L4 y L5 y unos 11 en L2 y L3.",
     "Tranvía: toda la noche. FGC: sin interrupción en las líneas S1, S2, L6, L7, L8 y L12.",
   ],
-  showH2: "El espectáculo de medianoche en la avenida de la Reina Maria Cristina",
+  showH2: "El espectáculo de medianoche",
   showIntro:
-    "La celebración oficial de Barcelona es un espectáculo gratuito de música, luz y fuegos artificiales a los pies de Montjuïc, junto a la plaza de España. En 2025 fue de 23:50 a 00:15. Los detalles de 2026 aún no están publicados: esto es lo que se hizo en 2025.",
+    "La celebración oficial de Barcelona es un espectáculo gratuito de música, luz y fuegos artificiales. Hasta 2025 se hizo en la avenida de la Reina Maria Cristina, junto a la plaza de España; para 2026, fuentes municipales han avanzado a betevé que pasa a la Anella Olímpica, también en Montjuïc, por las obras de la Fira. El programa oficial aún no está publicado: esto es lo que se hizo en 2025.",
   show: [
     "Acceso: filtros de control en la calzada central, entre las dos Torres Venecianas, con detectores de metales.",
     "Prohibido entrar con botellas de vidrio, latas, patinetes eléctricos ni nada que pueda ser peligroso.",
@@ -100,14 +103,14 @@ const ES: Text = {
     "Metro: la opción más sencilla si vuelve a funcionar toda la noche. Mira los horarios en la página del metro cuando TMB los publique.",
     "Autobús nocturno: el Nitbus circula todas las noches del año, según AMB. La mayoría de las líneas N paran en plaza Catalunya.",
     `Taxi: del 31 de diciembre al 1 de enero se aplica un recargo de ${f.sup} de 20:00 a 08:00, además de la tarifa nocturna (mínimo ${f.min} y ${f.km} por km).`,
-    "Camina unas calles lejos del espectáculo antes de pedir un taxi o un VTC: hay restricciones de tráfico alrededor de la plaza de España.",
+    "Camina unas calles lejos del espectáculo antes de pedir un taxi o un VTC: alrededor hay restricciones de tráfico.",
   ],
   homeLinks: ["Horarios y líneas de metro", "Líneas de autobús nocturno", "Paradas y teléfonos de taxi", "Cómo volver a casa en Barcelona de noche"],
   safetyH2: "Normas y seguridad esa noche",
   safety: [
     "Beber en la calle se multa desde febrero de 2026. La guía de normas tiene los importes.",
     "En 2025 la Guardia Urbana hizo controles de alcohol y drogas a conductores en toda la ciudad.",
-    "La Guardia Urbana planifica itinerarios seguros desde las zonas de ocio y desde la avenida de la Reina Maria Cristina hasta las paradas de transporte público más cercanas, para prevenir violencias sexuales y LGTBIfóbicas.",
+    "En 2025 la Guardia Urbana planificó itinerarios seguros desde las zonas de ocio y desde la avenida de la Reina Maria Cristina hasta las paradas de transporte público más cercanas, para prevenir violencias sexuales y LGTBIfóbicas.",
     "Emergencias: 112. Policía local (Guardia Urbana): 092.",
   ],
   rulesLabel: "Normas, multas y seguridad al salir de noche",
@@ -121,7 +124,7 @@ const ES: Text = {
     },
     {
       q: "¿Dónde son las campanadas y los fuegos artificiales de Barcelona?",
-      a: "El espectáculo oficial es en la avenida de la Reina Maria Cristina, a los pies de Montjuïc, junto a la plaza de España. En 2025 fue de 23:50 a 00:15. El programa de 2026 aún no está publicado.",
+      a: "Hasta 2025 fue en la avenida de la Reina Maria Cristina, junto a la plaza de España (en 2025, de 23:50 a 00:15). Para 2026, fuentes municipales han avanzado a betevé que se traslada a la Anella Olímpica, en Montjuïc, por las obras de la Fira. El programa oficial aún no está publicado.",
     },
     {
       q: "¿El espectáculo de Nochevieja es gratis?",
@@ -146,6 +149,7 @@ const ES: Text = {
     transport: "Barcelona Navidad – Transporte público en Navidad 2025 (en inglés)",
     show: "Barcelona Navidad – Espectáculo de Nochevieja 2025 (en inglés)",
     y21: "Ajuntament de Barcelona – Dispositivo de Navidad 2021 (en catalán)",
+    move: "betevé – Las obras de la Fira trasladan las campanadas a la Anella Olímpica (julio de 2026, en catalán)",
   },
   cta: "Planifica tu noche en la app",
 }
@@ -160,14 +164,14 @@ const EN: Text = {
   lead:
     "New Year's Eve 2026 falls on a Thursday. The city and TMB have not published this year's transport and security plans yet, so this guide separates what is confirmed, what happened in 2025 and what to check before you go out.",
   statusH2: "What is confirmed and what is still pending",
-  noteTitle: "Checked on 15 November 2026",
+  noteTitle: "Checked on 10 December 2026",
   noteText:
     "The official 2026 plans for the night of 31 December are not published yet. Anything marked 2021 to 2025 describes past editions, not a promise for this year. Check the official sources at the bottom of this page before you travel.",
-  tableHead: ["Topic", "Status on 15 November 2026"],
+  tableHead: ["Topic", "Status on 10 December 2026"],
   rows: [
     ["Metro all night", "Not announced yet. It ran all night every year from 2021 to 2025."],
     ["Tram and FGC trains", "Not announced yet. Both ran all night in 2025."],
-    ["Midnight show at Avinguda de la Reina Maria Cristina", "Not announced yet. In 2025 it was free and ran from 23:50 to 00:15."],
+    ["Midnight show", "No official programme yet. According to municipal sources quoted by betevé (July 2026), it moves from Avinguda de la Reina Maria Cristina to the Anella Olímpica because of the works at the Fira. In 2025 it was free and ran from 23:50 to 00:15."],
     ["Taxi supplement", "Confirmed in AMB's 2026 tariff: €4.60 from 20:00 to 08:00 on 31 December and 1 January."],
     ["Night buses (NitBus)", "AMB says they run every night of the year. Check your line's timetable that week."],
   ],
@@ -179,9 +183,9 @@ const EN: Text = {
     "Metro frequency: from 21:00 to 02:00, trains ran less than 4 minutes apart on L1 and L3 and less than 6 on L5. From 02:00 to 05:00, less than 10 minutes on L1, L4 and L5 and about 11 on L2 and L3.",
     "Tram: all night. FGC: non-stop on lines S1, S2, L6, L7, L8 and L12.",
   ],
-  showH2: "The midnight show at Avinguda de la Reina Maria Cristina",
+  showH2: "The midnight show",
   showIntro:
-    "Barcelona's official celebration is a free show of music, light and fireworks at the foot of Montjuïc, next to Plaça d'Espanya. In 2025 it ran from 23:50 to 00:15. The 2026 details are not published yet, so these are the 2025 arrangements.",
+    "Barcelona's official celebration is a free show of music, light and fireworks. Up to 2025 it was held on Avinguda de la Reina Maria Cristina, next to Plaça d'Espanya; for 2026, municipal sources told betevé it moves to the Anella Olímpica, also on Montjuïc, because of the works at the Fira. The official programme is not published yet, so these are the 2025 arrangements.",
   show: [
     "Access: checkpoints on the central roadway between the two Venetian Towers, with metal detectors.",
     "Banned inside: glass bottles, cans, electric scooters and anything dangerous.",
@@ -195,14 +199,14 @@ const EN: Text = {
     "Metro: the simplest option if it runs all night again. Check the hours on the metro page once TMB publishes them.",
     "Night bus: NitBus runs every night of the year, according to AMB. Most N-lines stop at Plaça Catalunya.",
     `Taxi: on 31 December and 1 January a ${f.sup} supplement applies from 20:00 to 08:00, on top of the night tariff (minimum fare ${f.min}, then ${f.km} per km).`,
-    "Walk a few streets away from the show before you call a taxi or ride-hailing car: traffic is restricted around Plaça d'Espanya.",
+    "Walk a few streets away from the show before you call a taxi or ride-hailing car: traffic is restricted around it.",
   ],
   homeLinks: ["Metro hours and lines", "Night bus lines", "Taxi ranks and phone numbers", "How to get home in Barcelona at night"],
   safetyH2: "Rules and safety on the night",
   safety: [
     "Drinking in the street has been fined since February 2026. The rules guide has the amounts.",
     "In 2025 the Guàrdia Urbana ran breath and drug tests on drivers across the city.",
-    "The Guàrdia Urbana plans safe routes from nightlife areas and from Avinguda de la Reina Maria Cristina to the nearest public transport stops, to prevent sexual and LGBTphobic violence.",
+    "In 2025 the Guàrdia Urbana planned safe routes from nightlife areas and from Avinguda de la Reina Maria Cristina to the nearest public transport stops, to prevent sexual and LGBTphobic violence.",
     "Emergencies: 112. Local police (Guàrdia Urbana): 092.",
   ],
   rulesLabel: "Rules, fines and safety on a night out",
@@ -216,7 +220,7 @@ const EN: Text = {
     },
     {
       q: "Where are the New Year's Eve fireworks in Barcelona?",
-      a: "The official show is on Avinguda de la Reina Maria Cristina, at the foot of Montjuïc next to Plaça d'Espanya. In 2025 it ran from 23:50 to 00:15. The 2026 programme is not published yet.",
+      a: "Up to 2025 it was on Avinguda de la Reina Maria Cristina, next to Plaça d'Espanya (in 2025, from 23:50 to 00:15). For 2026, municipal sources told betevé it moves to the Anella Olímpica, on Montjuïc, because of the works at the Fira. The official programme is not published yet.",
     },
     {
       q: "Is the New Year's Eve show free?",
@@ -241,6 +245,7 @@ const EN: Text = {
     transport: "Barcelona Christmas – public transport measures 2025",
     show: "Barcelona Christmas – New Year's Eve show 2025",
     y21: "Ajuntament de Barcelona – Christmas plan 2021 (in Catalan)",
+    move: "betevé – Fira works move the New Year's Eve show to the Anella Olímpica (July 2026, in Catalan)",
   },
   cta: "Plan your night in the app",
 }
@@ -255,14 +260,14 @@ const DE: Text = {
   lead:
     "Silvester 2026 fällt auf einen Donnerstag. Die Stadt und TMB haben die Verkehrs- und Sicherheitspläne dieses Jahres noch nicht veröffentlicht. Dieser Ratgeber trennt deshalb, was feststeht, was 2025 galt und was du vor dem Ausgehen prüfen solltest.",
   statusH2: "Was feststeht und was noch fehlt",
-  noteTitle: "Geprüft am 15. November 2026",
+  noteTitle: "Geprüft am 10. Dezember 2026",
   noteText:
     "Die offiziellen Pläne für die Nacht vom 31. Dezember 2026 sind noch nicht veröffentlicht. Angaben zu 2021 bis 2025 beschreiben frühere Ausgaben und sind kein Versprechen für dieses Jahr. Prüf vor der Fahrt die offiziellen Quellen am Ende der Seite.",
-  tableHead: ["Thema", "Stand am 15. November 2026"],
+  tableHead: ["Thema", "Stand am 10. Dezember 2026"],
   rows: [
     ["Metro die ganze Nacht", "Noch nicht angekündigt. Sie fuhr in jedem Jahr von 2021 bis 2025 die ganze Nacht."],
     ["Straßenbahn und FGC-Züge", "Noch nicht angekündigt. Beide fuhren 2025 die ganze Nacht."],
-    ["Mitternachtsshow an der Avinguda de la Reina Maria Cristina", "Noch nicht angekündigt. 2025 war sie kostenlos und dauerte von 23:50 bis 00:15 Uhr."],
+    ["Mitternachtsshow", "Noch kein offizielles Programm. Laut städtischen Quellen, die betevé zitiert (Juli 2026), zieht sie wegen der Bauarbeiten an der Fira von der Avinguda de la Reina Maria Cristina zur Anella Olímpica um. 2025 war sie kostenlos und dauerte von 23:50 bis 00:15 Uhr."],
     ["Taxizuschlag", "Im AMB-Tarif 2026 bestätigt: 4,60 € von 20:00 bis 08:00 Uhr am 31. Dezember und 1. Januar."],
     ["Nachtbusse (NitBus)", "Laut AMB fahren sie in jeder Nacht des Jahres. Prüf den Fahrplan deiner Linie in dieser Woche."],
   ],
@@ -274,9 +279,9 @@ const DE: Text = {
     "Metro-Takt: Von 21:00 bis 02:00 Uhr fuhren die Züge auf L1 und L3 im Abstand von weniger als 4 Minuten und auf L5 von weniger als 6. Von 02:00 bis 05:00 Uhr waren es weniger als 10 Minuten auf L1, L4 und L5 und etwa 11 auf L2 und L3.",
     "Straßenbahn: die ganze Nacht. FGC: ohne Unterbrechung auf den Linien S1, S2, L6, L7, L8 und L12.",
   ],
-  showH2: "Die Mitternachtsshow an der Avinguda de la Reina Maria Cristina",
+  showH2: "Die Mitternachtsshow",
   showIntro:
-    "Barcelonas offizielle Feier ist eine kostenlose Show aus Musik, Licht und Feuerwerk am Fuß des Montjuïc, neben der Plaça d'Espanya. 2025 dauerte sie von 23:50 bis 00:15 Uhr. Die Einzelheiten für 2026 sind noch nicht veröffentlicht, hier steht deshalb der Ablauf von 2025.",
+    "Barcelonas offizielle Feier ist eine kostenlose Show aus Musik, Licht und Feuerwerk. Bis 2025 fand sie an der Avinguda de la Reina Maria Cristina neben der Plaça d'Espanya statt; für 2026 haben städtische Quellen betevé gesagt, dass sie wegen der Bauarbeiten an der Fira zur Anella Olímpica zieht, ebenfalls auf dem Montjuïc. Das offizielle Programm ist noch nicht veröffentlicht, hier steht deshalb der Ablauf von 2025.",
   show: [
     "Zugang: Kontrollen auf der mittleren Fahrbahn zwischen den beiden Venezianischen Türmen, mit Metalldetektoren.",
     "Verboten im Bereich: Glasflaschen, Dosen, E-Scooter und alles, was gefährlich sein kann.",
@@ -290,14 +295,14 @@ const DE: Text = {
     "Metro: die einfachste Möglichkeit, wenn sie wieder die ganze Nacht fährt. Die Zeiten stehen auf der Metro-Seite, sobald TMB sie veröffentlicht.",
     "Nachtbus: Der NitBus fährt laut AMB in jeder Nacht des Jahres. Die meisten N-Linien halten an der Plaça Catalunya.",
     `Taxi: Am 31. Dezember und 1. Januar gilt von 20:00 bis 08:00 Uhr ein Zuschlag von ${f.sup} zusätzlich zum Nachttarif (Mindestpreis ${f.min}, danach ${f.km} pro km).`,
-    "Geh ein paar Straßen von der Show weg, bevor du ein Taxi oder einen Fahrdienst rufst: Rund um die Plaça d'Espanya ist der Verkehr eingeschränkt.",
+    "Geh ein paar Straßen von der Show weg, bevor du ein Taxi oder einen Fahrdienst rufst: Rund um die Show ist der Verkehr eingeschränkt.",
   ],
   homeLinks: ["Metro-Zeiten und Linien", "Nachtbus-Linien", "Taxistände und Telefonnummern", "Nachts in Barcelona nach Hause kommen"],
   safetyH2: "Regeln und Sicherheit in dieser Nacht",
   safety: [
     "Trinken auf der Straße wird seit Februar 2026 mit Bußgeld belegt. Die Beträge stehen im Ratgeber zu den Regeln.",
     "2025 führte die Guàrdia Urbana in der ganzen Stadt Alkohol- und Drogenkontrollen bei Fahrern durch.",
-    "Die Guàrdia Urbana plant sichere Wege von den Ausgehvierteln und von der Avinguda de la Reina Maria Cristina zu den nächsten Haltestellen, um sexuelle und LGBTQ-feindliche Gewalt zu verhindern.",
+    "2025 plante die Guàrdia Urbana sichere Wege von den Ausgehvierteln und von der Avinguda de la Reina Maria Cristina zu den nächsten Haltestellen, um sexuelle und LGBTQ-feindliche Gewalt zu verhindern.",
     "Notfälle: 112. Ortspolizei (Guàrdia Urbana): 092.",
   ],
   rulesLabel: "Regeln, Bußgelder und Sicherheit beim Ausgehen",
@@ -311,7 +316,7 @@ const DE: Text = {
     },
     {
       q: "Wo ist das Silvesterfeuerwerk in Barcelona?",
-      a: "Die offizielle Show findet an der Avinguda de la Reina Maria Cristina statt, am Fuß des Montjuïc neben der Plaça d'Espanya. 2025 dauerte sie von 23:50 bis 00:15 Uhr. Das Programm für 2026 ist noch nicht veröffentlicht.",
+      a: "Bis 2025 fand sie an der Avinguda de la Reina Maria Cristina neben der Plaça d'Espanya statt (2025 von 23:50 bis 00:15 Uhr). Für 2026 haben städtische Quellen betevé gesagt, dass sie wegen der Bauarbeiten an der Fira zur Anella Olímpica auf dem Montjuïc zieht. Das offizielle Programm ist noch nicht veröffentlicht.",
     },
     {
       q: "Ist die Silvestershow kostenlos?",
@@ -336,6 +341,7 @@ const DE: Text = {
     transport: "Barcelona Weihnachten – Maßnahmen im öffentlichen Verkehr 2025 (auf Englisch)",
     show: "Barcelona Weihnachten – Silvestershow 2025 (auf Englisch)",
     y21: "Ajuntament de Barcelona – Weihnachtsplan 2021 (auf Katalanisch)",
+    move: "betevé – Bauarbeiten an der Fira: Silvestershow zieht zur Anella Olímpica (Juli 2026, auf Katalanisch)",
   },
   cta: "Plane deine Nacht in der App",
 }
@@ -350,14 +356,14 @@ const FR: Text = {
   lead:
     "Le réveillon 2026 tombe un jeudi. La ville et TMB n'ont pas encore publié les plans de transport et de sécurité de cette année. Ce guide sépare donc ce qui est confirmé, ce qui s'est passé en 2025 et ce qu'il faut vérifier avant de sortir.",
   statusH2: "Ce qui est confirmé et ce qui reste à publier",
-  noteTitle: "Vérifié le 15 novembre 2026",
+  noteTitle: "Vérifié le 10 décembre 2026",
   noteText:
     "Les plans officiels de 2026 pour la nuit du 31 décembre ne sont pas encore publiés. Ce qui est indiqué pour 2021 à 2025 décrit des éditions passées, pas une promesse pour cette année. Avant de partir, consultez les sources officielles en bas de page.",
-  tableHead: ["Sujet", "Situation au 15 novembre 2026"],
+  tableHead: ["Sujet", "Situation au 10 décembre 2026"],
   rows: [
     ["Métro toute la nuit", "Pas encore annoncé. Il a circulé toute la nuit chaque année de 2021 à 2025."],
     ["Tramway et trains FGC", "Pas encore annoncé. Les deux ont circulé toute la nuit en 2025."],
-    ["Spectacle de minuit sur l'avenue de la Reina Maria Cristina", "Pas encore annoncé. En 2025, il était gratuit et a eu lieu de 23 h 50 à 0 h 15."],
+    ["Spectacle de minuit", "Pas encore de programme officiel. Selon des sources municipales citées par betevé (juillet 2026), il quitte l'avenue de la Reina Maria Cristina pour l'Anella Olímpica à cause des travaux de la Fira. En 2025, il était gratuit et a eu lieu de 23 h 50 à 0 h 15."],
     ["Supplément taxi", "Confirmé dans le tarif 2026 de l'AMB : 4,60 € de 20 h à 8 h les 31 décembre et 1er janvier."],
     ["Bus de nuit (NitBus)", "L'AMB indique qu'ils circulent toutes les nuits de l'année. Vérifiez l'horaire de votre ligne cette semaine-là."],
   ],
@@ -369,9 +375,9 @@ const FR: Text = {
     "Fréquence du métro : de 21 h à 2 h, les rames passaient à moins de 4 minutes d'intervalle sur les lignes 1 et 3 et à moins de 6 sur la ligne 5. De 2 h à 5 h, à moins de 10 minutes sur les lignes 1, 4 et 5 et environ 11 sur les lignes 2 et 3.",
     "Tramway : toute la nuit. FGC : sans interruption sur les lignes S1, S2, L6, L7, L8 et L12.",
   ],
-  showH2: "Le spectacle de minuit sur l'avenue de la Reina Maria Cristina",
+  showH2: "Le spectacle de minuit",
   showIntro:
-    "La célébration officielle de Barcelone est un spectacle gratuit de musique, de lumière et de feux d'artifice au pied du Montjuïc, à côté de la place d'Espagne. En 2025, il a eu lieu de 23 h 50 à 0 h 15. Les détails de 2026 ne sont pas encore publiés : voici l'organisation de 2025.",
+    "La célébration officielle de Barcelone est un spectacle gratuit de musique, de lumière et de feux d'artifice. Jusqu'en 2025, il avait lieu sur l'avenue de la Reina Maria Cristina, à côté de la place d'Espagne ; pour 2026, des sources municipales ont indiqué à betevé qu'il passe à l'Anella Olímpica, toujours sur le Montjuïc, à cause des travaux de la Fira. Le programme officiel n'est pas encore publié : voici l'organisation de 2025.",
   show: [
     "Accès : points de contrôle sur la chaussée centrale, entre les deux tours vénitiennes, avec détecteurs de métaux.",
     "Interdits à l'intérieur : bouteilles en verre, canettes, trottinettes électriques et tout objet dangereux.",
@@ -385,14 +391,14 @@ const FR: Text = {
     "Métro : la solution la plus simple s'il circule de nouveau toute la nuit. Consultez les horaires sur la page du métro dès que TMB les publie.",
     "Bus de nuit : le NitBus circule toutes les nuits de l'année, selon l'AMB. La plupart des lignes N s'arrêtent à la place de Catalogne.",
     `Taxi : les 31 décembre et 1er janvier, un supplément de ${f.sup} s'applique de 20 h à 8 h, en plus du tarif de nuit (course minimum ${f.min}, puis ${f.km} par km).`,
-    "Marchez quelques rues loin du spectacle avant d'appeler un taxi ou un VTC : la circulation est restreinte autour de la place d'Espagne.",
+    "Marchez quelques rues loin du spectacle avant d'appeler un taxi ou un VTC : la circulation est restreinte tout autour.",
   ],
   homeLinks: ["Horaires et lignes du métro", "Lignes de bus de nuit", "Stations et numéros de taxi", "Rentrer à Barcelone la nuit"],
   safetyH2: "Règles et sécurité cette nuit-là",
   safety: [
     "Boire dans la rue est sanctionné d'une amende depuis février 2026. Le guide des règles donne les montants.",
     "En 2025, la Guàrdia Urbana a mené des contrôles d'alcoolémie et de stupéfiants sur les conducteurs dans toute la ville.",
-    "La Guàrdia Urbana prévoit des itinéraires sûrs depuis les quartiers de sortie et depuis l'avenue de la Reina Maria Cristina jusqu'aux arrêts de transport les plus proches, pour prévenir les violences sexuelles et LGBTphobes.",
+    "En 2025, la Guàrdia Urbana a prévu des itinéraires sûrs depuis les quartiers de sortie et depuis l'avenue de la Reina Maria Cristina jusqu'aux arrêts de transport les plus proches, pour prévenir les violences sexuelles et LGBTphobes.",
     "Urgences : 112. Police locale (Guàrdia Urbana) : 092.",
   ],
   rulesLabel: "Règles, amendes et sécurité en soirée",
@@ -406,7 +412,7 @@ const FR: Text = {
     },
     {
       q: "Où sont les feux d'artifice du Nouvel An à Barcelone ?",
-      a: "Le spectacle officiel a lieu sur l'avenue de la Reina Maria Cristina, au pied du Montjuïc, à côté de la place d'Espagne. En 2025, il a eu lieu de 23 h 50 à 0 h 15. Le programme de 2026 n'est pas encore publié.",
+      a: "Jusqu'en 2025, il avait lieu sur l'avenue de la Reina Maria Cristina, à côté de la place d'Espagne (en 2025, de 23 h 50 à 0 h 15). Pour 2026, des sources municipales ont indiqué à betevé qu'il passe à l'Anella Olímpica, sur le Montjuïc, à cause des travaux de la Fira. Le programme officiel n'est pas encore publié.",
     },
     {
       q: "Le spectacle du Nouvel An est-il gratuit ?",
@@ -431,6 +437,7 @@ const FR: Text = {
     transport: "Barcelona Noël – Mesures de transport public 2025 (en anglais)",
     show: "Barcelona Noël – Spectacle du Nouvel An 2025 (en anglais)",
     y21: "Ajuntament de Barcelona – Dispositif de Noël 2021 (en catalan)",
+    move: "betevé – Les travaux de la Fira déplacent le spectacle du Nouvel An à l'Anella Olímpica (juillet 2026, en catalan)",
   },
   cta: "Organisez votre soirée dans l'app",
 }
@@ -445,14 +452,14 @@ const IT: Text = {
   lead:
     "Capodanno 2026 cade di giovedì. Il Comune e TMB non hanno ancora pubblicato i piani di trasporto e sicurezza di quest'anno. Questa guida separa quindi ciò che è confermato, ciò che è successo nel 2025 e ciò che conviene controllare prima di uscire.",
   statusH2: "Cosa è confermato e cosa manca ancora",
-  noteTitle: "Controllato il 15 novembre 2026",
+  noteTitle: "Controllato il 10 dicembre 2026",
   noteText:
     "I piani ufficiali del 2026 per la notte del 31 dicembre non sono ancora pubblicati. Quanto indicato per il periodo 2021-2025 descrive edizioni passate, non una promessa per quest'anno. Prima di partire, controlla le fonti ufficiali in fondo alla pagina.",
-  tableHead: ["Tema", "Situazione al 15 novembre 2026"],
+  tableHead: ["Tema", "Situazione al 10 dicembre 2026"],
   rows: [
     ["Metro tutta la notte", "Non ancora annunciato. Ha funzionato tutta la notte ogni anno dal 2021 al 2025."],
     ["Tram e treni FGC", "Non ancora annunciato. Entrambi hanno funzionato tutta la notte nel 2025."],
-    ["Spettacolo di mezzanotte sull'Avinguda de la Reina Maria Cristina", "Non ancora annunciato. Nel 2025 era gratuito e si è svolto dalle 23:50 alle 00:15."],
+    ["Spettacolo di mezzanotte", "Nessun programma ufficiale per ora. Secondo fonti municipali citate da betevé (luglio 2026), si sposta dall'Avinguda de la Reina Maria Cristina all'Anella Olímpica per i lavori della Fira. Nel 2025 era gratuito e si è svolto dalle 23:50 alle 00:15."],
     ["Supplemento taxi", "Confermato nella tariffa 2026 di AMB: 4,60 € dalle 20:00 alle 08:00 il 31 dicembre e il 1° gennaio."],
     ["Bus notturni (NitBus)", "Secondo AMB circolano ogni notte dell'anno. Controlla l'orario della tua linea in quella settimana."],
   ],
@@ -464,9 +471,9 @@ const IT: Text = {
     "Frequenza della metro: dalle 21:00 alle 02:00 i treni passavano a meno di 4 minuti l'uno dall'altro sulle linee L1 e L3 e a meno di 6 sulla L5. Dalle 02:00 alle 05:00, a meno di 10 minuti sulle linee L1, L4 e L5 e a circa 11 sulle linee L2 e L3.",
     "Tram: tutta la notte. FGC: senza interruzione sulle linee S1, S2, L6, L7, L8 e L12.",
   ],
-  showH2: "Lo spettacolo di mezzanotte sull'Avinguda de la Reina Maria Cristina",
+  showH2: "Lo spettacolo di mezzanotte",
   showIntro:
-    "La festa ufficiale di Barcellona è uno spettacolo gratuito di musica, luci e fuochi d'artificio ai piedi del Montjuïc, accanto a Plaça d'Espanya. Nel 2025 si è svolto dalle 23:50 alle 00:15. I dettagli del 2026 non sono ancora pubblicati: ecco l'organizzazione del 2025.",
+    "La festa ufficiale di Barcellona è uno spettacolo gratuito di musica, luci e fuochi d'artificio. Fino al 2025 si è svolto sull'Avinguda de la Reina Maria Cristina, accanto a Plaça d'Espanya; per il 2026 fonti municipali hanno anticipato a betevé che passa all'Anella Olímpica, sempre sul Montjuïc, per i lavori della Fira. Il programma ufficiale non è ancora pubblicato: ecco l'organizzazione del 2025.",
   show: [
     "Accesso: controlli sulla carreggiata centrale, tra le due Torri Veneziane, con metal detector.",
     "Vietati all'interno: bottiglie di vetro, lattine, monopattini elettrici e qualsiasi oggetto pericoloso.",
@@ -480,14 +487,14 @@ const IT: Text = {
     "Metro: la soluzione più semplice se funziona di nuovo tutta la notte. Controlla gli orari nella pagina della metro appena TMB li pubblica.",
     "Bus notturno: il NitBus circola ogni notte dell'anno, secondo AMB. La maggior parte delle linee N si ferma a Plaça Catalunya.",
     `Taxi: il 31 dicembre e il 1° gennaio si applica un supplemento di ${f.sup} dalle 20:00 alle 08:00, in aggiunta alla tariffa notturna (corsa minima ${f.min}, poi ${f.km} al km).`,
-    "Allontanati di qualche isolato dallo spettacolo prima di chiamare un taxi o un'auto con conducente: intorno a Plaça d'Espanya il traffico è limitato.",
+    "Allontanati di qualche isolato dallo spettacolo prima di chiamare un taxi o un'auto con conducente: tutto intorno il traffico è limitato.",
   ],
   homeLinks: ["Orari e linee della metro", "Linee dei bus notturni", "Fermate e numeri dei taxi", "Come tornare a casa a Barcellona di notte"],
   safetyH2: "Regole e sicurezza quella notte",
   safety: [
     "Bere per strada è punito con una multa dal febbraio 2026. La guida alle regole riporta gli importi.",
     "Nel 2025 la Guàrdia Urbana ha eseguito controlli su alcol e droghe sui conducenti in tutta la città.",
-    "La Guàrdia Urbana pianifica percorsi sicuri dalle zone della vita notturna e dall'Avinguda de la Reina Maria Cristina fino alle fermate dei mezzi pubblici più vicine, per prevenire la violenza sessuale e quella LGBTfobica.",
+    "Nel 2025 la Guàrdia Urbana ha pianificato percorsi sicuri dalle zone della vita notturna e dall'Avinguda de la Reina Maria Cristina fino alle fermate dei mezzi pubblici più vicine, per prevenire la violenza sessuale e quella LGBTfobica.",
     "Emergenze: 112. Polizia locale (Guàrdia Urbana): 092.",
   ],
   rulesLabel: "Regole, multe e sicurezza per una serata fuori",
@@ -501,7 +508,7 @@ const IT: Text = {
     },
     {
       q: "Dove sono i fuochi d'artificio di Capodanno a Barcellona?",
-      a: "Lo spettacolo ufficiale si svolge sull'Avinguda de la Reina Maria Cristina, ai piedi del Montjuïc, accanto a Plaça d'Espanya. Nel 2025 è andato dalle 23:50 alle 00:15. Il programma del 2026 non è ancora pubblicato.",
+      a: "Fino al 2025 si è svolto sull'Avinguda de la Reina Maria Cristina, accanto a Plaça d'Espanya (nel 2025 dalle 23:50 alle 00:15). Per il 2026 fonti municipali hanno anticipato a betevé che si sposta all'Anella Olímpica, sul Montjuïc, per i lavori della Fira. Il programma ufficiale non è ancora pubblicato.",
     },
     {
       q: "Lo spettacolo di Capodanno è gratuito?",
@@ -526,6 +533,7 @@ const IT: Text = {
     transport: "Barcelona Natale – Misure sul trasporto pubblico 2025 (in inglese)",
     show: "Barcelona Natale – Spettacolo di Capodanno 2025 (in inglese)",
     y21: "Ajuntament de Barcelona – Dispositivo di Natale 2021 (in catalano)",
+    move: "betevé – I lavori della Fira spostano lo spettacolo di Capodanno all'Anella Olímpica (luglio 2026, in catalano)",
   },
   cta: "Organizza la tua serata nell'app",
 }
@@ -537,6 +545,7 @@ const SOURCE_URL = {
   xmas: "https://ajuntament.barcelona.cat/premsa/2025/12/29/dispositiu-per-a-la-nit-de-cap-dany-6/",
   transport: "https://www.barcelona.cat/nadal/en/practical-information/special-public-transport-measures",
   show: "https://www.barcelona.cat/nadal/en/new-years-bell-ringing",
+  move: "https://beteve.cat/cultura/ajuntament-barcelona-reubica-piromusical-cap-any-obres-fira/",
   y21: "https://www.barcelona.cat/infobarcelona/ca/dispositiu-de-seguretat-convivencia-i-mobilitat-a-la-ciutat-de-nadal_1126739.html",
 } as const
 
@@ -633,6 +642,7 @@ export function nyeGuide(lang: NyeLang): Guide {
       { name: t.src.transport, url: SOURCE_URL.transport },
       { name: t.src.show, url: SOURCE_URL.show },
       { name: t.src.y21, url: SOURCE_URL.y21 },
+      { name: t.src.move, url: SOURCE_URL.move },
       taxiAmb,
       amb,
     ],

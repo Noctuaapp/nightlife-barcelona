@@ -42,6 +42,7 @@ import { getPrecisePosition } from "../../../lib/precisePosition"
 import NightBackdrop from "../../../components/ui/NightBackdrop"
 import InstallAppButton from "../../../components/system/InstallAppButton"
 import NocOwl from "../../../components/mascot/NocOwl"
+import ScrollRow from "../../../components/ui/ScrollRow"
 
 // Un solo color (el de la marca) para todas las categorías; antes eran doce colores y emojis.
 const BRAND = "#7c5cff"
@@ -1090,7 +1091,7 @@ export default function EssentialCategoryPage() {
                 className="w-full rounded-ctl border border-white/10 bg-surface py-3 pl-11 pr-4 text-sm text-ink placeholder:text-zinc-500 outline-none focus:border-brand/50"
               />
             </div>
-            <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <ScrollRow className="mt-3" innerClassName="items-center gap-2 pb-1">
               <button
                 onClick={() => setSelectedMetroLine("All")}
                 className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
@@ -1109,7 +1110,7 @@ export default function EssentialCategoryPage() {
                   <NitbusBadge code={code} size="md" />
                 </button>
               ))}
-            </div>
+            </ScrollRow>
           </section>
         )}
 
@@ -1127,7 +1128,7 @@ export default function EssentialCategoryPage() {
                 className="w-full rounded-ctl border border-white/10 bg-surface py-3 pl-11 pr-4 text-sm text-ink placeholder:text-zinc-500 outline-none focus:border-brand/50"
               />
             </div>
-            <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <ScrollRow className="mt-3" innerClassName="items-center gap-2 pb-1">
               <button
                 onClick={() => setSelectedMetroLine("All")}
                 className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
@@ -1146,7 +1147,7 @@ export default function EssentialCategoryPage() {
                   <MetroLineBadge code={code} size="md" />
                 </button>
               ))}
-            </div>
+            </ScrollRow>
             {/* Con una línea elegida: salto directo a su recorrido y «Mi trayecto». */}
             {selectedMetroLine !== "All" && METRO_LINE_ORDER.includes(selectedMetroLine) && (
               <Link

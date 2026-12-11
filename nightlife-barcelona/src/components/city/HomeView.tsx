@@ -2,6 +2,7 @@ import HomeClient from "../home/HomeClient"
 import { fetchVisibleClubs, HOME_CLUB_FIELDS } from "../../lib/clubQueries"
 import { supabase } from "../../lib/supabase"
 import { getActivePicks } from "../../lib/picks"
+import { fetchCityEvents } from "../../lib/cityEvents"
 import { EVENTS_HIDDEN } from "../../lib/featureFlags"
 import { outsideOtherCities, scopeToCity } from "../../lib/cityEssentials"
 import { isCityOpen, type CityKey } from "../../lib/cities"
@@ -31,13 +32,16 @@ async function countEssentials(city: CityKey): Promise<number> {
 // enseña atenuados), así que prometía mucho más de lo que se podía ver. Ahora solo cuenta los que
 // tienen fecha de hoy o posterior (el último día, si dura varios, como en la lista de eventos).
 // Los eventos son de Barcelona: otra ciudad no presume de ellos.
+// 11/12/2026: la portada decía «110+ próximos eventos» y /events enseñaba 39, porque aquí se contaban también los eventos
+// de Madrid (la tabla no tiene ciudad). Ahora se cuentan los mismos que lista /events: solo los de Barcelona
+// (fetchCityEvents, lib/cityEvents.ts) que aún no han terminado.
 async function countUpcomingEvents(city: CityKey): Promise<number> {
   if (EVENTS_HIDDEN || city !== "barcelona") return 0 // Eventos oculto (lib/featureFlags.ts): la portada no presume de ellos.
-  const { data } = await supabase.from("events").select("date, date_end").eq("hidden", false)
+  const data = (await fetchCityEvents("barcelona").catch(() => [])) as { date?: string | null; date_end?: string | null; title?: string | null }[]
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date()) // AAAA-MM-DD
-  return (data || []).filter((e) => {
+  return data.filter((e) => {
     const last = String(e.date_end || e.date || "").slice(0, 10)
-    return last !== "" && last >= today
+    return !!e.title && last !== "" && last >= today
   }).length
 }
 

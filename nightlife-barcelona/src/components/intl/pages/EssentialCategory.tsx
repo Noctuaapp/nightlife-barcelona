@@ -10,6 +10,8 @@ import { NUM_LOCALE, type IntlLang } from "../../../lib/intl/lang"
 import { intlMetadata } from "../../../lib/intl/meta"
 import { breadcrumbLd, langPath, langUrl } from "../../../lib/intl/site"
 import { uiOf, type Ui } from "../../../lib/intl/ui"
+import AppInLang from "../AppInLang"
+import EssentialCategoryPage from "../../../app/essentials/[category]/page"
 
 // /{idioma}/essentials/[category]: lista de sitios de una categoría (farmacias, hospitales, taxi, comida...). Se genera al pedirla
 // y se renueva cada 12 h. Solo existen las categorías de essentialsOf(); las demás dan 404 (siguen solo en español).
@@ -53,7 +55,7 @@ function RowCard({ r, t, directions }: { r: EssentialRowEn; t: Ui["essCat"]; dir
   )
 }
 
-export default async function EssentialCategory({ lang, category }: { lang: IntlLang; category: string }) {
+export async function EssentialCategoryClassic({ lang, category }: { lang: IntlLang; category: string }) {
   const ui = uiOf(lang)
   const t = ui.essCat
   const cat = essentialIn(lang, category)
@@ -173,5 +175,18 @@ export default async function EssentialCategory({ lang, category }: { lang: Intl
         </div>
       </Section>
     </IntlShell>
+  )
+}
+
+// 11/12/2026: esta dirección enseña la MISMA página que en español, en su idioma (components/intl/AppInLang e IntlLocale):
+// «toda la web debería verse igual, no diferente por estar en otro idioma». La versión anterior, más sencilla, se queda
+// abajo como «…Classic» por si hiciera falta volver a ella; los metadatos (título, descripción, hreflang) siguen siendo
+// los de aquí, escritos en cada idioma.
+// La página en español lee la categoría de la dirección (useParams): en /{idioma}/essentials/[category] es la misma.
+export default function EssentialCategory({ lang }: { lang: IntlLang; category: string }) {
+  return (
+    <AppInLang lang={lang}>
+      <EssentialCategoryPage />
+    </AppInLang>
   )
 }

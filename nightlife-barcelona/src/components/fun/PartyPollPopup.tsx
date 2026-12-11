@@ -59,6 +59,16 @@ const TOUCH_GUARD_MS = 700
 // vuelve a disparar, pero al día siguiente sí.
 let checkedDay: number | null = null
 
+// Cuándo empezó la visita (11/12/2026, «hay gente a la que no le sale la encuesta»). Antes la espera de SHOW_DELAY_MS
+// volvía a empezar en cada cambio de página: quien pasaba de una ficha a otra en menos de 6 s no la veía nunca. Ahora
+// cuenta desde que se abrió la web: al cambiar de página solo se espera lo que falte.
+let visitStartedAt: number | null = null
+const remainingDelay = (): number => {
+  const now = Date.now()
+  if (visitStartedAt === null) visitStartedAt = now
+  return Math.max(0, SHOW_DELAY_MS - (now - visitStartedAt))
+}
+
 // Las 365 preguntas en 8 idiomas pesan: se cargan aparte, la primera vez que hacen falta, y no en cada página (07/12/2026).
 type PollsLib = typeof import("../../lib/partyPolls")
 let pollsLib: PollsLib | null = null
@@ -200,7 +210,10 @@ export default function PartyPollPopup() {
     }
   }, [])
 
-  useEffect(() => setMounted(true), [])
+  useEffect(() => {
+    setMounted(true)
+    if (visitStartedAt === null) visitStartedAt = Date.now()
+  }, [])
 
   useEffect(() => {
     if (open) return
@@ -220,7 +233,7 @@ export default function PartyPollPopup() {
       setWaiting(true)
       timer = setTimeout(() => {
         if (!cancelled) setArmed(true)
-      }, SHOW_DELAY_MS)
+      }, remainingDelay())
     }
 
     const prepare = async () => {

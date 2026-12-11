@@ -18,7 +18,7 @@ import { logError } from "../../../lib/log"
 import { toast } from "../../../components/ui/Toast"
 import CoordsField from "../../../components/admin/CoordsField"
 import { coordsPayload, coordToInput } from "../../../lib/coords"
-import { touchCache, eventPaths } from "../../../lib/touchCache"
+import { touchCache, eventPaths, withSitemap } from "../../../lib/touchCache"
 import { createSlug } from "../../../lib/slug"
 import { prepareImageForUpload, uploadFileName } from "../../../lib/compressImage"
 
@@ -503,7 +503,7 @@ export default function AdminEventsPage() {
 
     if (data) {
       setEvents((prev) => [data, ...prev])
-      touchCache(eventPaths(data.slug))
+      touchCache(withSitemap(eventPaths(data.slug)))
       setFocusId(data.id)
       scrollToItem(data.id)
     }
@@ -575,7 +575,7 @@ export default function AdminEventsPage() {
 
     if (data) {
       setEvents((prev) => prev.map((event) => (event.id === id ? data : event)))
-      touchCache(eventPaths(data.slug))
+      touchCache(withSitemap(eventPaths(data.slug)))
     }
 
     cancelEditing()
@@ -591,7 +591,7 @@ export default function AdminEventsPage() {
     }
     setEvents((prev) => prev.filter((e) => e.id !== event.id))
     if (editingId === event.id) cancelEditing()
-    touchCache(eventPaths(event.slug))
+    touchCache(withSitemap(eventPaths(event.slug)))
     toast("Evento borrado")
   }
 
@@ -604,7 +604,7 @@ export default function AdminEventsPage() {
       return
     }
     setEvents((prev) => prev.map((item) => (item.id === event.id ? { ...item, [field]: value } : item)))
-    touchCache(eventPaths(event.slug))
+    touchCache(withSitemap(eventPaths(event.slug)))
   }
 
   // Anual = se repite cada año (fiestas mayores, festivales). Cuando pasa la fecha, el cron le pone
@@ -660,7 +660,7 @@ export default function AdminEventsPage() {
     }
     if (done.size > 0) {
       setEvents((prev) => prev.map((e) => (done.has(e.id) ? { ...e, hidden } : e)))
-      touchCache(eventPaths())
+      touchCache(withSitemap(eventPaths()))
       if (done.size === targets.length) toast(`${done.size} eventos ${hidden ? "ocultados" : "publicados"}`)
     }
   }

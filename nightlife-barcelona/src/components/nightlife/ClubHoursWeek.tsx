@@ -35,11 +35,14 @@ export default function ClubHoursWeek({
   hours,
   openDays,
   isAdmin = false,
+  variant = "default",
 }: {
   clubId: number
   hours: string
   openDays?: string[] | null
   isAdmin?: boolean
+  // «grid» (ficha «cine», 11/12/2026): siete casillas con el día y sus horas; la de esta noche, en ámbar.
+  variant?: "default" | "grid"
 }) {
   const { t, locale } = useLanguage()
   const ct = useClubText()
@@ -66,6 +69,84 @@ export default function ClubHoursWeek({
   const tonightClosed = tonight !== null && structured && !rows[tonight].on
   const tonightVariable = tonight !== null && variable.includes(tonight)
   const variableLabel = t("club.hoursVariable")
+
+  const adminEdit = isAdmin && (
+    <div className="mt-2.5">
+      {editOpen ? (
+        <p className="break-words rounded-ctl bg-white/[0.05] px-3 py-2 text-xs text-zinc-300">
+          <InlineEditText table="clubs" id={clubId} field="hours" value={hours} />
+        </p>
+      ) : (
+        <button type="button" onClick={() => setEditOpen(true)} className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:bg-white/10 hover:text-white">
+          <Pencil size={12} aria-hidden="true" /> Editar horario
+        </button>
+      )}
+    </div>
+  )
+
+  if (variant === "grid") {
+    // «00:30–06:00» → «00:30–06»; «19:00–03:00» → «19–03». Con un corte posible en el guion para las columnas estrechas.
+    const short = (time: string) => {
+      const [a, b] = time.split(/[–-]/).map((x) => x.trim().replace(/:00$/, ""))
+      return b ? (
+        <>
+          {a}
+          <wbr />–{b}
+        </>
+      ) : (
+        time
+      )
+    }
+    if (!structured)
+      return (
+        <div>
+          <p className="cine-card break-words px-4 py-3.5 text-sm font-semibold leading-snug text-ink">{legacy ? ct.hours(legacy, openDays) : hours}</p>
+          {adminEdit}
+        </div>
+      )
+    return (
+      <div>
+        <ul className="grid grid-cols-7 gap-1 lg:gap-1.5">
+          {rows.map((r, i) => {
+            const time = r.on ? groups.find((g) => g.days.includes(i))?.time ?? null : null
+            const isVar = variable.includes(i)
+            const isTonight = tonight === i
+            const open = !!time || isVar
+            return (
+              <li
+                key={i}
+                aria-current={isTonight ? "date" : undefined}
+                className={`rounded-xl px-0.5 py-2.5 text-center lg:rounded-[14px] lg:py-3 ${
+                  isTonight && open
+                    ? "bg-[#f5a54a] text-[#1f1307] shadow-[0_8px_20px_rgba(245,165,74,0.35)]"
+                    : isTonight
+                      ? "bg-white/[0.06] text-ink ring-1 ring-white/25"
+                      : open
+                        ? "bg-[#121019] text-ink"
+                        : "text-[#5d5868]"
+                }`}
+              >
+                <p className="text-xs font-extrabold lg:text-[13px]">
+                  <span className="lg:hidden">{initials[i]}</span>
+                  <span className="hidden lg:inline">{long[i]}</span>
+                  <span className="sr-only">: </span>
+                </p>
+                <p className={`mt-1 text-[10px] leading-tight tabular-nums lg:text-xs ${isTonight && open ? "font-extrabold" : open ? "text-[#b9b5c6]" : ""}`}>
+                  {time ? short(time) : isVar ? "?" : <><span className="lg:hidden" aria-hidden="true">—</span><span className="sr-only lg:not-sr-only">{t("cine.closed")}</span></>}
+                </p>
+              </li>
+            )
+          })}
+        </ul>
+        {variable.length > 0 && (
+          <p className="mt-2.5 text-[13px] text-[#8f8a9f]">
+            ? {dayRuns(variable, long)}: {variableLabel}
+          </p>
+        )}
+        {adminEdit}
+      </div>
+    )
+  }
 
   return (
     <section className="mx-auto mt-3 max-w-6xl px-4 sm:px-6" aria-labelledby="club-hours-title">

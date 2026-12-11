@@ -66,9 +66,10 @@ const ENTRE_SEMANA = [1, 2, 3, 4]
 // «seguir» (los locales que sigues avisan si cambian horario, sesión o promo) y entran la votación del plan (32),
 // tus gustos (33) y «Tu mes en Noctua» (34). Historias, Lista Noctua y Código Noctua NO tienen consejo a propósito:
 // dependen de que los locales los usen y, si un día no hay ninguno, el consejo mandaría a algo vacío.
+// 11/12/2026: fuera el 2 (notas al hacer check-in) y el 34 («Tu mes en Noctua»): los dos dependían del check-in,
+// que ya no está en las fichas.
 export const TIPS: HomeMessage[] = [
   tip(1, "/club-noctua", true), // niveles y ventajas
-  tip(2), // notas al hacer check-in
   tip(3, "/plan"), // planificar la noche
   tip(4), // Sorpréndeme (el botón está en la propia portada)
   tip(5, "/favorites"), // seguir locales: avisos si cambian horario, sesión o promo
@@ -95,7 +96,6 @@ export const TIPS: HomeMessage[] = [
   tip(30, "/contact", false, undefined, MAD), // Madrid se está montando: que cuenten qué local falta
   tip(32, "/plan"), // votación del plan: «¿Dónde vamos?», la panda vota sin cuenta
   tip(33, "/profile"), // tus gustos (música y zonas): lo que encaja sale antes
-  tip(34, "/mi-mes"), // «Tu mes en Noctua»
 ]
 
 // Publicidad, mesas VIP y avisos. VACÍO a propósito: no se enseña nada que no se haya puesto aquí.

@@ -7,6 +7,7 @@ import Image from "next/image"
 import { useRouter } from "next/navigation"
 import { usePagePath } from "../../lib/pagePath"
 import { supabase } from "../../lib/supabase"
+import { keepVisibleClubNights } from "../../lib/visibleFavorites"
 import { notifTexts } from "../../lib/followNotif"
 import { useLanguage } from "../../context/LanguageContext"
 import { awardXp, XP_AMOUNTS, currentIsoWeek, madridDateStr, dayBefore, checkLevelUp } from "../../lib/xp"
@@ -403,16 +404,17 @@ export default function Header() {
 
       const [eventsRes, clubEventsRes] = await Promise.all([
         eventIds.length > 0
-          ? supabase.from("events").select("id, title, date, start_time").in("id", eventIds)
+          ? supabase.from("events").select("id, title, date, start_time").in("id", eventIds).eq("hidden", false)
           : Promise.resolve({ data: [] as any[] }),
         clubEventIds.length > 0
-          ? supabase.from("club_events").select("id, title, date, start_time").in("id", clubEventIds)
+          ? supabase.from("club_events").select("id, title, date, start_time, club_id").in("id", clubEventIds)
           : Promise.resolve({ data: [] as any[] }),
       ])
 
+      // Nada de recordatorios de lo que ya no está en la web (evento oculto o noche de un local oculto), 11/12/2026.
       const items = [
         ...(eventsRes.data || []).map((e: any) => ({ ...e, kind: "event" })),
-        ...(clubEventsRes.data || []).map((e: any) => ({ ...e, kind: "club_event" })),
+        ...(await keepVisibleClubNights((clubEventsRes.data || []) as any[])).map((e: any) => ({ ...e, kind: "club_event" })),
       ]
 
       const today = new Date()

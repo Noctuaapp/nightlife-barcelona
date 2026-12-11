@@ -81,7 +81,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // la consulta falla y se vuelve a pedir solo el nombre, como antes.
   const load = async (table: "clubs" | "events", nameField: "name" | "title") => {
     // Los clubs llevan también ciudad y coordenadas: así se sabe de qué ciudad es cada uno (Barcelona y Madrid van por separado).
-    const place = table === "clubs" ? ", city, latitude, longitude" : ""
+    const place = table === "clubs" ? ", id, city, latitude, longitude" : ""
     // Los eventos llevan también sus fechas (05/12/2026): los acabados hace días no se declaran. Si fallara, sin fechas.
     const dates = table === "events" ? ", date, date_end" : ""
     // Página a página: con Barcelona y Madrid hay más de 1.000 locales y una sola consulta se cortaría sin avisar.
@@ -164,8 +164,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Noches de club de hoy en adelante (las pasadas llevan noindex).
   const today = new Date().toISOString().slice(0, 10)
-  const { data: nights } = await supabase.from("club_events").select("id, date").gte("date", today)
-  const nightRoutes: MetadataRoute.Sitemap = (nights || []).map((n) => ({
+  // Solo las de locales que están en el sitemap (11/12/2026): antes entraban también las de locales ocultos o de Madrid.
+  const sitemapClubIds = new Set(clubs.map((c) => c.id as number).filter((id) => typeof id === "number"))
+  const { data: nights } = await supabase.from("club_events").select("id, date, club_id").gte("date", today)
+  const nightRoutes: MetadataRoute.Sitemap = ((nights || []) as { id: number; date: string; club_id: number | null }[])
+    .filter((n) => typeof n.club_id === "number" && sitemapClubIds.has(n.club_id))
+    .map((n) => ({
     url: `${BASE_URL}/club-event/${n.id}`,
     changeFrequency: "weekly" as const,
     priority: 0.5,
