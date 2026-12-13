@@ -39,13 +39,26 @@ export default function PriceListEditor({ value, onChange }: { value: PriceItem[
                       aria-label={t("ownerPortal.priceName")}
                       className={`${field} min-w-0 flex-1`}
                     />
+                    {/* «desde» (13/12/2026): para precios que varían (cerveza según marca, copa según alcohol). */}
+                    <button
+                      type="button"
+                      onClick={() => update(i, { from: !item.from })}
+                      aria-pressed={!!item.from}
+                      aria-label={t("ownerPortal.priceFromAria")}
+                      title={t("ownerPortal.priceFromAria")}
+                      className={`h-11 shrink-0 rounded-xl px-2.5 text-xs font-bold transition ${
+                        item.from ? "bg-brand text-white" : "text-zinc-400 ring-1 ring-white/10 hover:text-white"
+                      }`}
+                    >
+                      {t("ownerPortal.priceFrom")}
+                    </button>
                     <input
                       value={item.price}
                       onChange={(e) => update(i, { price: e.target.value.slice(0, PRICE_VALUE_MAX) })}
                       placeholder={t("ownerPortal.pricePh")}
                       aria-label={t("ownerPortal.priceValue")}
                       inputMode="text"
-                      className={`${field} w-24 shrink-0 text-right sm:w-32`}
+                      className={`${field} w-20 shrink-0 text-right sm:w-32`}
                     />
                     <button
                       type="button"

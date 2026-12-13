@@ -347,8 +347,9 @@ export default function EventsExplorer({ initialEvents }: { initialEvents: any[]
 
   // DESTACADOS (05/12/2026): los eventos marcados como destacados que aún no han pasado, en grande y con su cartel, arriba de la
   // agenda. Solo sin búsqueda ni filtros (con filtros, la lista ya es lo que se busca). Llevan siempre la etiqueta «Destacado».
+  // Destacados solo sin búsqueda ni filtros (13/12/2026: al buscar, el resultado quedaba debajo del carrusel de destacados).
   const featuredUpcoming =
-    cat === "all" && activeFilters.length === 0
+    cat === "all" && activeFilters.length === 0 && !search.trim()
       ? events
           .filter((e) => e.featured && !isEventPast(e.date, e.date_end))
           .sort((a, b) => String(a.date).localeCompare(String(b.date)))

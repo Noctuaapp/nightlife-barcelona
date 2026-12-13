@@ -41,3 +41,18 @@ export function displayPrice(locale: string, raw: unknown): PriceText {
   if (!text || !lang) return { text, translated: true }
   return priceOf(lang, text) ?? { text, translated: true }
 }
+
+/**
+ * Precio corto para sitios estrechos (tarjetas de dos en dos, barra fija del móvil), 13/12/2026: el texto entero
+ * («30€ online / 50€ en puerta (incluye 2 consumiciones estándar). VIP desde 200€…») tapaba el nombre de la tarjeta.
+ * Se queda con lo de antes del primer paréntesis o punto y, si aún no cabe, con el primer tramo («30€ online»).
+ * La ficha sigue enseñando el precio entero.
+ */
+export function shortPrice(raw: unknown, max = 22): string {
+  const text = str(raw)
+  if (!text) return ""
+  let s = text.split(/\s*\(|\.\s|;\s|\s+[—–]\s+/)[0].trim()
+  if (s.length > max) s = s.split(/\s+\/\s+|,\s+|\s+·\s+|\s+\|\s+/)[0].trim()
+  if (s.length > max) s = s.slice(0, max - 1).trimEnd() + "…"
+  return s || text.slice(0, max)
+}

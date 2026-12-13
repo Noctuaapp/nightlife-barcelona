@@ -111,7 +111,7 @@
     "signing_in": "Iniciant sessió...",
     "new": "Nou a Noctua? Crear compte",
     "forgot": "Has oblidat la contrasenya?",
-    "errorCredentials": "Correu o contrasenya incorrectes.",
+    "errorCredentials": "Correu o contrasenya incorrectes. Si vas crear el compte amb Google, entra amb «Continuar amb Google».",
     "errorNotConfirmed": "Confirma el teu correu: t'hem enviat un enllaç en registrar-te.",
     "errorTooMany": "Massa intents. Espera un moment i torna-ho a provar."
   },
@@ -145,7 +145,17 @@
     "pwNeedSymbol": "un símbol (per exemple ! ? # $)",
     "error_password_sets": "La contrasenya ha d’incloure {list}.",
     "error_password_min": "La contrasenya ha de tenir almenys {n} caràcters.",
-    "error_password_pwned": "Aquesta contrasenya és massa coneguda o ha aparegut en filtracions de dades. Tria’n una altra."
+    "error_password_pwned": "Aquesta contrasenya és massa coneguda o ha aparegut en filtracions de dades. Tria’n una altra.",
+    "googleBusy": "Obrint Google…",
+    "googleError": "No s'ha pogut obrir Google. Revisa la connexió i torna-ho a provar.",
+    "googleInAppTitle": "Google no deixa entrar des de {app}",
+    "googleInAppIos": "Toca ··· a dalt a la dreta i tria «Obrir al navegador». També pots fer servir el teu correu.",
+    "googleInAppAndroid": "Obre-la a Chrome amb el botó de sota (o toca ⋮ i «Obrir al navegador»). També pots fer servir el teu correu.",
+    "openInChrome": "Obrir a Chrome",
+    "copyLink": "Copiar l'enllaç",
+    "linkCopied": "Enllaç copiat",
+    "inAppGeneric": "aquesta app",
+    "googleCancelled": "No s'ha acabat d'entrar amb Google. Ho pots tornar a provar quan vulguis."
   },
   "clubs": {
     "title": "Clubs",
@@ -1890,7 +1900,8 @@
     "checkOne": "Marca la casella per continuar.",
     "title": "Abans de continuar",
     "body": "Per fer servir Noctua cal que confirmis el següent.",
-    "continue": "Continuar"
+    "continue": "Continuar",
+    "saveError": "No s'ha pogut desar. Revisa la connexió i torna-ho a provar."
   },
   "ownerPortal": {
     "kicker": "Portal del club",
@@ -2145,7 +2156,7 @@
     "priceAdd": "Un altre",
     "priceRemove": "Treure",
     "priceMax": "Com a màxim {n} preus.",
-    "priceHint": "Escriu només el número (10) o alguna cosa com «des de 8 €». Les files sense preu no es desen.",
+    "priceHint": "Escriu només el número (10). Si el preu varia, toca «des de» i posa el més barat. Les files sense preu no es desen.",
     "priceIdeas_drinks": "Copa|Cervesa|Refresc|Xupito|Aigua|Còctel",
     "priceIdeas_bottles": "Ampolla|Reservat amb ampolla|Ampolla de xampany",
     "priceIdeas_shisha": "Xixa|Canvi de cassoleta",
@@ -2159,7 +2170,10 @@
     "ageMin": "Edat mínima",
     "ageMinHint": "Surt a la teva fitxa com a «+18». Deixa-ho buit si no n'hi ha.",
     "ticketsUrl": "Enllaç d'entrades",
-    "ticketsUrlHint": "Si vens entrades en línia. Amb enllaç, la teva fitxa mostra el botó «Entrades»."
+    "ticketsUrlHint": "Si vens entrades en línia. Amb enllaç, la teva fitxa mostra el botó «Entrades».",
+    "priceFrom": "des de",
+    "priceFromAria": "Preu «des de»: marca-ho si varia (segons marca, alcohol…)",
+    "storyViews": "L'han vista {n} persones"
   },
   "ownerInbox": {
     "title": "Missatges amb Noctua",
@@ -2408,7 +2422,8 @@
     "bannerSub": "Un toc des de la pantalla d'inici, sense haver de cercar-nos cada cop.",
     "bannerClose": "Tanca",
     "essentialsTitle": "Tingues els essencials a un toc",
-    "essentialsBody": "Instal·la Noctua i obre-la des de la pantalla d'inici quan la necessitis: farmàcia de guàrdia, urgències, taxi o un súper obert, sense haver de buscar-nos al navegador."
+    "essentialsBody": "Instal·la Noctua i obre-la des de la pantalla d'inici quan la necessitis: farmàcia de guàrdia, urgències, taxi o un súper obert, sense haver de buscar-nos al navegador.",
+    "inApp": "Des d'aquí no es pot instal·lar: obre Noctua a Chrome o Safari (toca ··· o ⋮ i «Obrir al navegador») i instal·la-la allà."
   },
   "notices": {
     "closedTonight": "Aquesta nit no obrim",
@@ -2802,7 +2817,7 @@
     "closed": "Tancat",
     "faq": "Preguntes al local",
     "getThere": "Arribar-hi i tornar",
-    "nearby": "A prop i obert",
+    "nearby": "Súper, menjar i caixer",
     "wrong": "Alguna cosa no quadra? Avisa'ns",
     "yours": "És el teu local?",
     "followHint": "T'avisem si canvia l'horari o hi ha promo",
@@ -2825,6 +2840,10 @@
     "organizer": "Organitzes aquest esdeveniment?",
     "moreAt": "Més a {name}",
     "calendar": "Calendari",
-    "yes": "Sí"
+    "yes": "Sí",
+    "todayShort": "Avui",
+    "nearbySub": "El més a prop del local, a peu",
+    "weekHours": "Horari de la setmana",
+    "todayHours": "Horari d'avui"
   }
 }

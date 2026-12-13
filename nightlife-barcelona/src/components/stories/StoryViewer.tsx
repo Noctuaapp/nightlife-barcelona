@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { Heart, X } from "lucide-react"
 import { useLanguage } from "../../context/LanguageContext"
-import { STORY_SECONDS, storyAgo, markStorySeen, fetchMyStoryLikes, setStoryLike, type StoryGroup } from "../../lib/stories"
+import { STORY_SECONDS, storyAgo, markStorySeen, trackStoryView, fetchMyStoryLikes, setStoryLike, type StoryGroup } from "../../lib/stories"
 import { supabase } from "../../lib/supabase"
 
 // Visor de historias a pantalla completa (28/11/2026). Como en Instagram: barras de progreso arriba, pasa sola cada
@@ -57,10 +57,12 @@ export default function StoryViewer({
     }
   }, [group])
 
-  // Vista en cuanto se ha cargado la foto.
+  // Vista en cuanto se ha cargado la foto (y, para el contador del dueño, una vez por historia y carga de página).
   useEffect(() => {
-    if (loaded && story) markStorySeen(story)
-  }, [loaded, story])
+    if (!loaded || !story) return
+    markStorySeen(story)
+    trackStoryView(story, group?.club.name)
+  }, [loaded, story, group])
 
   const toggleLike = async () => {
     if (!story) return

@@ -9,6 +9,7 @@ import { activeNotices, effectiveOpenNow } from "../../lib/scheduleNotices"
 import { FALLBACK_IMAGE } from "../../lib/fallbackImage"
 import { useLanguage } from "../../context/LanguageContext"
 import { useClubText } from "../../lib/useClubText"
+import { shortPrice } from "../../lib/clubDisplay"
 import FeaturedBadge from "./FeaturedBadge"
 import type { FeatureLevel } from "../../lib/featured"
 
@@ -154,7 +155,8 @@ export default function ClubTile({
         </span>
       )}
 
-      <div className="absolute inset-x-0 bottom-0 p-3">
+      {/* Nunca sube hasta el estado de arriba (13/12/2026: con un precio largo el nombre quedaba encima de «Cerrado»). */}
+      <div className="absolute inset-x-0 bottom-0 max-h-[calc(100%-2.5rem)] overflow-hidden p-3">
         {/* Encima del nombre, para no tapar el estado de arriba (en el móvil van dos tarjetas por fila). */}
         {featured && <FeaturedBadge level={featured} className="mb-1.5" />}
         <h3 className="line-clamp-2 font-display text-[15px] leading-tight text-ink">
@@ -174,8 +176,13 @@ export default function ClubTile({
           <span className="truncate">{[area || "Barcelona", ct.music(music)].filter(Boolean).join(" · ")}</span>
         </p>
         {(price || tag) && (
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-            {price && <span className="rounded-full border border-white/20 bg-night/50 px-2 py-0.5 text-zinc-100">{ct.price(price)}</span>}
+          <div className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+            {/* Precio corto y en una línea: el texto entero hacía de la píldora un círculo enorme. */}
+            {price && (
+              <span title={ct.price(price)} className="max-w-full truncate whitespace-nowrap rounded-full border border-white/20 bg-night/50 px-2 py-0.5 text-zinc-100">
+                {shortPrice(ct.price(price))}
+              </span>
+            )}
             {tag && <span className="rounded-full bg-brand/80 px-2 py-0.5 text-white">{tag}</span>}
           </div>
         )}

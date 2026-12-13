@@ -14,6 +14,7 @@ import Header from "../../components/layout/Header"
 import BottomNav from "../../components/layout/BottomNav"
 import GoogleButton from "../../components/auth/GoogleButton"
 import { consentMetadata } from "../../lib/signupConsent"
+import { USERNAME_MIN, cleanUsername, usernameAvailable } from "../../lib/username"
 import { parsePasswordIssue, passwordIssueCode, passwordIssueText } from "../../lib/authErrors"
 import CaptchaBox from "../../components/auth/CaptchaBox"
 import { captchaEnabled, captchaOptions, CAPTCHA_PENDING_MESSAGE } from "../../lib/captcha"
@@ -119,6 +120,10 @@ export default function SignupPage() {
       fail("fill_all", t("signup.error_fill_all"))
       return
     }
+    if (cleanUsername(username).length < USERNAME_MIN) {
+      fail("username_short", t("profile.username_too_short"))
+      return
+    }
     if (isDisposableEmail(email)) {
       fail("disposable_email", "No se admiten correos temporales ni desechables. Usa un correo real al que tengas acceso.")
       return
@@ -153,6 +158,14 @@ export default function SignupPage() {
     track("signup_submit")
     setLoading(true)
 
+    // Nombre de usuario ya cogido (13/12/2026): se avisa aquí, antes de crear la cuenta. Antes la cuenta se creaba igual y el
+    // nombre se perdía en silencio (o salía un error de la base de datos en inglés al confirmar la edad).
+    if ((await usernameAvailable(supabase, username)) === false) {
+      setLoading(false)
+      fail("username_taken", t("profile.username_taken"))
+      return
+    }
+
     const { data, error: signUpError } = await supabase.auth.signUp({
       email,
       password,
@@ -164,7 +177,7 @@ export default function SignupPage() {
         // La aceptación de términos y la edad (la casilla y la fecha son obligatorias arriba) se apuntan
         // aquí también: sin sesión no se puede escribir en profiles, y así no se pierde. Al entrar por
         // primera vez, /confirm-age la pasa al perfil sin volver a preguntar.
-        data: { username, country, gender, ...consentMetadata(bd.getFullYear()) },
+        data: { username: cleanUsername(username), country, gender, ...consentMetadata(bd.getFullYear()) },
         // El enlace del correo de confirmación abre la web en el navegador (a menudo en otra pestaña o aplicación, donde no queda ciudad
         // recordada): para quien se registró desde Madrid, que lleve a la portada de Madrid y no a la de Barcelona (16/11/2026). En
         // Barcelona no se pasa nada: se mantiene el comportamiento de siempre (la URL del sitio en Supabase). Si Supabase no tuviera
@@ -203,7 +216,7 @@ export default function SignupPage() {
     if (data.user) {
       await supabase.from("profiles").upsert({
         id: data.user.id,
-        username: username.toLowerCase().trim(),
+        username: cleanUsername(username),
         gender: gender || null,
         // Se guarda también en profiles (no solo en los metadatos de auth) para que la ficha de
         // usuario en /admin/users pueda mostrarlo.
@@ -440,4 +453,4 @@ export default function SignupPage() {
       <BottomNav />
     </>
   )
-}
+}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { supabase } from "./supabase"
 import { cityOfClub, type CityKey } from "./cities"
+import { track } from "./track"
 
 // Historias de 24 horas de los locales (28/11/2026, supabase/142_historias.sql). Las sube el local desde /mi-club; se ven en
 // su ficha, en la fila «Ahora en los locales» de la portada y como un anillo en su punto del mapa.
@@ -172,4 +173,21 @@ export async function fetchStoryLikeCounts(storyIds: number[]): Promise<Map<numb
   if (error || !data) return out
   for (const r of data as { story_id: number }[]) out.set(r.story_id, (out.get(r.story_id) || 0) + 1)
   return out
+}
+
+// ── Visualizaciones (13/12/2026, supabase/171) ──────────────────────────────────────────────────────────────────────────
+// Cada historia que se abre y carga se anota una vez por carga de página como «story_view» en la analítica (sin guardar nada
+// en el móvil). El dueño ve en «Mi club» cuántas personas distintas la han visto (sin contar las suyas). Nadie más.
+const viewed = new Set<number>()
+export function trackStoryView(story: Pick<Story, "id" | "club_id">, clubName?: string): void {
+  if (viewed.has(story.id)) return
+  viewed.add(story.id)
+  track("story_view", { itemType: "story", itemId: story.id, itemName: clubName, meta: { club_id: story.club_id } })
+}
+
+/** Personas distintas que han visto cada historia del local. null si no se puede saber (falta el SQL 171 o no es su local). */
+export async function fetchStoryViewCounts(clubId: number): Promise<Map<number, number> | null> {
+  const { data, error } = await supabase.rpc("owner_story_views", { p_club_id: clubId })
+  if (error || !Array.isArray(data)) return null
+  return new Map((data as { story_id: number; views: number }[]).map((r) => [Number(r.story_id), Number(r.views) || 0]))
 }

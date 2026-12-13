@@ -111,7 +111,7 @@
     "signing_in": "Logging in...",
     "new": "New to Noctua? Sign up",
     "forgot": "Forgot your password?",
-    "errorCredentials": "Wrong email or password.",
+    "errorCredentials": "Wrong email or password. If you created your account with Google, use «Continue with Google».",
     "errorNotConfirmed": "Confirm your email: we sent you a link when you signed up.",
     "errorTooMany": "Too many attempts. Wait a moment and try again."
   },
@@ -145,7 +145,17 @@
     "pwNeedSymbol": "a symbol (for example ! ? # $)",
     "error_password_sets": "Your password needs to include {list}.",
     "error_password_min": "Your password must be at least {n} characters long.",
-    "error_password_pwned": "That password is too common or has appeared in data leaks. Please choose another one."
+    "error_password_pwned": "That password is too common or has appeared in data leaks. Please choose another one.",
+    "googleBusy": "Opening Google…",
+    "googleError": "Couldn't open Google. Check your connection and try again.",
+    "googleInAppTitle": "Google doesn't allow signing in from {app}",
+    "googleInAppIos": "Tap ··· at the top right and choose «Open in browser». You can also use your email.",
+    "googleInAppAndroid": "Open it in Chrome with the button below (or tap ⋮ and «Open in browser»). You can also use your email.",
+    "openInChrome": "Open in Chrome",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "inAppGeneric": "this app",
+    "googleCancelled": "Signing in with Google wasn't completed. You can try again whenever you like."
   },
   "clubs": {
     "title": "Clubs",
@@ -1890,7 +1900,8 @@
     "checkOne": "Tick the box to continue.",
     "title": "Before you continue",
     "body": "To use Noctua we need you to confirm the following.",
-    "continue": "Continue"
+    "continue": "Continue",
+    "saveError": "Couldn't save. Check your connection and try again."
   },
   "ownerPortal": {
     "kicker": "Club portal",
@@ -2145,7 +2156,7 @@
     "priceAdd": "Another",
     "priceRemove": "Remove",
     "priceMax": "Up to {n} prices.",
-    "priceHint": "Type just the number (10) or something like «from 8 €». Rows without a price are not saved.",
+    "priceHint": "Type just the number (10). If the price varies, tap «from» and enter the cheapest. Rows without a price are not saved.",
     "priceIdeas_drinks": "Mixed drink|Beer|Soft drink|Shot|Water|Cocktail",
     "priceIdeas_bottles": "Bottle|Table with bottle|Champagne bottle",
     "priceIdeas_shisha": "Shisha|Bowl refill",
@@ -2159,7 +2170,10 @@
     "ageMin": "Minimum age",
     "ageMinHint": "Shown on your page as “18+”. Leave it empty if there isn't one.",
     "ticketsUrl": "Tickets link",
-    "ticketsUrlHint": "If you sell tickets online. With a link, your page shows a “Tickets” button."
+    "ticketsUrlHint": "If you sell tickets online. With a link, your page shows a “Tickets” button.",
+    "priceFrom": "from",
+    "priceFromAria": "«From» price: tick it if it varies (by brand, spirit…)",
+    "storyViews": "Seen by {n} people"
   },
   "ownerInbox": {
     "title": "Messages with Noctua",
@@ -2408,7 +2422,8 @@
     "bannerSub": "One tap from your home screen, no searching for us every time.",
     "bannerClose": "Close",
     "essentialsTitle": "Keep the essentials one tap away",
-    "essentialsBody": "Install Noctua and open it from your home screen when you need it: an open pharmacy, emergency care, a taxi or a supermarket, without searching for us in the browser."
+    "essentialsBody": "Install Noctua and open it from your home screen when you need it: an open pharmacy, emergency care, a taxi or a supermarket, without searching for us in the browser.",
+    "inApp": "You can't install from here: open Noctua in Chrome or Safari (tap ··· or ⋮ and «Open in browser») and install it there."
   },
   "notices": {
     "closedTonight": "We're closed tonight",
@@ -2802,7 +2817,7 @@
     "closed": "Closed",
     "faq": "Questions for the venue",
     "getThere": "Getting there and back",
-    "nearby": "Nearby and open",
+    "nearby": "Supermarket, food and cash machine",
     "wrong": "Something wrong? Let us know",
     "yours": "Is this your venue?",
     "followHint": "We'll tell you if the hours change or there's a promo",
@@ -2825,6 +2840,10 @@
     "organizer": "Are you organising this event?",
     "moreAt": "More at {name}",
     "calendar": "Calendar",
-    "yes": "Yes"
+    "yes": "Yes",
+    "todayShort": "Today",
+    "nearbySub": "The closest ones to the venue, on foot",
+    "weekHours": "Opening hours this week",
+    "todayHours": "Today's hours"
   }
 }

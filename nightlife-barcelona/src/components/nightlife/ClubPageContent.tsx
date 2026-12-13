@@ -10,7 +10,7 @@ import Image from "../ui/SafeImage" // <Image> que nunca deja una foto rota
 import { useLanguage } from "../../context/LanguageContext"
 import { useClubText } from "../../lib/useClubText"
 import { textItems, useTranslatedTexts } from "../../lib/useTranslatedTexts"
-import { displayPrice } from "../../lib/clubDisplay"
+import { displayPrice, shortPrice } from "../../lib/clubDisplay"
 import { clubSummary as intlClubSummary } from "../../lib/intl/clubText"
 import { isIntlLang } from "../../lib/intl/lang"
 import { track } from "../../lib/track"
@@ -47,7 +47,7 @@ import { toDateLocale } from "../../lib/dateLocale"
 import { clubSummary } from "../../lib/clubSummary"
 import { safeUrl } from "../../lib/safeUrl"
 import { ticketHref } from "../../lib/affiliate"
-import CinePass, { type PassAction, type PassFact } from "./cine/CinePass"
+import CinePass, { MeterBlocks, type PassAction, type PassFact, type PassMeter } from "./cine/CinePass"
 import CineSection from "./cine/CineSection"
 import { cineFont } from "./cine/cineFont"
 import { nameVars } from "./cine/nameSize"
@@ -494,26 +494,33 @@ export default function ClubPageContent({
     ? tonight.range ||
       (kind === "closedTonight" ? t("attendance.closedTonight") : kind === "variable" ? t("tonightPass.variable") : kind === "tempClosed" ? t("clubPage.tempClosed") : null)
     : null
-  const progress = (() => {
-    if (kind !== "open" || !tonight?.range || clockMin == null) return null
+  const hasHours = typeof club.hours === "string" && club.hours.trim() !== ""
+  // La noche por horas (13/12/2026): un bloque por hora entre abrir y cerrar; si está abierto, las pasadas y la de ahora en ámbar.
+  // Antes era una barra con una bolita y la hora encima, y parecía que se podía arrastrar.
+  const meter: PassMeter | null = (() => {
+    if ((kind !== "open" && kind !== "opens") || !tonight?.range || clockMin == null) return null
     const [a, b] = tonight.range.split(/[–-]/).map((x) => toMinutes(x))
     if (a == null || b == null) return null
     const end = b <= a ? b + 1440 : b
+    const len = end - a
+    const step = len > 16 * 60 ? 120 : 60
+    const blocks = Math.max(1, Math.ceil(len / step))
+    if (kind === "opens") return { blocks, done: 0, current: null }
     const cur = clockMin < a ? clockMin + 1440 : clockMin
     if (cur > end) return null
-    const pct = Math.min(97, Math.max(3, ((cur - a) / (end - a)) * 100))
-    const hh = String(Math.floor(clockMin / 60)).padStart(2, "0")
-    const mm = String(clockMin % 60).padStart(2, "0")
-    return { pct, label: `${hh}:${mm}` }
+    const index = Math.min(blocks - 1, Math.floor((cur - a) / step))
+    return { blocks, done: index, current: { index, frac: (cur - a - index * step) / step } }
   })()
   const statusLine =
     kind === "opens"
       ? [opensIn, tonight?.range ? null : tonight?.at ? t("tonightPass.opensAt").replace("{time}", tonight.at) : null].filter(Boolean).join(" · ") || null
       : kind === "closedTonight"
-        ? t("tonightPass.seeWeek")
+        ? hasHours
+          ? null
+          : t("tonightPass.seeWeek")
         : kind === "variable"
           ? t("tonightPass.variableHint")
-          : kind === "open" && !progress
+          : kind === "open"
             ? closesIn
             : null
 
@@ -544,7 +551,13 @@ export default function ClubPageContent({
     (priceText || isAdmin) && {
       key: "entry",
       label: t("tonightPass.entry"),
-      value: isAdmin ? <InlineEditText table="clubs" id={club.id} field="price" value={club.price} emptyLabel="añadir precio" /> : priceText,
+      value: isAdmin ? (
+        <InlineEditText table="clubs" id={club.id} field="price" value={club.price} emptyLabel="añadir precio" />
+      ) : typeof priceText === "string" ? (
+        shortPrice(priceText, 26)
+      ) : (
+        priceText
+      ),
     },
     drinkFrom && { key: "drinks", label: t("cine.drinks"), value: t("cine.from").replace("{price}", formatPrice(drinkFrom, toDateLocale(locale))) },
     (minAge || isAdmin) && {
@@ -554,6 +567,9 @@ export default function ClubPageContent({
     },
     dress && { key: "dress", label: t("clubPage.fDresscode"), value: dressCodeLabel(dress, t) },
   ].filter(Boolean) as PassFact[]
+
+  // La entrada entera debajo de las casillas cuando no cabe en la suya (13/12/2026: un precio largo ocupaba medio pase).
+  const entryNote = !isAdmin && typeof priceText === "string" && shortPrice(priceText, 26) !== priceText.trim() ? priceText : null
 
   const ticketAction: PassAction | null = ticketUrl
     ? { key: "tickets", href: ticketHref(ticketUrl) || ticketUrl, label: t("tonightPass.tickets"), icon: "ticket", external: true, onClick: () => trackClick("tickets_click", { host: outboundHost(ticketUrl) }) }
@@ -584,7 +600,8 @@ export default function ClubPageContent({
     date === nightIso ? t("nav.tonight") : cap(new Date(`${date}T12:00:00`).toLocaleDateString(toDateLocale(locale), { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, ""))
 
   const vibeBars = vibeLevel === "lleno" ? 5 : vibeLevel === "animado" ? 3 : 2
-  const hasSocial = !!(instagram || club.tiktok || club.twitter || club.website || club.email)
+  // La web no cuenta aquí (13/12/2026): ya sale como botón en el pase y en «Síguelos» salía repetida. Quien edita la sigue viendo abajo.
+  const hasSocial = !!(instagram || club.tiktok || club.twitter || club.email)
   const footLinks = (
     <p className="flex flex-wrap justify-between gap-x-4 gap-y-2 text-[13px]">
       <a href={"/contact?type=report_issue&subject=" + encodeURIComponent("Reporte: " + club.name)} className="text-[#8f8a9f] hover:text-[#f6f4fa]">
@@ -597,7 +614,8 @@ export default function ClubPageContent({
   )
 
   // Barra fija del móvil: aparece cuando el pase sale de la pantalla. El precio (o el nombre) y la acción principal.
-  const barTitle = priceText && typeof priceText === "string" ? t("cine.entryBar").replace("{price}", priceText) : club.name
+  // Precio corto en la barra (13/12/2026): «Entrada: 30€ onl…» → «Entrada: 30€ online».
+  const barTitle = priceText && typeof priceText === "string" ? t("cine.entryBar").replace("{price}", shortPrice(priceText, 16)) : club.name
   const barSub =
     kind === "open" && tonight?.at
       ? t("tonightPass.openUntil").replace("{time}", tonight.at)
@@ -627,14 +645,6 @@ export default function ClubPageContent({
 
         <div className="pointer-events-none relative mx-auto flex h-full max-w-[1280px] flex-col px-4 lg:px-10">
           <div className="pointer-events-auto flex items-start justify-end gap-2.5 pt-4 lg:items-center lg:pt-6">
-            <div className="mr-auto hidden lg:block">
-              {club.neighborhood && (
-                <Link href={areaHref(club.neighborhood)} className="cine-glass flex h-11 items-center gap-2 rounded-full px-4 text-sm font-bold text-[#f6f4fa]">
-                  <Icon name="back" className="h-4 w-4" />
-                  {club.neighborhood}
-                </Link>
-              )}
-            </div>
             <div className="flex flex-col items-end gap-2.5 lg:flex-row-reverse lg:items-center">
               <div className="flex gap-2.5">
                 <button type="button" onClick={shareClub} aria-label={t("clubPage.share")} className="cine-glass flex h-11 w-11 items-center justify-center rounded-full text-[#f6f4fa]">
@@ -655,7 +665,8 @@ export default function ClubPageContent({
                   <p role="status" className={`cine-glass inline-flex items-center gap-2 rounded-full !border py-2 pl-3 pr-3.5 text-[13px] lg:text-sm ${toneBorder[heroStatus.tone]}`}>
                     <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${toneDot[heroStatus.tone]}`} />
                     <strong className="text-[#f6f4fa]">{heroStatus.strong}</strong>
-                    {heroStatus.rest && <span className="text-[#b9b5c6]">· {heroStatus.rest}</span>}
+                    {/* En el móvil el pase, justo debajo, ya dice cuánto queda: aquí solo «Abierto ahora». */}
+                    {heroStatus.rest && <span className="text-[#b9b5c6] max-lg:hidden">· {heroStatus.rest}</span>}
                   </p>
                 )}
                 {club.trending && (
@@ -719,18 +730,26 @@ export default function ClubPageContent({
 
       <div className="relative mx-auto max-w-[1280px] lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-14 lg:px-10">
         {/* PASE DE ESTA NOCHE: flota sobre la portada en el móvil; columna fija a la derecha en el ordenador. */}
-        <aside className="relative z-10 mx-3 -mt-14 max-lg:[&:not(:has([role=region]))]:mt-0 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:-mt-[200px]">
+        <aside className="relative z-10 mx-3 -mt-14 max-lg:[&:not(:has([role=region]))]:mt-0 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:-mt-[200px] lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:[scrollbar-width:none]">
           <CinePass
             passRef={passRef}
             ariaLabel={t("nav.tonight")}
-            dayLabel={nightName ? t("cine.today").replace("{day}", nightName) : null}
-            range={passRange}
-            statusLine={statusLine}
-            progress={progress}
+            // El horario de hoy va en su propia sección, encima de «Sobre el local» (13/12/2026, lo pidió Jordi); en el pase queda
+            // el desplegable de la semana.
+            dayLabel={null}
+            range={null}
+            statusLine={null}
+            meter={null}
             facts={facts}
+            factsNote={entryNote ? <><strong className="font-bold text-[#f6f4fa]">{t("tonightPass.entry")}:</strong> {entryNote}</> : null}
             primary={primary}
             secondary={secondary}
             follow={<FavoriteButton itemType="club" itemId={club.id} variant="cine" />}
+            // El horario de la semana va plegado en el pase, bajo el de hoy (13/12/2026: la sección propia ocupaba demasiado).
+            // Si hoy no abre, sale ya desplegado: es lo que se viene a mirar.
+            week={hasHours ? <ClubHoursWeek clubId={club.id} hours={club.hours} openDays={club.open_days} isAdmin={isAdmin} variant="compact" /> : null}
+            weekLabel={t("cine.weekHours")}
+            weekOpen={kind === "closedTonight"}
           />
           <div className="mt-4 hidden px-2 lg:block">{footLinks}</div>
         </aside>
@@ -854,67 +873,6 @@ export default function ClubPageContent({
             <NoctuaPromo clubId={club.id} slug={club.slug} variant="cine" />
           </div>
 
-          {/* REGISTRO: solo lo ve quien no tiene sesión; quien acaba de crear la cuenta ve aquí su primer reto. */}
-          <div className="-mx-5 pt-12 empty:hidden lg:mx-0 [&>section]:mt-0">
-            <JoinNoctuaCard kind="club" itemId={club.id} name={club.name} />
-            <WelcomeChallenge />
-          </div>
-
-          {/* SOBRE EL LOCAL: su descripción (o, sin ella, un resumen con sus datos, que también lee Google) y lo que tiene. */}
-          <CineSection id="sobre" title={t("cine.about")}>
-            <p className={`text-[15px] leading-[1.55] text-[#d8d4e2] lg:text-base ${canCollapse && !aboutOpen ? "line-clamp-4 lg:line-clamp-none" : ""}`}>
-              {club.description || isAdmin ? (
-                <InlineEditText table="clubs" id={club.id} field="description" value={isAdmin ? club.description : tr.description ?? club.description} multiline emptyLabel="añadir descripción" />
-              ) : (
-                summary
-              )}
-            </p>
-            {!club.description && isAdmin && <p className="mt-3 text-xs leading-relaxed text-zinc-500">Sin descripción, el público ve: {summary}</p>}
-            {canCollapse && (
-              <button type="button" onClick={() => setAboutOpen((v) => !v)} aria-expanded={aboutOpen} className="mt-2 text-sm font-bold text-[#f5a54a] hover:underline lg:hidden">
-                {aboutOpen ? t("clubPage.readLess") : t("clubPage.readMore")}
-              </button>
-            )}
-            {(featureCount > 0 || isAdmin) && (
-              <div className="mt-4 empty:hidden">
-                <ClubFeatures club={club} capacity={capacity} isAdmin={isAdmin} variant="chips" />
-              </div>
-            )}
-            {/* Normas swinger: solo si el local está marcado como tal y tiene las normas escritas. */}
-            {!!club.swinger_friendly && !!club.swinger_rules && (
-              <div className="cine-card mt-4 p-4 lg:p-5">
-                <p className="flex items-center gap-2 text-sm font-bold text-ink">
-                  <Icon name="shield" className="h-4 w-4 text-brand-soft" /> {t("clubPage.swingerRulesTitle")}
-                </p>
-                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-zinc-200">{club.swinger_rules}</p>
-              </div>
-            )}
-          </CineSection>
-
-          {/* OPINIONES: las de Noctua (con las respuestas del local) y las de Google. */}
-          <CineSection id="opiniones" auto title={t("clubPage.tabReviews")}>
-            <ReviewsBlock
-              venueType="club"
-              venueId={club.id}
-              isOwner={!!userId && club.owner_user_id === userId}
-              google={
-                <ClubReviews clubId={club.id} rating={displayRating} count={reviewCount} embedded mapsUrl={googleMapsReviewsUrl(club.name, club.address, club.google_place_id)} />
-              }
-            />
-          </CineSection>
-
-          {/* FOTOS: desde la segunda (la primera es la portada). Sin más fotos, no sale. */}
-          <div className="pt-12 empty:hidden lg:pt-16">
-            <ClubGallery mosaic coverAbove images={allImages} name={club.name} />
-          </div>
-
-          {/* LA CARTA: los precios que pone el local en «Mi club». */}
-          {priceItems.length > 0 && (
-            <CineSection id="carta" title={t("cine.menu")}>
-              <ClubPriceList items={priceItems} variant="tabs" />
-            </CineSection>
-          )}
-
           {/* PRÓXIMAS NOCHES: las semanales y las de fecha, de hoy en adelante. */}
           <CineSection
             id="noches"
@@ -976,14 +934,116 @@ export default function ClubPageContent({
             </ul>
           </CineSection>
 
-          {/* HORARIO: la semana entera; la noche de hoy, en ámbar. */}
-          {typeof club.hours === "string" && club.hours.trim() && (
-            <CineSection id="horario" title={t("club.hours")}>
-              <ClubHoursWeek clubId={club.id} hours={club.hours} openDays={club.open_days} isAdmin={isAdmin} variant="grid" />
+          {/* HORARIO DE HOY (13/12/2026): encima de «Sobre el local». La noche de hoy, sus horas, si está abierto y, si abre hoy, la
+              noche por horas. La semana entera está en el desplegable del pase. Se decide en el navegador (depende de la hora): hasta
+              entonces no sale. */}
+          {(hasHours || statusLine) && (
+            <CineSection id="hoy" auto title={t("cine.todayHours")}>
+              {nightName && (passRange || statusLine) && (
+                <div data-cine-item className="cine-card flex items-start gap-3.5 px-4 py-3.5 lg:px-5 lg:py-4">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#f5a54a]/[0.12] text-[#f5a54a] ring-1 ring-[#f5a54a]/25">
+                    <Icon name="clock" className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="text-[15px] font-extrabold leading-tight text-[#f6f4fa]">{cap(nightName)}</span>
+                      {passRange && <span className="font-display shrink-0 text-right text-[16px] font-semibold tabular-nums text-[#f6f4fa] lg:text-lg">{passRange}</span>}
+                    </span>
+                    {heroStatus && (
+                      <span className="mt-1 flex items-start gap-1.5 text-[13px] leading-snug text-[#b9b5c6]">
+                        <span aria-hidden="true" className={`mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full ${toneDot[heroStatus.tone]}`} />
+                        <span>
+                          <strong className="font-bold text-[#f6f4fa]">{heroStatus.strong}</strong>
+                          {heroStatus.rest && <> · {heroStatus.rest}</>}
+                        </span>
+                      </span>
+                    )}
+                    {meter && <MeterBlocks meter={meter} className="mt-3" />}
+                    {!heroStatus && statusLine && <span className="mt-1 block text-[13px] text-[#ffcf8f]">{statusLine}</span>}
+                  </span>
+                </div>
+              )}
             </CineSection>
           )}
 
-          {/* PREGUNTAS AL LOCAL: las que escribe el local en «Mi club», la promo del día y las condiciones de entrada gratis. */}
+          {/* SOBRE EL LOCAL: su descripción (o, sin ella, un resumen con sus datos, que también lee Google) y lo que tiene. */}
+          <CineSection id="sobre" title={t("cine.about")}>
+            <p className={`text-[15px] leading-[1.55] text-[#d8d4e2] lg:text-base ${canCollapse && !aboutOpen ? "line-clamp-4 lg:line-clamp-none" : ""}`}>
+              {club.description || isAdmin ? (
+                <InlineEditText table="clubs" id={club.id} field="description" value={isAdmin ? club.description : tr.description ?? club.description} multiline emptyLabel="añadir descripción" />
+              ) : (
+                summary
+              )}
+            </p>
+            {!club.description && isAdmin && <p className="mt-3 text-xs leading-relaxed text-zinc-500">Sin descripción, el público ve: {summary}</p>}
+            {canCollapse && (
+              <button type="button" onClick={() => setAboutOpen((v) => !v)} aria-expanded={aboutOpen} className="mt-2 text-sm font-bold text-[#f5a54a] hover:underline lg:hidden">
+                {aboutOpen ? t("clubPage.readLess") : t("clubPage.readMore")}
+              </button>
+            )}
+            {(featureCount > 0 || isAdmin) && (
+              <div className="mt-4 empty:hidden">
+                <ClubFeatures club={club} capacity={capacity} isAdmin={isAdmin} variant="chips" />
+              </div>
+            )}
+            {/* Normas swinger: solo si el local está marcado como tal y tiene las normas escritas. */}
+            {!!club.swinger_friendly && !!club.swinger_rules && (
+              <div className="cine-card mt-4 p-4 lg:p-5">
+                <p className="flex items-center gap-2 text-sm font-bold text-ink">
+                  <Icon name="shield" className="h-4 w-4 text-brand-soft" /> {t("clubPage.swingerRulesTitle")}
+                </p>
+                <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-zinc-200">{club.swinger_rules}</p>
+              </div>
+            )}
+          </CineSection>
+
+          {/* LA CARTA: los precios que pone el local en «Mi club». */}
+          {priceItems.length > 0 && (
+            <CineSection id="carta" title={t("cine.menu")}>
+              <ClubPriceList items={priceItems} variant="tabs" />
+            </CineSection>
+          )}
+
+          {/* FOTOS: desde la segunda (la primera es la portada). Sin más fotos, no sale. */}
+          <div className="pt-12 empty:hidden lg:pt-16">
+            <ClubGallery mosaic coverAbove images={allImages} name={club.name} />
+          </div>
+
+          {/* REGISTRO: solo lo ve quien no tiene sesión; quien acaba de crear la cuenta ve aquí su primer reto. */}
+          <div className="-mx-5 pt-12 empty:hidden lg:mx-0 [&>section]:mt-0">
+            <JoinNoctuaCard kind="club" itemId={club.id} name={club.name} />
+            <WelcomeChallenge />
+          </div>
+
+          {/* LLEGAR Y VOLVER: el mapa (abre la ruta), metro, Nitbus, taxi y lo que hay alrededor. */}
+          <CineSection id="llegar" title={t("cine.getThere")}>
+            <div className={`cine-card overflow-hidden ${hasCoords ? "lg:grid lg:grid-cols-2" : ""}`}>
+              {hasCoords && (
+                <a href={directionsUrl || undefined} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("directions_click")} className="relative block h-[180px] overflow-hidden bg-[#100e17] lg:h-auto lg:min-h-[260px]" aria-label={t("clubPage.directions")}>
+                  {/* ClubMap trae su propia altura (220 px) y esquinas: aquí llena la mitad de la tarjeta. */}
+                  <div className="pointer-events-none absolute inset-0 [&>div]:!h-full [&>div]:!min-h-0 [&>div]:!rounded-none">
+                    <ClubMap latitude={club.latitude} longitude={club.longitude} name={club.name} />
+                  </div>
+                  {club.address && <span className="absolute left-3 right-3 top-3 truncate rounded-[10px] bg-[rgba(8,7,13,0.75)] px-2.5 py-1.5 text-[11px] font-bold text-[#f6f4fa] lg:right-auto lg:text-xs">{club.address}</span>}
+                </a>
+              )}
+              <div className="p-4 lg:p-5">
+                <ClubTransport club={club} />
+                <NearbyVenuesSheet compact excludeClubId={club.id} venueType="club" venueId={club.id} name={club.name} latitude={club.latitude} longitude={club.longitude} />
+              </div>
+            </div>
+          </CineSection>
+
+          {/* SÚPER, COMIDA Y CAJERO: el más cercano de cada uno al local. Antes se llamaba «Cerca y abierto» y parecía una lista de
+              locales parecidos (13/12/2026): ahora el título y cada fila dicen qué es. Sin ninguno cerca, no sale. */}
+          {hasCoords && (
+            <CineSection id="cerca" auto title={t("cine.nearby")} sub={t("cine.nearbySub")}>
+              <NearbyEssentials latitude={Number(club.latitude)} longitude={Number(club.longitude)} variant="cards" />
+            </CineSection>
+          )}
+
+          {/* PREGUNTAS AL LOCAL: las que escribe el local en «Mi club», la promo del día y las condiciones de entrada gratis. Junto a
+              las opiniones (13/12/2026). */}
           {faqs.length > 0 && (
             <CineSection id="preguntas" title={t("cine.faq")}>
               <div className="-mt-2">
@@ -1007,31 +1067,18 @@ export default function ClubPageContent({
             </CineSection>
           )}
 
-          {/* LLEGAR Y VOLVER: el mapa (abre la ruta), metro, Nitbus, taxi y lo que hay alrededor. */}
-          <CineSection id="llegar" title={t("cine.getThere")}>
-            <div className={`cine-card overflow-hidden ${hasCoords ? "lg:grid lg:grid-cols-2" : ""}`}>
-              {hasCoords && (
-                <a href={directionsUrl || undefined} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("directions_click")} className="relative block h-[180px] overflow-hidden bg-[#100e17] lg:h-auto lg:min-h-[260px]" aria-label={t("clubPage.directions")}>
-                  {/* ClubMap trae su propia altura (220 px) y esquinas: aquí llena la mitad de la tarjeta. */}
-                  <div className="pointer-events-none absolute inset-0 [&>div]:!h-full [&>div]:!min-h-0 [&>div]:!rounded-none">
-                    <ClubMap latitude={club.latitude} longitude={club.longitude} name={club.name} />
-                  </div>
-                  {club.address && <span className="absolute left-3 right-3 top-3 truncate rounded-[10px] bg-[rgba(8,7,13,0.75)] px-2.5 py-1.5 text-[11px] font-bold text-[#f6f4fa] lg:right-auto lg:text-xs">{club.address}</span>}
-                </a>
-              )}
-              <div className="p-4 lg:p-5">
-                <ClubTransport club={club} />
-                <NearbyVenuesSheet compact excludeClubId={club.id} venueType="club" venueId={club.id} name={club.name} latitude={club.latitude} longitude={club.longitude} />
-              </div>
-            </div>
+          {/* OPINIONES: las de Noctua (con las respuestas del local) y las de Google. Al final (13/12/2026): antes salían de lo
+              primero y lo que decide la noche (horario, entrada, cómo llegar) quedaba debajo. */}
+          <CineSection id="opiniones" auto title={t("clubPage.tabReviews")}>
+            <ReviewsBlock
+              venueType="club"
+              venueId={club.id}
+              isOwner={!!userId && club.owner_user_id === userId}
+              google={
+                <ClubReviews clubId={club.id} rating={displayRating} count={reviewCount} embedded mapsUrl={googleMapsReviewsUrl(club.name, club.address, club.google_place_id)} />
+              }
+            />
           </CineSection>
-
-          {/* CERCA Y ABIERTO: el súper, la comida y el cajero más cercanos. Sin ninguno cerca, no sale. */}
-          {hasCoords && (
-            <CineSection id="cerca" auto title={t("cine.nearby")}>
-              <NearbyEssentials latitude={Number(club.latitude)} longitude={Number(club.longitude)} variant="cards" />
-            </CineSection>
-          )}
 
           {/* SÍGUELOS: sus redes, su web y su correo. Quien edita ve aquí los campos para ponerlos. */}
           {(hasSocial || isAdmin) && (
@@ -1046,7 +1093,7 @@ export default function ClubPageContent({
                 twitter={club.twitter}
                 xEnabled={"twitter" in club}
                 website={club.website}
-                showWebsite
+                showWebsite={isAdmin}
                 // Correo (SQL 166): solo cuando la columna ya existe, para no guardar en una que falte.
                 email={club.email}
                 emailEnabled={"email" in club}

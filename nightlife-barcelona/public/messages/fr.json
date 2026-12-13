@@ -111,7 +111,7 @@
     "signing_in": "Connexion...",
     "new": "Nouveau sur Noctua ? Créer un compte",
     "forgot": "Mot de passe oublié ?",
-    "errorCredentials": "E-mail ou mot de passe incorrect.",
+    "errorCredentials": "E-mail ou mot de passe incorrect. Si tu as créé ton compte avec Google, utilise « Continuer avec Google ».",
     "errorNotConfirmed": "Confirmez votre e-mail : nous vous avons envoyé un lien à l’inscription.",
     "errorTooMany": "Trop de tentatives. Patientez un instant et réessayez."
   },
@@ -145,7 +145,17 @@
     "pwNeedSymbol": "un symbole (par exemple ! ? # $)",
     "error_password_sets": "Le mot de passe doit contenir {list}.",
     "error_password_min": "Le mot de passe doit contenir au moins {n} caractères.",
-    "error_password_pwned": "Ce mot de passe est trop courant ou a fuité lors de piratages. Choisis-en un autre."
+    "error_password_pwned": "Ce mot de passe est trop courant ou a fuité lors de piratages. Choisis-en un autre.",
+    "googleBusy": "Ouverture de Google…",
+    "googleError": "Impossible d'ouvrir Google. Vérifie ta connexion et réessaie.",
+    "googleInAppTitle": "Google ne permet pas de se connecter depuis {app}",
+    "googleInAppIos": "Touche ··· en haut à droite et choisis « Ouvrir dans le navigateur ». Tu peux aussi utiliser ton e-mail.",
+    "googleInAppAndroid": "Ouvre-la dans Chrome avec le bouton ci-dessous (ou touche ⋮ et « Ouvrir dans le navigateur »). Tu peux aussi utiliser ton e-mail.",
+    "openInChrome": "Ouvrir dans Chrome",
+    "copyLink": "Copier le lien",
+    "linkCopied": "Lien copié",
+    "inAppGeneric": "cette app",
+    "googleCancelled": "La connexion avec Google n'a pas abouti. Tu peux réessayer quand tu veux."
   },
   "clubs": {
     "title": "Clubs",
@@ -1821,7 +1831,8 @@
     "checkOne": "Coche la case pour continuer.",
     "title": "Avant de continuer",
     "body": "Pour utiliser Noctua, nous avons besoin que tu confirmes ce qui suit.",
-    "continue": "Continuer"
+    "continue": "Continuer",
+    "saveError": "Impossible d'enregistrer. Vérifie ta connexion et réessaie."
   },
   "ownerPortal": {
     "kicker": "Espace club",
@@ -2076,7 +2087,7 @@
     "priceAdd": "Autre",
     "priceRemove": "Retirer",
     "priceMax": "{n} prix maximum.",
-    "priceHint": "Écris juste le nombre (10) ou par exemple « dès 8 € ». Les lignes sans prix ne sont pas enregistrées.",
+    "priceHint": "Écris juste le nombre (10). Si le prix varie, touche « dès » et mets le moins cher. Les lignes sans prix ne sont pas enregistrées.",
     "priceIdeas_drinks": "Verre|Bière|Soda|Shot|Eau|Cocktail",
     "priceIdeas_bottles": "Bouteille|Carré VIP avec bouteille|Bouteille de champagne",
     "priceIdeas_shisha": "Chicha|Changement de foyer",
@@ -2090,7 +2101,10 @@
     "ageMin": "Âge minimum",
     "ageMinHint": "S'affiche sur ta fiche comme « +18 ». Laisse vide s'il n'y en a pas.",
     "ticketsUrl": "Lien de billetterie",
-    "ticketsUrlHint": "Si tu vends des billets en ligne. Avec un lien, ta fiche affiche le bouton « Billets »."
+    "ticketsUrlHint": "Si tu vends des billets en ligne. Avec un lien, ta fiche affiche le bouton « Billets ».",
+    "priceFrom": "dès",
+    "priceFromAria": "Prix « dès » : coche-le s'il varie (selon la marque, l'alcool…)",
+    "storyViews": "Vue par {n} personnes"
   },
   "ownerInbox": {
     "title": "Messages avec Noctua",
@@ -2408,7 +2422,8 @@
     "bannerSub": "Un geste depuis ton écran d'accueil, sans nous chercher à chaque fois.",
     "bannerClose": "Fermer",
     "essentialsTitle": "Les essentiels à portée de main",
-    "essentialsBody": "Installe Noctua et ouvre-la depuis ton écran d'accueil quand tu en as besoin : pharmacie de garde, urgences, taxi ou supermarché ouvert, sans nous chercher dans le navigateur."
+    "essentialsBody": "Installe Noctua et ouvre-la depuis ton écran d'accueil quand tu en as besoin : pharmacie de garde, urgences, taxi ou supermarché ouvert, sans nous chercher dans le navigateur.",
+    "inApp": "Impossible d'installer d'ici : ouvre Noctua dans Chrome ou Safari (touche ··· ou ⋮ et « Ouvrir dans le navigateur ») puis installe-la."
   },
   "notices": {
     "closedTonight": "Nous sommes fermés ce soir",
@@ -2802,7 +2817,7 @@
     "closed": "Fermé",
     "faq": "Questions au lieu",
     "getThere": "Y aller et rentrer",
-    "nearby": "Tout près et ouvert",
+    "nearby": "Supérette, à manger et distributeur",
     "wrong": "Une erreur ? Dis-le-nous",
     "yours": "C'est ton établissement ?",
     "followHint": "On te prévient si les horaires changent ou s'il y a une promo",
@@ -2825,6 +2840,10 @@
     "organizer": "Tu organises cet événement ?",
     "moreAt": "Plus à {name}",
     "calendar": "Agenda",
-    "yes": "Oui"
+    "yes": "Oui",
+    "todayShort": "Aujourd'hui",
+    "nearbySub": "Les plus proches du lieu, à pied",
+    "weekHours": "Horaires de la semaine",
+    "todayHours": "Horaires d'aujourd'hui"
   }
 }

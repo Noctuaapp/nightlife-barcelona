@@ -10,6 +10,7 @@ import { useLanguage } from "../../context/LanguageContext"
 import { track } from "../../lib/track"
 import { safeNextPath } from "../../lib/nextPath"
 import { consentComplete, readSignupConsent } from "../../lib/signupConsent"
+import { USERNAME_MIN, cleanUsername, isUsernameTaken, usernameAvailable } from "../../lib/username"
 
 export default function ConfirmAgePage() {
   const router = useRouter()
@@ -54,13 +55,16 @@ export default function ConfirmAgePage() {
       const meta = user.user_metadata as { username?: string; country?: string; gender?: string } | null
       let finalUsername = profile?.username || null
       if (meta?.username && !profile?.username) {
-        await supabase.from("profiles").upsert({
+        const { error: metaError } = await supabase.from("profiles").upsert({
           id: user.id,
-          username: meta.username,
+          username: cleanUsername(meta.username),
           gender: profile?.gender || meta.gender || null,
           country: profile?.country || meta.country || null,
         })
-        finalUsername = meta.username
+        // Solo si se ha guardado de verdad (13/12/2026): si el nombre ya lo tenía otra persona, antes se daba por bueno y la
+        // cuenta se quedaba sin nombre de usuario. Ahora se pide aquí, con el que eligió ya escrito para cambiarlo.
+        if (!metaError) finalUsername = cleanUsername(meta.username)
+        else track("confirm_age_error", { meta: { step: "meta", code: metaError.code || null } })
       }
 
       // Solo se salta esta pantalla si ya aceptó los términos Y tiene la edad guardada (las cuentas
@@ -96,7 +100,7 @@ export default function ConfirmAgePage() {
         // Nombre de usuario ya sugerido (editable): quien entra con Google no lo ha escrito nunca, y
         // pedirlo en blanco es un paso más. Es genérico a propósito: el usuario se enseña en público,
         // así que no se saca del nombre ni del correo de Google.
-        setUsername(`noctambulo${Math.floor(1000 + Math.random() * 9000)}`)
+        setUsername(meta?.username ? cleanUsername(meta.username) : `noctambulo${Math.floor(1000 + Math.random() * 9000)}`)
       }
       setUserId(user.id)
       setChecking(false)
@@ -109,6 +113,10 @@ export default function ConfirmAgePage() {
     setError("")
     if (needsProfile && !username.trim()) {
       setError(t("signup.error_fill_all"))
+      return
+    }
+    if (needsProfile && cleanUsername(username).length < USERNAME_MIN) {
+      setError(t("profile.username_too_short"))
       return
     }
     if (!acceptedTerms || !confirmedAge) {
@@ -129,17 +137,25 @@ export default function ConfirmAgePage() {
     }
     if (!userId) return
     setSaving(true)
+    // Nombre ya cogido: se avisa antes de guardar, en el idioma de la persona (antes salía el error de la base de datos).
+    if (needsProfile && (await usernameAvailable(supabase, username, userId)) === false) {
+      setSaving(false)
+      setError(t("profile.username_taken"))
+      return
+    }
     const { error: upsertError } = await supabase.from("profiles").upsert({
       id: userId,
       terms_accepted_at: new Date().toISOString(),
       birth_year: bd.getFullYear(),
       ...(needsProfile
-        ? { username: username.toLowerCase().trim(), gender: gender || null, country: country || null }
+        ? { username: cleanUsername(username), gender: gender || null, country: country || null }
         : {}),
     })
     setSaving(false)
     if (upsertError) {
-      setError(upsertError.message)
+      // Mensaje entendible en vez del texto técnico de la base de datos; el código va a la analítica para verlo en el admin.
+      setError(isUsernameTaken(upsertError) ? t("profile.username_taken") : t("consent.saveError"))
+      track("confirm_age_error", { meta: { step: "save", code: upsertError.code || null } })
       return
     }
     track("confirm_age_done")

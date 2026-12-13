@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { Smartphone } from "lucide-react"
 import { useLanguage } from "../../context/LanguageContext"
-import { useInstallPrompt } from "../../lib/useInstallPrompt"
+import { installMeta, installStepsText, useInstallPrompt } from "../../lib/useInstallPrompt"
 import { track } from "../../lib/track"
 
 // «Instalar Noctua» siempre a mano (27/10/2026). Hasta ahora el botón de instalar solo salía dentro
@@ -39,11 +39,11 @@ export default function InstallAppButton({ from, variant, onDone, cardClass = ""
 
   if (install.installed || !install.isMobile) return null
 
-  const stepsText = install.isIos ? t("welcome.installIos") : t("install.androidSteps")
+  const stepsText = installStepsText(install, t)
 
   const press = () => {
-    track("install_click", { meta: { from, mode: install.canPrompt ? "prompt" : "steps" } })
-    if (install.canPrompt) {
+    track("install_click", { meta: { from, ...installMeta(install) } })
+    if (install.canPrompt && !install.inApp) {
       install.install(from)
       onDone?.()
     } else {
@@ -116,7 +116,7 @@ export default function InstallAppButton({ from, variant, onDone, cardClass = ""
         <div className="min-w-0 flex-1">
           <h2 className={titleClass}>{title ?? t("welcome.installTitle")}</h2>
           <p className="mt-1.5 text-sm leading-snug text-zinc-400">{body ?? t("install.body")}</p>
-          {install.canPrompt ? (
+          {install.canPrompt && !install.inApp ? (
             <button
               type="button"
               onClick={press}

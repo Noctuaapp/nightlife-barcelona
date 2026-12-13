@@ -66,23 +66,30 @@ export default function SectionHero({
         <div className="absolute inset-0 md:hidden" style={{ background: "linear-gradient(90deg, rgba(10,9,16,0.82) 0%, rgba(10,9,16,0.5) 60%, rgba(10,9,16,0.3) 100%)" }} />
       </div>
 
-      <div className={`relative mx-auto flex max-w-7xl flex-col items-start px-4 pb-6 pt-6 sm:px-6 sm:pb-10 sm:pt-10 lg:pb-12 lg:pt-12 ${tall ? "min-h-[72vh] justify-center" : ""}`}>
+      {/* 13/12/2026: más baja en el móvil. La portada ocupaba media pantalla (título en tres líneas, Noc, texto) y los locales
+          quedaban muy abajo: ahora el título es más pequeño, Noc y el texto de debajo solo salen desde tableta, y lo que se busca
+          (buscador, filtros y resultados) se ve nada más entrar. */}
+      <div className={`relative mx-auto flex max-w-7xl flex-col items-start px-4 pb-4 pt-4 sm:px-6 sm:pb-10 sm:pt-10 lg:pb-12 lg:pt-12 ${tall ? "min-h-[72vh] justify-center" : ""}`}>
         {mascot && (
-          <div aria-hidden="true" className="pointer-events-none absolute bottom-5 right-4 sm:bottom-9 sm:right-8 lg:right-14">
+          <div aria-hidden="true" className={`pointer-events-none absolute bottom-5 right-4 sm:bottom-9 sm:right-8 lg:right-14 ${tall ? "" : "max-sm:hidden"}`}>
             {mascot}
           </div>
         )}
         {switcher}
         {pill && (
-          <p className="mt-5 inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-black/35 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md sm:text-sm">
+          <p className="mt-3.5 inline-flex w-fit items-center gap-2 rounded-full border border-white/15 bg-black/35 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md sm:mt-5 sm:px-3.5 sm:py-1.5 sm:text-sm">
             <span aria-hidden="true" className="live-dot h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)]" />
             {pill}
           </p>
         )}
-        <h1 className={`max-w-3xl break-words font-display text-[1.75rem] leading-[1.04] text-white [text-shadow:0_2px_30px_rgba(0,0,0,0.5)] sm:text-5xl lg:text-6xl ${pill ? "mt-3" : "mt-5"} ${mascot ? "max-md:pr-24" : ""}`}>
+        <h1
+          className={`max-w-3xl break-words font-display leading-[1.06] text-white [text-shadow:0_2px_30px_rgba(0,0,0,0.5)] sm:text-5xl lg:text-6xl ${
+            tall ? "text-[1.75rem]" : "text-[1.4rem]"
+          } ${pill ? "mt-2 sm:mt-3" : "mt-3.5 sm:mt-5"} ${mascot ? (tall ? "max-md:pr-24" : "sm:max-md:pr-24") : ""}`}
+        >
           {title}
         </h1>
-        {subtitle && <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-200 sm:text-base">{subtitle}</p>}
+        {subtitle && <p className={`mt-3 max-w-xl text-sm leading-relaxed text-zinc-200 sm:block sm:text-base ${tall ? "" : "hidden"}`}>{subtitle}</p>}
         {children && <div className="w-full">{children}</div>}
       </div>
     </section>

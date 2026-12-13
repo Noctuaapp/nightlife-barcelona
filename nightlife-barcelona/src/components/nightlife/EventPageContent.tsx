@@ -8,7 +8,8 @@ import { outboundHost } from "../../lib/outbound"
 import FavoriteButton from "../favorites/FavoriteButton"
 import NearbyVenuesSheet from "../nightlife/NearbyVenuesSheet"
 import ClubMap from "../map/ClubMap"
-import NitbusNearby from "./NitbusNearby"
+import ClubTransport from "./club/ClubTransport"
+import { shortPrice } from "../../lib/clubDisplay"
 import EventSessionsCalendar from "../nightlife/EventSessionsCalendar"
 import ClubGallery from "./club/ClubGallery"
 import ClubReviews, { googleMapsReviewsUrl } from "./club/ClubReviews"
@@ -19,8 +20,6 @@ import MoreEventsStrip from "./club/MoreEventsStrip"
 import JoinNoctuaCard from "./JoinNoctuaCard"
 import WelcomeChallenge from "./WelcomeChallenge"
 import NextStepsRow from "./NextStepsRow"
-import RideButtons from "./club/RideButtons"
-import { cityOfClub } from "../../lib/cities"
 import CineSection from "./cine/CineSection"
 import { CineBar, CineEventPass, CineHero, type CineAction, type CineTier } from "./cine/CineEvent"
 import { usePassOnScreen } from "./cine/usePassOnScreen"
@@ -394,18 +393,7 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
             </div>
           )}
 
-          {/* REGISTRO: solo lo ve quien no tiene sesión; quien acaba de crear la cuenta ve aquí su primer reto. */}
-          <div className="-mx-5 pt-12 empty:hidden lg:mx-0 [&>section]:mt-0">
-            <JoinNoctuaCard kind="event" itemId={event.id} name={event.title} />
-            <WelcomeChallenge />
-          </div>
-
-          {/* FOTOS: desde la segunda (la primera es el cartel de arriba). */}
-          <div className="pt-12 empty:hidden lg:pt-16">
-            <ClubGallery mosaic coverAbove images={allImages} name={event.title} />
-          </div>
-
-          {/* DÓNDE Y CÓMO VOLVER: el sitio, el mapa, el Nitbus y el taxi. */}
+          {/* DÓNDE Y CÓMO VOLVER: el sitio, el mapa, el Nitbus y el taxi. Justo tras el plan (13/12/2026), antes de las fotos. */}
           {(hasCoords || event.address) && (
             <CineSection id="llegar" title={t("cine.whereBack")}>
               <div className="cine-card overflow-hidden">
@@ -431,24 +419,30 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
                   </a>
                 )}
                 <div className="space-y-5 p-4 lg:p-5">
-                  {hasCoords && <NitbusNearby lat={Number(event.latitude)} lng={Number(event.longitude)} />}
-                  <div>
-                    <p className="mb-2 text-sm font-bold text-ink">{t("clubPage.taxi")}</p>
-                    <RideButtons
-                      name={event.title}
-                      address={event.address}
-                      lat={hasCoords ? Number(event.latitude) : null}
-                      lng={hasCoords ? Number(event.longitude) : null}
-                      city={cityOfClub({ latitude: event.latitude, longitude: event.longitude })}
-                      onRideClick={(provider) => trackClick("ride_click", { provider, source: "event_page" })}
-                      onTaxiCall={() => trackClick("phone_click", { category: "taxi", source: "event_page" })}
-                    />
-                  </div>
+                  {/* Metro, buses nocturnos y taxi plegados, igual que en la ficha del local (13/12/2026: antes la lista de NitBus salía
+                      entera y abierta). */}
+                  <ClubTransport
+                    club={{ name: venue || event.title, address: event.address, latitude: event.latitude, longitude: event.longitude }}
+                    editable={false}
+                    onRideClick={(provider) => trackClick("ride_click", { provider, source: "event_page" })}
+                    onTaxiCall={() => trackClick("phone_click", { category: "taxi", source: "event_page" })}
+                  />
                   {!past && hasCoords && <NearbyVenuesSheet venueType="event" venueId={event.id} name={event.title} latitude={event.latitude} longitude={event.longitude} />}
                 </div>
               </div>
             </CineSection>
           )}
+
+          {/* FOTOS: desde la segunda (la primera es el cartel de arriba). */}
+          <div className="pt-12 empty:hidden lg:pt-16">
+            <ClubGallery mosaic coverAbove images={allImages} name={event.title} />
+          </div>
+
+          {/* REGISTRO: solo lo ve quien no tiene sesión; quien acaba de crear la cuenta ve aquí su primer reto. */}
+          <div className="-mx-5 pt-12 empty:hidden lg:mx-0 [&>section]:mt-0">
+            <JoinNoctuaCard kind="event" itemId={event.id} name={event.title} />
+            <WelcomeChallenge />
+          </div>
 
           {/* OPINIONES: las de Noctua y las de Google. Sin ninguna de las dos, no sale. */}
           <CineSection id="opiniones" auto title={t("clubPage.tabReviews")}>
@@ -513,7 +507,7 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
       <CineBar
         barRef={actionBarRef}
         hidden={passOnScreen}
-        title={barTier ? [barTier.name, barTier.price].filter(Boolean).join(" · ") : event.price && !isAdmin ? `${t("tonightPass.entry")} · ${ct.price(event.price)}` : event.title}
+        title={barTier ? [barTier.name, barTier.price].filter(Boolean).join(" · ") : event.price && !isAdmin ? `${t("tonightPass.entry")} · ${shortPrice(ct.price(event.price), 16)}` : event.title}
         sub={[shortDate, event.start_time ? String(event.start_time).slice(0, 5) : null].filter(Boolean).join(" · ") || null}
         action={barAction}
       />

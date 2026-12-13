@@ -111,7 +111,7 @@
     "signing_in": "Inloggen...",
     "new": "Nieuw bij Noctua? Account aanmaken",
     "forgot": "Wachtwoord vergeten?",
-    "errorCredentials": "Onjuist e-mailadres of wachtwoord.",
+    "errorCredentials": "Onjuist e-mailadres of wachtwoord. Heb je je account met Google aangemaakt? Gebruik dan «Doorgaan met Google».",
     "errorNotConfirmed": "Bevestig je e-mail: we hebben je bij het aanmelden een link gestuurd.",
     "errorTooMany": "Te veel pogingen. Wacht even en probeer het opnieuw."
   },
@@ -145,7 +145,17 @@
     "pwNeedSymbol": "een symbool (bijvoorbeeld ! ? # $)",
     "error_password_sets": "Je wachtwoord moet {list} bevatten.",
     "error_password_min": "Je wachtwoord moet minstens {n} tekens lang zijn.",
-    "error_password_pwned": "Dit wachtwoord is te bekend of dook op in datalekken. Kies een ander wachtwoord."
+    "error_password_pwned": "Dit wachtwoord is te bekend of dook op in datalekken. Kies een ander wachtwoord.",
+    "googleBusy": "Google wordt geopend…",
+    "googleError": "Google kon niet worden geopend. Controleer je verbinding en probeer het opnieuw.",
+    "googleInAppTitle": "Google staat inloggen vanuit {app} niet toe",
+    "googleInAppIos": "Tik rechtsboven op ··· en kies «Openen in browser». Je kunt ook je e-mail gebruiken.",
+    "googleInAppAndroid": "Open de pagina in Chrome met de knop hieronder (of tik op ⋮ en «Openen in browser»). Je kunt ook je e-mail gebruiken.",
+    "openInChrome": "Openen in Chrome",
+    "copyLink": "Link kopiëren",
+    "linkCopied": "Link gekopieerd",
+    "inAppGeneric": "deze app",
+    "googleCancelled": "Inloggen met Google is niet afgerond. Je kunt het opnieuw proberen wanneer je wilt."
   },
   "clubs": {
     "title": "Clubs",
@@ -1821,7 +1831,8 @@
     "checkOne": "Vink het vakje aan om door te gaan.",
     "title": "Voordat je verdergaat",
     "body": "Om Noctua te gebruiken, moet je het volgende bevestigen.",
-    "continue": "Doorgaan"
+    "continue": "Doorgaan",
+    "saveError": "Opslaan is mislukt. Controleer je verbinding en probeer het opnieuw."
   },
   "ownerPortal": {
     "kicker": "Clubportaal",
@@ -2076,7 +2087,7 @@
     "priceAdd": "Nog een",
     "priceRemove": "Verwijderen",
     "priceMax": "Maximaal {n} prijzen.",
-    "priceHint": "Typ alleen het getal (10) of iets als «vanaf 8 €». Regels zonder prijs worden niet opgeslagen.",
+    "priceHint": "Typ alleen het getal (10). Varieert de prijs, tik dan op «vanaf» en vul de goedkoopste in. Regels zonder prijs worden niet opgeslagen.",
     "priceIdeas_drinks": "Mixdrankje|Bier|Frisdrank|Shotje|Water|Cocktail",
     "priceIdeas_bottles": "Fles|Tafel met fles|Fles champagne",
     "priceIdeas_shisha": "Waterpijp|Nieuwe kop",
@@ -2090,7 +2101,10 @@
     "ageMin": "Minimumleeftijd",
     "ageMinHint": "Staat op je pagina als ‘18+’. Laat leeg als die er niet is.",
     "ticketsUrl": "Ticketlink",
-    "ticketsUrlHint": "Als je tickets online verkoopt. Met een link toont je pagina de knop ‘Tickets’."
+    "ticketsUrlHint": "Als je tickets online verkoopt. Met een link toont je pagina de knop ‘Tickets’.",
+    "priceFrom": "vanaf",
+    "priceFromAria": "«Vanaf»-prijs: aanvinken als die varieert (per merk, drank…)",
+    "storyViews": "Door {n} mensen bekeken"
   },
   "ownerInbox": {
     "title": "Berichten met Noctua",
@@ -2408,7 +2422,8 @@
     "bannerSub": "Eén tik vanaf je startscherm, zonder ons elke keer te zoeken.",
     "bannerClose": "Sluiten",
     "essentialsTitle": "Het hoognodige met één tik",
-    "essentialsBody": "Installeer Noctua en open haar vanaf je beginscherm als je haar nodig hebt: een open apotheek, de spoedeisende hulp, een taxi of een open supermarkt, zonder ons in de browser te zoeken."
+    "essentialsBody": "Installeer Noctua en open haar vanaf je beginscherm als je haar nodig hebt: een open apotheek, de spoedeisende hulp, een taxi of een open supermarkt, zonder ons in de browser te zoeken.",
+    "inApp": "Vanaf hier kun je niet installeren: open Noctua in Chrome of Safari (tik op ··· of ⋮ en «Openen in browser») en installeer hem daar."
   },
   "notices": {
     "closedTonight": "Vanavond zijn we gesloten",
@@ -2802,7 +2817,7 @@
     "closed": "Gesloten",
     "faq": "Vragen aan de zaak",
     "getThere": "Heen en terug",
-    "nearby": "Dichtbij en open",
+    "nearby": "Supermarkt, eten en geldautomaat",
     "wrong": "Klopt er iets niet? Laat het ons weten",
     "yours": "Is dit jouw zaak?",
     "followHint": "We laten het je weten als de openingstijden veranderen of er een actie is",
@@ -2825,6 +2840,10 @@
     "organizer": "Organiseer jij dit evenement?",
     "moreAt": "Meer bij {name}",
     "calendar": "Agenda",
-    "yes": "Ja"
+    "yes": "Ja",
+    "todayShort": "Vandaag",
+    "nearbySub": "Het dichtstbij bij de zaak, te voet",
+    "weekHours": "Openingstijden deze week",
+    "todayHours": "Openingstijden vandaag"
   }
 }

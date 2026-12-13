@@ -1,12 +1,12 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react"
-import { Camera, Heart, Trash2 } from "lucide-react"
+import { Camera, Eye, Heart, Trash2 } from "lucide-react"
 import { supabase } from "../../lib/supabase"
 import { useLanguage } from "../../context/LanguageContext"
 import { toast } from "../ui/Toast"
 import { prepareImageForUpload } from "../../lib/compressImage"
-import { STORY_BUCKET, STORY_MAX_ACTIVE, cleanupExpiredStories, fetchClubStories, fetchStoryLikeCounts, storyAgo, storyPath, type Story } from "../../lib/stories"
+import { STORY_BUCKET, STORY_MAX_ACTIVE, cleanupExpiredStories, fetchClubStories, fetchStoryLikeCounts, fetchStoryViewCounts, storyAgo, storyPath, type Story } from "../../lib/stories"
 import StoryViewer from "../stories/StoryViewer"
 
 // Historias de 24 horas en /mi-club (28/11/2026, supabase/142). El local hace o elige una foto, le pone una frase si
@@ -25,11 +25,14 @@ export default function OwnerStories({ clubId, name, image }: { clubId: number; 
 
   // 04/12/2026: cuántos «me gusta» lleva cada historia (SQL 154). Solo lo ve el dueño (y el admin).
   const [likes, setLikes] = useState<Map<number, number>>(new Map())
+  // 13/12/2026: cuántas personas distintas ha visto cada historia (SQL 171). null = aún no se sabe (o falta el SQL): no se pinta.
+  const [views, setViews] = useState<Map<number, number> | null>(null)
   const load = useCallback(
     () =>
       fetchClubStories(clubId).then((list) => {
         setStories(list)
         fetchStoryLikeCounts(list.map((s) => s.id)).then(setLikes)
+        fetchStoryViewCounts(clubId).then(setViews)
       }),
     [clubId],
   )
@@ -103,6 +106,12 @@ export default function OwnerStories({ clubId, name, image }: { clubId: number; 
               </button>
               <p className="mt-1 flex items-center gap-1.5 truncate text-[11px] text-zinc-400">
                 <span>{storyAgo(s.created_at, t)}</span>
+                {views && (
+                  <span className="inline-flex items-center gap-0.5 text-zinc-300" aria-label={t("ownerPortal.storyViews").replace("{n}", String(views.get(s.id) || 0))}>
+                    <Eye size={11} aria-hidden="true" />
+                    {views.get(s.id) || 0}
+                  </span>
+                )}
                 {(likes.get(s.id) || 0) > 0 && (
                   <span className="inline-flex items-center gap-0.5 text-zinc-300" aria-label={t("ownerPortal.storyLikes").replace("{n}", String(likes.get(s.id)))}>
                     <Heart size={11} className="fill-[#ff4f7a] text-[#ff4f7a]" aria-hidden="true" />

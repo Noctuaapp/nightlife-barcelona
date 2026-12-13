@@ -4,6 +4,8 @@ import { Analytics } from "@vercel/analytics/react"
 import { FavoritesProvider } from "../context/FavoritesContext"
 import { LanguageProvider } from "../context/LanguageContext"
 import TermsGate from "../components/auth/TermsGate"
+import AuthReturnNotice from "../components/auth/AuthReturnNotice"
+import { INSTALL_EARLY_SCRIPT } from "../lib/installEarly"
 import MaintenanceGate from "../components/system/MaintenanceGate"
 import AutoCityScope from "../components/system/AutoCityScope"
 import TrafficSource from "../components/system/TrafficSource"
@@ -110,6 +112,8 @@ export default function RootLayout({
         <meta name="google" content="notranslate" />
         {/* Idioma real de /en, /de, /fr e /it antes de que se pinte nada (lib/pathLang.ts, 07/12/2026) */}
         <script dangerouslySetInnerHTML={{ __html: PATH_LANG_SCRIPT }} />
+        {/* Aviso de «instalar app» de Chrome guardado antes de que cargue React (lib/installEarly.ts, 13/12/2026) */}
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_EARLY_SCRIPT }} />
       </head>
       <body>
         <LanguageProvider>
@@ -123,6 +127,8 @@ export default function RootLayout({
                 {children}
                 {/* Quien tiene sesión debe haber aceptado los términos y confirmado su edad, en cualquier página */}
                 <TermsGate />
+                {/* Vuelta de «Continuar con Google» con error o cancelada: aviso corto en vez de nada */}
+                <AuthReturnNotice />
                 {/* Juego "¿Qué prefieres?" — popup diario para todos; sin cuenta, solo con permiso de cookies (ver el componente) */}
                 <PartyPollPopup />
                 {/* Permiso para lo opcional que se guarda en el dispositivo (ver lib/consent.ts) */}

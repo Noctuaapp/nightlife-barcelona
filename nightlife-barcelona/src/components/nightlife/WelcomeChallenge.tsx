@@ -8,7 +8,7 @@ import { useLanguage } from "../../context/LanguageContext"
 import { useFavorites } from "../../context/FavoritesContext"
 import { supabase } from "../../lib/supabase"
 import { track } from "../../lib/track"
-import { useInstallPrompt } from "../../lib/useInstallPrompt"
+import { installStepsText, useInstallPrompt } from "../../lib/useInstallPrompt"
 
 // Primer reto tras registrarse (27/10/2026): «guarda tus 3 primeros sitios». Quien acaba de crear
 // la cuenta aterriza en la web sin saber qué hacer, y sin sitios guardados Noctua no tiene nada
@@ -154,7 +154,7 @@ export default function WelcomeChallenge({ wide = false }: { wide?: boolean }) {
             <Icon name="phone" className="h-5 w-5 shrink-0 text-brand-soft" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-ink">{t("welcome.installTitle")}</p>
-              {!install.canPrompt && <p className="mt-0.5 text-xs leading-snug text-zinc-400">{t("welcome.installIos")}</p>}
+              {!install.canPrompt && <p className="mt-0.5 text-xs leading-snug text-zinc-400">{installStepsText(install, t)}</p>}
             </div>
             {install.canPrompt && (
               <button

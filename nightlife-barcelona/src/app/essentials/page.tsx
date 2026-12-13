@@ -258,8 +258,9 @@ export default function EssentialsPage() {
           pill={tc("home.liveTonight")}
           switcher={<ExploreSwitch active="essentials" />}
         >
-          <div className="mt-6 flex max-w-2xl flex-col gap-3 sm:flex-row">
-            <div className="group flex flex-1 items-center gap-3 rounded-full border border-white/20 bg-black/40 px-5 py-3 backdrop-blur-md transition focus-within:border-brand">
+          {/* 13/12/2026: buscador y «Cerca de mí» en la misma fila también en el móvil (antes, uno debajo del otro). */}
+          <div className="mt-4 flex max-w-2xl gap-2 sm:mt-6 sm:gap-3">
+            <div className="group flex min-w-0 flex-1 items-center gap-3 rounded-full border border-white/20 bg-black/40 px-4 py-3 backdrop-blur-md transition focus-within:border-brand sm:px-5">
               <Search size={18} className="shrink-0 text-zinc-300 group-focus-within:text-brand-soft" />
               <input
                 type="search"
@@ -278,7 +279,7 @@ export default function EssentialsPage() {
             <button
               onClick={toggleNearMe}
               aria-pressed={nearMe}
-              className={`flex shrink-0 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold transition ${
+              className={`flex shrink-0 items-center justify-center gap-2 rounded-full px-4 py-3 text-sm font-semibold transition sm:px-5 ${
                 nearMe ? "bg-white text-[#0a0910]" : "border border-white/20 bg-black/40 text-zinc-100 backdrop-blur-md hover:bg-white/10"
               }`}
             >

@@ -9,6 +9,7 @@ import { activeNotices, effectiveOpenNow } from "../../lib/scheduleNotices"
 import { FALLBACK_IMAGE } from "../../lib/fallbackImage"
 import { useLanguage } from "../../context/LanguageContext"
 import { useClubText } from "../../lib/useClubText"
+import { shortPrice } from "../../lib/clubDisplay"
 import FeaturedBadge from "./FeaturedBadge"
 import type { FeatureLevel } from "../../lib/featured"
 
@@ -161,7 +162,11 @@ export default function ClubCard({
         </div>
         <p className="mt-0.5 truncate text-sm text-zinc-400">{[area || "Barcelona", ct.music(music)].filter(Boolean).join(" · ")}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-          {price && <span className="rounded-full border border-white/10 px-2.5 py-1 font-semibold text-zinc-200">{ct.price(price)}</span>}
+          {price && (
+            <span title={ct.price(price)} className="max-w-full truncate rounded-full border border-white/10 px-2.5 py-1 font-semibold text-zinc-200">
+              {shortPrice(ct.price(price), 40)}
+            </span>
+          )}
           {specialHours && !dimmed && (
             <span className="rounded-full border border-warn/50 px-2.5 py-1 font-semibold text-warn">
               {t("notices.specialHoursChip").replace("{hours}", specialHours)}

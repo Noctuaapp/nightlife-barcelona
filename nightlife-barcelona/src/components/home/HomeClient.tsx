@@ -336,7 +336,8 @@ export default function HomeClient({
                 : tc("home.liveTonight")}
             </p>
 
-            <h1 className="mt-3 max-w-4xl font-display text-[2.15rem] leading-[0.98] tracking-tight text-white [text-shadow:0_2px_30px_rgba(0,0,0,0.45)] sm:mt-5 sm:text-6xl lg:text-[5.25rem]">
+            {/* 13/12/2026: titular más pequeño en el móvil (antes 3 líneas grandes): el buscador y «Abierto ahora» suben. */}
+            <h1 className="mt-2.5 max-w-4xl font-display text-[1.7rem] leading-[1] tracking-tight text-white [text-shadow:0_2px_30px_rgba(0,0,0,0.45)] sm:mt-5 sm:text-6xl lg:text-[5.25rem]">
               {tc("home.hero")}
               <span
                 className="block bg-clip-text pb-1 text-transparent"

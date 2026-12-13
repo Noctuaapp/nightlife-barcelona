@@ -1,40 +1,72 @@
 "use client"
 
-import type { ReactNode, Ref } from "react"
+import { useState, type ReactNode, type Ref } from "react"
 import Icon from "../../ui/Icon"
 
 // Pase de esta noche de la ficha «cine» (11/12/2026, diseño aprobado). Tarjeta de cristal que flota sobre la portada en el móvil y
-// es la columna fija de la derecha en el ordenador. De arriba abajo: la noche de hoy y su horario, la barra de la noche (solo si
-// está abierto: dónde estamos entre la hora de abrir y la de cerrar), los datos que haya (entrada, copas, edad, vestimenta) y los
-// botones. Cada dato y cada botón sale solo si el local lo tiene: nada de casillas vacías.
+// es la columna fija de la derecha en el ordenador. De arriba abajo: la noche de hoy y su horario, la noche por horas (si abre hoy:
+// las horas que ya han pasado, la de ahora y las que quedan), los datos que haya (entrada, copas, edad, vestimenta) y los botones. Cada dato y cada botón sale solo si el local lo tiene: nada de casillas vacías.
 
 export type PassAction = { key: string; href: string; label: string; icon: string; external: boolean; onClick?: () => void }
 export type PassFact = { key: string; label: string; value: ReactNode }
+/** La noche por horas (13/12/2026): un bloque por hora entre la apertura y el cierre. `done` bloques ya pasados, `current` el de
+ *  ahora y cuánto lleva (0–1); sin `current`, la noche aún no ha empezado. Sustituye a la barra con bolita, que parecía que se
+ *  podía arrastrar. */
+export type PassMeter = { blocks: number; done: number; current: { index: number; frac: number } | null }
+
+/** La noche por horas: un bloque por hora; las pasadas en ámbar suave y la de ahora en ámbar, rellena hasta donde va. */
+export function MeterBlocks({ meter, className = "" }: { meter: PassMeter; className?: string }) {
+  return (
+    <div aria-hidden="true" className={`flex gap-[3px] ${className}`}>
+      {Array.from({ length: meter.blocks }, (_, i) => {
+        const cur = meter.current && meter.current.index === i ? meter.current : null
+        return (
+          <span key={i} className={`relative h-2.5 flex-1 overflow-hidden rounded-[3px] ${i < meter.done ? "bg-[#f5a54a]/40" : "bg-white/[0.09]"}`}>
+            {cur && <span className="absolute inset-y-0 left-0 rounded-[3px] bg-[#f5a54a] shadow-[0_0_10px_rgba(245,165,74,0.7)]" style={{ width: `${Math.max(18, Math.round(cur.frac * 100))}%` }} />}
+          </span>
+        )
+      })}
+    </div>
+  )
+}
 
 export default function CinePass({
   passRef,
   dayLabel,
   range,
   statusLine,
-  progress,
+  meter,
   facts,
+  factsNote,
   primary,
   secondary,
   follow,
   ariaLabel,
+  week,
+  weekLabel,
+  weekOpen = false,
 }: {
   passRef?: Ref<HTMLDivElement>
   dayLabel: string | null
   range: string | null
   statusLine: string | null
-  progress: { pct: number; label: string } | null
+  meter: PassMeter | null
   facts: PassFact[]
+  /** Texto entero de la entrada cuando no cabe en su casilla («30€ online / 50€ en puerta (incluye…)»). */
+  factsNote?: ReactNode
   primary: PassAction | null
   secondary: PassAction[]
   /** Solo en el ordenador: «Seguir», bajo una raya. */
   follow?: ReactNode
   ariaLabel: string
+  /** Horario de la semana, plegado bajo el de hoy (13/12/2026). `weekOpen`: abierto de entrada (p. ej. si hoy cierra). */
+  week?: ReactNode
+  weekLabel?: string
+  weekOpen?: boolean
 }) {
+  // null = la persona aún no lo ha tocado: manda `weekOpen` (que se decide en el navegador, tras saber qué noche es hoy).
+  const [toggled, setToggled] = useState<boolean | null>(null)
+  const showWeek = toggled ?? weekOpen
   const link = (a: PassAction, className: string, children: ReactNode, aria?: string) => (
     <a
       key={a.key}
@@ -52,7 +84,7 @@ export default function CinePass({
   const shell =
     "rounded-[28px] border border-white/10 bg-[rgba(23,20,32,0.86)] p-5 shadow-[0_30px_60px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-[24px] lg:p-6 lg:shadow-[0_30px_70px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)]"
   // Un local sin horario, sin datos y sin botones: no hay pase (sería una tarjeta vacía). En el ordenador queda «Seguir».
-  if (!hasTop && !statusLine && !progress && facts.length === 0 && !primary && secondary.length === 0)
+  if (!hasTop && !statusLine && !meter && !week && facts.length === 0 && !primary && secondary.length === 0)
     return follow ? <div ref={passRef} className={`hidden lg:block ${shell}`}>{follow}</div> : <div ref={passRef} />
 
   return (
@@ -69,26 +101,33 @@ export default function CinePass({
         </div>
       )}
 
-      {progress ? (
-        <div className={`relative h-1.5 rounded-full bg-white/10 ${hasTop ? "mt-[30px] lg:mt-[42px]" : "mt-7"}`} aria-hidden="true">
-          <div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[rgba(245,165,74,0.35)] to-[#f5a54a]" style={{ width: `${progress.pct}%` }} />
-          <div
-            className="absolute -top-1.5 -ml-[9px] h-[18px] w-[18px] rounded-full bg-white shadow-[0_0_0_5px_rgba(245,165,74,0.3),0_0_18px_rgba(245,165,74,0.8)]"
-            style={{ left: `${progress.pct}%` }}
-          />
-          <span
-            className="absolute -top-[30px] whitespace-nowrap rounded-lg bg-[#f6f4fa] px-2 py-[3px] text-[11px] font-extrabold tabular-nums text-[#08070d]"
-            style={{ left: `${progress.pct}%`, transform: `translateX(${progress.pct < 12 ? "-15%" : progress.pct > 88 ? "-85%" : "-50%"})` }}
+      {meter && <MeterBlocks meter={meter} className={hasTop ? "mt-4" : ""} />}
+      {statusLine && <p className={`text-sm font-semibold text-[#ffcf8f] ${meter ? "mt-2.5" : hasTop ? "mt-2" : ""}`}>{statusLine}</p>}
+
+      {week && weekLabel && (
+        <div className={hasTop || meter || statusLine ? "mt-3" : ""}>
+          <button
+            type="button"
+            onClick={() => setToggled(!showWeek)}
+            aria-expanded={showWeek}
+            aria-controls="pase-semana"
+            className="flex w-full items-center justify-between gap-3 rounded-[14px] bg-white/[0.04] px-3.5 py-2.5 text-left text-[13px] font-bold text-[#d8d4e2] ring-1 ring-white/[0.07] transition hover:bg-white/[0.07]"
           >
-            {progress.label}
-          </span>
+            <span className="flex items-center gap-2">
+              <Icon name="clock" className="h-4 w-4 text-[#8f8a9f]" />
+              {weekLabel}
+            </span>
+            <Icon name="chevronDown" className={`h-4 w-4 text-[#8f8a9f] transition-transform motion-reduce:transition-none ${showWeek ? "rotate-180" : ""}`} />
+          </button>
+          {/* Siempre en la página (también plegado) para que Google lea el horario entero. */}
+          <div id="pase-semana" hidden={!showWeek} className="px-1 pt-1">
+            {week}
+          </div>
         </div>
-      ) : (
-        statusLine && <p className={`text-sm font-semibold text-[#ffcf8f] ${hasTop ? "mt-2" : ""}`}>{statusLine}</p>
       )}
 
       {facts.length > 0 && (
-        <dl className={`grid grid-cols-2 gap-px overflow-hidden rounded-[18px] bg-white/[0.08] ${progress ? "mt-[22px] lg:mt-6" : "mt-4"}`}>
+        <dl className={`grid grid-cols-2 gap-px overflow-hidden rounded-[18px] bg-white/[0.08] ${hasTop || meter || statusLine || week ? "mt-[18px] lg:mt-5" : ""}`}>
           {facts.map((f, i) => (
             <div key={f.key} className={`min-w-0 bg-[#1a1724] p-3.5 lg:px-4 ${facts.length % 2 === 1 && i === facts.length - 1 ? "col-span-2" : ""}`}>
               <dt className="text-[11px] font-bold text-[#8f8a9f] lg:text-xs">{f.label}</dt>
@@ -97,6 +136,7 @@ export default function CinePass({
           ))}
         </dl>
       )}
+      {factsNote && <p className="mt-2.5 px-1 text-[13px] leading-snug text-[#b9b5c6]">{factsNote}</p>}
 
       {(primary || secondary.length > 0) && (
         <>

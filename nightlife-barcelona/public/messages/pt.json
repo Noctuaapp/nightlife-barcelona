@@ -111,7 +111,7 @@
     "signing_in": "A iniciar sessão...",
     "new": "Novo no Noctua? Criar conta",
     "forgot": "Esqueceste-te da palavra-passe?",
-    "errorCredentials": "Email ou palavra-passe incorretos.",
+    "errorCredentials": "Email ou palavra-passe incorretos. Se criaste a conta com o Google, entra com «Continuar com Google».",
     "errorNotConfirmed": "Confirma o teu email: enviámos-te um link quando te registaste.",
     "errorTooMany": "Demasiadas tentativas. Espera um pouco e tenta de novo."
   },
@@ -145,7 +145,17 @@
     "pwNeedSymbol": "um símbolo (por exemplo ! ? # $)",
     "error_password_sets": "A palavra-passe tem de incluir {list}.",
     "error_password_min": "A palavra-passe tem de ter pelo menos {n} caracteres.",
-    "error_password_pwned": "Essa palavra-passe é demasiado comum ou apareceu em fugas de dados. Escolhe outra."
+    "error_password_pwned": "Essa palavra-passe é demasiado comum ou apareceu em fugas de dados. Escolhe outra.",
+    "googleBusy": "A abrir o Google…",
+    "googleError": "Não foi possível abrir o Google. Verifica a ligação e tenta outra vez.",
+    "googleInAppTitle": "O Google não deixa entrar a partir do {app}",
+    "googleInAppIos": "Toca em ··· no canto superior direito e escolhe «Abrir no navegador». Também podes usar o teu e-mail.",
+    "googleInAppAndroid": "Abre no Chrome com o botão abaixo (ou toca em ⋮ e «Abrir no navegador»). Também podes usar o teu e-mail.",
+    "openInChrome": "Abrir no Chrome",
+    "copyLink": "Copiar link",
+    "linkCopied": "Link copiado",
+    "inAppGeneric": "esta app",
+    "googleCancelled": "A entrada com o Google não foi concluída. Podes tentar outra vez quando quiseres."
   },
   "clubs": {
     "title": "Clubs",
@@ -1890,7 +1900,8 @@
     "checkOne": "Marca a caixa para continuar.",
     "title": "Antes de continuar",
     "body": "Para usar o Noctua precisamos que confirmes o seguinte.",
-    "continue": "Continuar"
+    "continue": "Continuar",
+    "saveError": "Não foi possível guardar. Verifica a ligação e tenta outra vez."
   },
   "ownerPortal": {
     "kicker": "Portal de club",
@@ -2145,7 +2156,7 @@
     "priceAdd": "Outro",
     "priceRemove": "Retirar",
     "priceMax": "No máximo {n} preços.",
-    "priceHint": "Escreve só o número (10) ou algo como «desde 8 €». As linhas sem preço não são guardadas.",
+    "priceHint": "Escreve só o número (10). Se o preço variar, toca em «desde» e põe o mais barato. As linhas sem preço não são guardadas.",
     "priceIdeas_drinks": "Copo|Cerveja|Refrigerante|Shot|Água|Cocktail",
     "priceIdeas_bottles": "Garrafa|Reservado com garrafa|Garrafa de champanhe",
     "priceIdeas_shisha": "Shisha|Troca de fornilho",
@@ -2159,7 +2170,10 @@
     "ageMin": "Idade mínima",
     "ageMinHint": "Aparece na tua página como «+18». Deixa vazio se não houver.",
     "ticketsUrl": "Link de bilhetes",
-    "ticketsUrlHint": "Se vendes bilhetes online. Com link, a tua página mostra o botão «Bilhetes»."
+    "ticketsUrlHint": "Se vendes bilhetes online. Com link, a tua página mostra o botão «Bilhetes».",
+    "priceFrom": "desde",
+    "priceFromAria": "Preço «desde»: marca-o se variar (por marca, bebida…)",
+    "storyViews": "Vista por {n} pessoas"
   },
   "ownerInbox": {
     "title": "Mensagens com o Noctua",
@@ -2408,7 +2422,8 @@
     "bannerSub": "Um toque no ecrã principal, sem nos procurares de cada vez.",
     "bannerClose": "Fechar",
     "essentialsTitle": "Os essenciais a um toque",
-    "essentialsBody": "Instala a Noctua e abre-a a partir do ecrã inicial quando precisares: farmácia de serviço, urgências, táxi ou um supermercado aberto, sem nos procurar no navegador."
+    "essentialsBody": "Instala a Noctua e abre-a a partir do ecrã inicial quando precisares: farmácia de serviço, urgências, táxi ou um supermercado aberto, sem nos procurar no navegador.",
+    "inApp": "Daqui não dá para instalar: abre o Noctua no Chrome ou Safari (toca em ··· ou ⋮ e «Abrir no navegador») e instala-o lá."
   },
   "notices": {
     "closedTonight": "Esta noite não abrimos",
@@ -2802,7 +2817,7 @@
     "closed": "Fechado",
     "faq": "Perguntas ao espaço",
     "getThere": "Chegar e voltar",
-    "nearby": "Perto e aberto",
+    "nearby": "Supermercado, comida e multibanco",
     "wrong": "Algo não bate certo? Avisa-nos",
     "yours": "É o teu espaço?",
     "followHint": "Avisamos-te se o horário mudar ou houver uma promoção",
@@ -2825,6 +2840,10 @@
     "organizer": "Organizas este evento?",
     "moreAt": "Mais no {name}",
     "calendar": "Calendário",
-    "yes": "Sim"
+    "yes": "Sim",
+    "todayShort": "Hoje",
+    "nearbySub": "O mais perto do local, a pé",
+    "weekHours": "Horário da semana",
+    "todayHours": "Horário de hoje"
   }
 }

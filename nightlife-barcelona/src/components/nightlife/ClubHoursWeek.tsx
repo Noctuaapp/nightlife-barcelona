@@ -8,6 +8,7 @@ import { useLanguage } from "../../context/LanguageContext"
 import { useClubText } from "../../lib/useClubText"
 import { madridClock } from "../../lib/clubHours"
 import { dayRuns, groupRows, isVariableRow, rowsFromClub } from "../../lib/clubHoursEditor"
+import { weekChart } from "../../lib/hoursChart"
 
 // Horario de la ficha como lo lee la gente (12/11/2026): siete bolitas con los días de la semana, encendidas las noches
 // en que abre el local, y debajo las horas. Antes era una celda de la rejilla de datos con el texto tal como se guarda
@@ -17,7 +18,7 @@ import { dayRuns, groupRows, isVariableRow, rowsFromClub } from "../../lib/clubH
 // Si el horario es texto libre que no se puede repartir por días, se enseña tal cual y las bolitas salen de los días de
 // apertura (si los hay).
 
-function names(locale: string, width: "short" | "narrow"): string[] {
+function names(locale: string, width: "long" | "short" | "narrow"): string[] {
   try {
     const f = new Intl.DateTimeFormat(locale, { weekday: width, timeZone: "UTC" })
     // 1 de enero de 2024 fue lunes.
@@ -26,7 +27,11 @@ function names(locale: string, width: "short" | "narrow"): string[] {
       return w.charAt(0).toUpperCase() + w.slice(1)
     })
   } catch {
-    return width === "narrow" ? ["L", "M", "X", "J", "V", "S", "D"] : ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
+    return width === "narrow"
+      ? ["L", "M", "X", "J", "V", "S", "D"]
+      : width === "long"
+        ? ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+        : ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
   }
 }
 
@@ -41,14 +46,14 @@ export default function ClubHoursWeek({
   hours: string
   openDays?: string[] | null
   isAdmin?: boolean
-  // «grid» (ficha «cine», 11/12/2026): siete casillas con el día y sus horas; la de esta noche, en ámbar.
-  variant?: "default" | "grid"
+  // «compact» (pase de la ficha «cine», 13/12/2026): la semana en líneas cortas, dentro del desplegable; esta noche, en ámbar.
+  variant?: "default" | "compact"
 }) {
   const { t, locale } = useLanguage()
   const ct = useClubText()
   const { rows, legacy } = useMemo(() => rowsFromClub(hours, openDays), [hours, openDays])
   const initials = useMemo(() => names(locale, "narrow").map((s) => s.slice(0, 1)), [locale])
-  const long = useMemo(() => names(locale, "short"), [locale])
+  const long = useMemo(() => names(locale, variant === "compact" ? "long" : "short"), [locale, variant])
 
   // La noche de hoy (hasta las 06:00 todavía es la de ayer). Solo tras montar: depende de la hora.
   const [tonight, setTonight] = useState<number | null>(null)
@@ -84,68 +89,45 @@ export default function ClubHoursWeek({
     </div>
   )
 
-  if (variant === "grid") {
-    // «00:30–06:00» → «00:30–06»; «19:00–03:00» → «19–03». Con un corte posible en el guion para las columnas estrechas.
-    const short = (time: string) => {
-      const [a, b] = time.split(/[–-]/).map((x) => x.trim().replace(/:00$/, ""))
-      return b ? (
-        <>
-          {a}
-          <wbr />–{b}
-        </>
-      ) : (
-        time
-      )
-    }
+  if (variant === "compact") {
     if (!structured)
       return (
         <div>
-          <p className="cine-card break-words px-4 py-3.5 text-sm font-semibold leading-snug text-ink">{legacy ? ct.hours(legacy, openDays) : hours}</p>
+          <p className="break-words text-sm font-semibold leading-snug text-ink">{legacy ? ct.hours(legacy, openDays) : hours}</p>
           {adminEdit}
         </div>
       )
+    // Desplegable «Horario de la semana» del pase (13/12/2026): una línea por noche, de lunes a domingo, con el día entero y sus
+    // horas. Hoy, en ámbar. Antes era una sección propia con barras que ocupaba media pantalla.
+    const days = weekChart(rows).days
     return (
       <div>
-        <ul className="grid grid-cols-7 gap-1 lg:gap-1.5">
-          {rows.map((r, i) => {
-            const time = r.on ? groups.find((g) => g.days.includes(i))?.time ?? null : null
-            const isVar = variable.includes(i)
-            const isTonight = tonight === i
-            const open = !!time || isVar
+        <ul className="divide-y divide-white/[0.06]">
+          {days.map((d, i) => {
+            const isToday = tonight === i
             return (
-              <li
-                key={i}
-                aria-current={isTonight ? "date" : undefined}
-                className={`rounded-xl px-0.5 py-2.5 text-center lg:rounded-[14px] lg:py-3 ${
-                  isTonight && open
-                    ? "bg-[#f5a54a] text-[#1f1307] shadow-[0_8px_20px_rgba(245,165,74,0.35)]"
-                    : isTonight
-                      ? "bg-white/[0.06] text-ink ring-1 ring-white/25"
-                      : isVar
-                        ? "border border-dashed border-white/25 text-ink"
-                        : open
-                          ? "bg-[#121019] text-ink"
-                          : "text-[#5d5868]"
-                }`}
-              >
-                <p className="text-xs font-extrabold lg:text-[13px]">
-                  <span className="lg:hidden">{initials[i]}</span>
-                  <span className="hidden lg:inline">{long[i]}</span>
-                  <span className="sr-only">: </span>
-                </p>
-                <p className={`mt-1 text-[10px] leading-tight tabular-nums lg:text-xs ${isTonight && open ? "font-extrabold" : open ? "text-[#b9b5c6]" : ""}`}>
-                  {time ? short(time) : isVar ? <span aria-label={variableLabel}>·</span> : <><span className="lg:hidden" aria-hidden="true">—</span><span className="sr-only lg:not-sr-only">{t("cine.closed")}</span></>}
-                </p>
+              <li key={i} aria-current={isToday ? "date" : undefined} className="flex items-baseline justify-between gap-3 py-2">
+                <span className={`flex items-baseline gap-2 text-[14px] ${isToday ? "font-extrabold text-[#f5a54a]" : d.kind === "closed" ? "text-[#8f8a9f]" : "font-semibold text-[#d8d4e2]"}`}>
+                  {long[i]}
+                  {isToday && <span className="text-[11px] font-extrabold">{t("cine.todayShort")}</span>}
+                </span>
+                <span
+                  className={`text-right text-[14px] tabular-nums ${
+                    isToday && d.kind === "open"
+                      ? "font-extrabold text-[#f5a54a]"
+                      : d.kind === "open"
+                        ? "font-bold text-[#f6f4fa]"
+                        : d.kind === "variable"
+                          ? "text-[13px] font-semibold text-[#c9b8ff]"
+                          : "text-[#8f8a9f]"
+                  }`}
+                >
+                  {d.kind === "open" ? d.time : d.kind === "variable" ? variableLabel : t("cine.closed")}
+                </span>
               </li>
             )
           })}
         </ul>
-        {variable.length > 0 && (
-          <p className="mt-2.5 flex items-center gap-2 text-[13px] text-[#8f8a9f]">
-            <span aria-hidden="true" className="inline-block h-3 w-3 shrink-0 rounded-[4px] border border-dashed border-white/40" />
-            {dayRuns(variable, long)}: {variableLabel}
-          </p>
-        )}
         {adminEdit}
       </div>
     )

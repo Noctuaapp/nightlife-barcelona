@@ -8,9 +8,8 @@ import Image from "../ui/SafeImage" // <Image> que nunca deja una foto rota
 import ClubGallery from "./club/ClubGallery"
 import FavoriteButton from "../favorites/FavoriteButton"
 import ClubMap from "../map/ClubMap"
-import NitbusNearby from "./NitbusNearby"
-import RideButtons from "./club/RideButtons"
-import { cityOfClub } from "../../lib/cities"
+import ClubTransport from "./club/ClubTransport"
+import { shortPrice } from "../../lib/clubDisplay"
 import Icon from "../ui/Icon"
 import { toast } from "../ui/Toast"
 import { track } from "../../lib/track"
@@ -373,19 +372,21 @@ export default function ClubEventPageContent({
                   </a>
                 )}
                 <div className="space-y-5 p-4 lg:p-5">
-                  {hasCoords && <NitbusNearby lat={lat as number} lng={lng as number} />}
-                  <div>
-                    <p className="mb-2 text-sm font-bold text-ink">{t("clubPage.taxi")}</p>
-                    <RideButtons
-                      name={clubName || clubEvent.title}
-                      address={club?.address}
-                      lat={lat}
-                      lng={lng}
-                      city={cityOfClub({ city: club?.city, latitude: club?.latitude, longitude: club?.longitude })}
-                      onRideClick={(provider) => trackClick("ride_click", { provider, source: "event_page" })}
-                      onTaxiCall={() => trackClick("phone_click", { category: "taxi", source: "event_page" })}
-                    />
-                  </div>
+                  {/* Metro, buses nocturnos y taxi plegados, igual que en la ficha del local (13/12/2026). */}
+                  <ClubTransport
+                    club={{
+                      name: clubName || clubEvent.title,
+                      address: club?.address,
+                      latitude: lat,
+                      longitude: lng,
+                      city: club?.city,
+                      metro_lines: club?.metro_lines,
+                      night_buses: club?.night_buses,
+                    }}
+                    editable={false}
+                    onRideClick={(provider) => trackClick("ride_click", { provider, source: "event_page" })}
+                    onTaxiCall={() => trackClick("phone_click", { category: "taxi", source: "event_page" })}
+                  />
                 </div>
               </div>
             </CineSection>
@@ -441,7 +442,7 @@ export default function ClubEventPageContent({
       <CineBar
         barRef={actionBarRef}
         hidden={passOnScreen}
-        title={barTier ? [barTier.name, barTier.price].filter(Boolean).join(" · ") : priceText ? `${t("tonightPass.entry")} · ${priceText}` : clubEvent.title}
+        title={barTier ? [barTier.name, barTier.price].filter(Boolean).join(" · ") : priceText ? `${t("tonightPass.entry")} · ${shortPrice(priceText, 16)}` : clubEvent.title}
         sub={[shortDate, clubEvent.start_time ? String(clubEvent.start_time).slice(0, 5) : null].filter(Boolean).join(" · ") || null}
         action={barAction}
       />

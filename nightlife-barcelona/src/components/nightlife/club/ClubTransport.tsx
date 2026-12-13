@@ -54,7 +54,18 @@ function Row({ badge, children, tone }: { badge: React.ReactNode; children: Reac
   )
 }
 
-export default function ClubTransport({ club }: { club: ClubLike }) {
+export default function ClubTransport({
+  club,
+  onRideClick,
+  onTaxiCall,
+  editable = true,
+}: {
+  club: ClubLike
+  // Fichas de evento y de noche (13/12/2026) usan este mismo bloque plegado, con su propia analítica y sin editar líneas del local.
+  onRideClick?: (provider: "uber" | "cabify" | "freenow") => void
+  onTaxiCall?: () => void
+  editable?: boolean
+}) {
   const { t } = useLanguage()
   // Ciudad del local (no la del selector): un local de Madrid se explica con el metro, los búhos y los taxis de Madrid.
   const city = cityOfClub(club)
@@ -64,7 +75,8 @@ export default function ClubTransport({ club }: { club: ClubLike }) {
   const lat = Number(club.latitude)
   const lng = Number(club.longitude)
   const [rank, setRank] = useState<Rank | null>(null)
-  const isAdmin = useCanEdit() // admin, o el dueño de esta ficha
+  const canEdit = useCanEdit() // admin, o el dueño de esta ficha
+  const isAdmin = editable && canEdit
   const [metroTonight, setMetroTonight] = useState<ReturnType<typeof getMetroTonight> | null>(null)
   // Resumen de buses nocturnos para la cabecera plegada (lo calcula NitbusNearby).
   const [busSummary, setBusSummary] = useState<NitbusSummary | null>(null)
@@ -315,8 +327,8 @@ export default function ClubTransport({ club }: { club: ClubLike }) {
             lat={hasCoords ? lat : null}
             lng={hasCoords ? lng : null}
             city={city}
-            onRideClick={(provider) => track("ride_click", { itemType: "club", itemId: club.id, itemName: club.name, meta: { provider, source: "club_page" } })}
-            onTaxiCall={() => track("phone_click", { itemType: "club", itemId: club.id, itemName: club.name, meta: { category: "taxi", source: "club_page" } })}
+            onRideClick={onRideClick ?? ((provider) => track("ride_click", { itemType: "club", itemId: club.id, itemName: club.name, meta: { provider, source: "club_page" } }))}
+            onTaxiCall={onTaxiCall ?? (() => track("phone_click", { itemType: "club", itemId: club.id, itemName: club.name, meta: { category: "taxi", source: "club_page" } }))}
           />
         </div>
       </div>

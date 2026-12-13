@@ -672,8 +672,9 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
         <p className="mx-auto max-w-7xl px-4 pt-2 text-xs text-zinc-500">{t("featured.disclosure")}</p>
       )}
 
-      {/* Sorpréndeme también aquí, arriba de la lista (26/11/2026), para quien no se decide. Es el mismo de la portada. */}
-      {clubs.length > 0 && (
+      {/* Sorpréndeme también aquí, arriba de la lista (26/11/2026), para quien no se decide. Es el mismo de la portada.
+          13/12/2026: no sale al buscar o filtrar: quien busca algo quiere ver el resultado justo debajo del buscador. */}
+      {clubs.length > 0 && !anyActive && (
         <section className="mx-auto mt-3 max-w-7xl px-4">
           <SurpriseMe clubs={clubs} />
         </section>

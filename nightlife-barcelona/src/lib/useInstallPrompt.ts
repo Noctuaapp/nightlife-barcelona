@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { track } from "./track"
+import { inAppBrowser, type InAppName } from "./inAppBrowser"
 
 // «Instalar Noctua» como app (27/10/2026). Chrome (Android y ordenador) avisa con
 // "beforeinstallprompt" de que la web se puede instalar; InstallCapture lo guarda en cuanto llega
@@ -67,7 +68,13 @@ function installedRelatedApp(): Promise<boolean> {
 }
 
 export function useInstallPrompt() {
-  const [state, setState] = useState({ canPrompt: false, isIos: false, isMobile: false, installed: false })
+  const [state, setState] = useState<{ canPrompt: boolean; isIos: boolean; isMobile: boolean; installed: boolean; inApp: InAppName | null }>({
+    canPrompt: false,
+    isIos: false,
+    isMobile: false,
+    installed: false,
+    inApp: null,
+  })
 
   useEffect(() => {
     const read = () => {
@@ -86,6 +93,8 @@ export function useInstallPrompt() {
         isIos,
         isMobile: isIos || /android/i.test(ua),
         installed: !canPrompt && (standalone || readInstalledFlag()),
+        // Dentro de Instagram, TikTok… no se puede instalar (13/12/2026): primero hay que abrir la web en el navegador.
+        inApp: standalone ? null : inAppBrowser(ua),
       })
     }
     read()
@@ -122,4 +131,16 @@ export function useInstallPrompt() {
   }, [])
 
   return { ...state, install }
+}
+
+// Los pasos a mano que se enseñan cuando el navegador no da su cuadro de instalar (13/12/2026: antes «Tu primer reto»
+// enseñaba los de iPhone también en Android, y dentro de Instagram se explicaba un menú que allí no existe).
+export function installStepsText(install: { isIos: boolean; inApp: InAppName | null }, t: (key: string) => string): string {
+  if (install.inApp) return t("install.inApp")
+  return install.isIos ? t("welcome.installIos") : t("install.androidSteps")
+}
+
+// Para la analítica de install_click: en qué tipo de móvil y si era el navegador de otra app.
+export function installMeta(install: { isIos: boolean; inApp: InAppName | null; canPrompt: boolean }) {
+  return { os: install.isIos ? "ios" : "android", inapp: install.inApp, mode: install.inApp ? "inapp" : install.canPrompt ? "prompt" : "steps" }
 }

@@ -5,7 +5,7 @@ import { usePagePath } from "../../lib/pagePath"
 import { X } from "lucide-react"
 import NocOwl from "../mascot/NocOwl"
 import { useLanguage } from "../../context/LanguageContext"
-import { useInstallPrompt } from "../../lib/useInstallPrompt"
+import { installMeta, installStepsText, useInstallPrompt } from "../../lib/useInstallPrompt"
 import { track } from "../../lib/track"
 
 // Aviso de instalar la app, arriba del todo (12/11/2026). Una franja fina, encima de la cabecera, que se va con
@@ -68,14 +68,14 @@ export default function InstallBanner() {
   }
 
   const press = () => {
-    track("install_click", { meta: { from: "banner", mode: install.canPrompt ? "prompt" : "steps" } })
-    if (install.canPrompt) install.install("banner")
+    track("install_click", { meta: { from: "banner", ...installMeta(install) } })
+    if (install.canPrompt && !install.inApp) install.install("banner")
     else setShowSteps((v) => !v)
   }
 
   if (!eligible) return null
 
-  const steps = install.isIos ? t("welcome.installIos") : t("install.androidSteps")
+  const steps = installStepsText(install, t)
 
   return (
     <div role="region" aria-label={t("welcome.installTitle")} className="relative z-[55] overflow-hidden" style={{ background: "linear-gradient(180deg, #0c1234 0%, #080a1c 100%)" }}>

@@ -32,9 +32,25 @@ export default function Footer() {
             <p className="font-display text-xl leading-tight text-ink sm:text-2xl">{t("footer.venueTitle")}</p>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-zinc-200">{t("footer.venueText")}</p>
           </div>
-          <span className="btn-pill btn-primary inline-flex shrink-0 items-center justify-center gap-2 self-start px-6 py-3 text-sm sm:self-auto">
+          {/* Botón (13/12/2026): antes una píldora blanca con una flecha de texto que quedaba pobre. Ahora con el degradado de la marca,
+              como los botones principales de la web. */}
+          <span
+            className="inline-flex shrink-0 items-center gap-2.5 self-start rounded-full px-6 py-3 text-[15px] font-bold text-white shadow-[0_14px_34px_-12px_rgba(236,72,153,0.65)] ring-1 ring-white/15 transition group-hover:brightness-110 sm:self-auto"
+            style={{ background: "linear-gradient(135deg, #a855f7 0%, #ec4899 100%)" }}
+          >
             {t("footer.venueButton")}
-            <span aria-hidden="true" className="transition group-hover:translate-x-0.5">→</span>
+            {/* Flecha con estela (13/12/2026): una punta redondeada y, detrás, una estela que se desvanece, como en movimiento.
+                Sin círculo. Se adelanta un poco al pasar el ratón. */}
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6 overflow-visible transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transition-none">
+              <defs>
+                <linearGradient id="noctua-cta-trail" x1="0" x2="1" y1="0" y2="0">
+                  <stop offset="0" stopColor="#fff" stopOpacity="0" />
+                  <stop offset="1" stopColor="#fff" />
+                </linearGradient>
+              </defs>
+              <path d="M0 11.35 15.5 10.7v2.6L0 12.65Z" fill="url(#noctua-cta-trail)" />
+              <path d="M12.6 6.2 18.6 12l-6 5.8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </span>
         </a>
 

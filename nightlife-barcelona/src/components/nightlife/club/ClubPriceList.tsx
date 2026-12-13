@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useLanguage } from "../../../context/LanguageContext"
-import { formatPrice, groupPrices, type PriceItem } from "../../../lib/priceList"
+import { groupPrices, priceLabel, type PriceItem } from "../../../lib/priceList"
 
 // Precios del local en la ficha (04/12/2026, supabase/156): los que escribe el dueño en «Mi club». Como una carta: el
 // nombre a la izquierda, el precio a la derecha y una línea de puntos entre los dos. Un grupo por tipo.
@@ -34,7 +34,7 @@ export default function ClubPriceList({ items, variant = "default" }: { items: P
           {g.items.map((it, i) => (
             <li key={i} className={`flex items-baseline gap-3 border-t border-white/[0.07] py-3.5 ${i === 0 ? "border-t-0" : ""} ${i === 1 ? "lg:border-t-0" : ""}`}>
               <span className="min-w-0 flex-1 text-[15px] font-bold text-[#f6f4fa]">{it.name}</span>
-              <span className="font-display shrink-0 text-[15px] font-semibold tabular-nums text-[#f6f4fa]">{formatPrice(it.price, loc)}</span>
+              <span className="font-display shrink-0 text-[15px] font-semibold tabular-nums text-[#f6f4fa]">{priceLabel(it, t("cine.from"), loc)}</span>
             </li>
           ))}
         </ul>
@@ -54,7 +54,7 @@ export default function ClubPriceList({ items, variant = "default" }: { items: P
                 <li key={i} className="flex items-baseline gap-2 text-[15px]">
                   <span className="min-w-0 text-zinc-100">{it.name}</span>
                   <span aria-hidden="true" className="min-w-4 flex-1 translate-y-[-3px] border-b border-dotted border-white/20" />
-                  <span className="shrink-0 font-bold tabular-nums text-ink">{formatPrice(it.price, loc)}</span>
+                  <span className="shrink-0 font-bold tabular-nums text-ink">{priceLabel(it, t("cine.from"), loc)}</span>
                 </li>
               ))}
             </ul>

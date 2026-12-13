@@ -11,7 +11,7 @@ import { cityOfClub } from "../../lib/cities"
 import { categoryInfo, categoryNameKey } from "../../lib/essentialCategories"
 import { useLanguage } from "../../context/LanguageContext"
 import { track } from "../../lib/track"
-import { Navigation } from "lucide-react"
+import { Banknote, Navigation, ShoppingCart, UtensilsCrossed } from "lucide-react"
 
 // «Cerca de este local»: lo que te hace falta antes o después de la noche. Supermercados y comida
 // (los dos más cercanos de cada uno) y el cajero más cercano, sacados de la tabla essentials (la
@@ -87,43 +87,50 @@ export default function NearbyEssentials({ latitude, longitude, variant = "defau
 
   const found = items ? CATS.filter((c) => items[c.key]?.length) : []
 
-  // «Cerca y abierto» de la ficha «cine» (11/12/2026): el más cercano de cada tipo en una tarjeta. Si no hay ninguno, no sale
-  // nada (la sección se esconde sola: .cine-auto).
+  // «Súper, comida y cajero» de la ficha «cine»: el más cercano de cada tipo. Si no hay ninguno, no sale nada (la sección se
+  // esconde sola: .cine-auto).
   if (variant === "cards") {
     if (items === null)
       return (
-        <div data-cine-item className="flex gap-2.5 overflow-hidden lg:grid lg:grid-cols-3 lg:gap-3" aria-hidden="true">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="cine-card h-[86px] w-[158px] shrink-0 animate-pulse lg:w-auto" />
-          ))}
-        </div>
+        <div data-cine-item className="cine-card h-[190px] animate-pulse" aria-hidden="true" />
       )
     if (found.length === 0) return null
+    // Una fila por tipo (13/12/2026): primero QUÉ es, con su icono (Supermercado, Comida, Cajero), y debajo cuál y a cuánto.
+    // Antes eran tarjetas con el nombre del sitio en grande y se confundían con locales de fiesta cercanos.
     return (
       <div data-cine-item>
-        {/* Móvil: una fila que se desliza (los nombres reales son largos y en tres columnas se partían). Ordenador: tres columnas. */}
-        <ul className="scrollbar-none -mx-5 flex snap-x gap-2.5 overflow-x-auto px-5 lg:mx-0 lg:grid lg:grid-cols-3 lg:gap-3 lg:overflow-visible lg:px-0">
+        <ul className="cine-card divide-y divide-white/[0.06] overflow-hidden">
           {found.map((cat) => {
             const r = items[cat.key][0]
             const st = getOpenStatus(r.open_hours, t)
             const catName = t(categoryNameKey(cat.cat))
+            const CatIcon = cat.key === "supermarket" ? ShoppingCart : cat.key === "food" ? UtensilsCrossed : Banknote
             return (
-              <li key={cat.key} className="w-[158px] shrink-0 snap-start lg:w-auto lg:min-w-0">
+              <li key={cat.key}>
                 <a
                   href={walkingDirectionsUrl(latitude, longitude, r.latitude, r.longitude)}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => track("essential_nearby", { itemType: "essential_nearby", itemName: r.name, meta: { category: cat.key } })}
                   aria-label={`${catName}: ${r.name}, ${formatDistance(r.distanceMeters)}`}
-                  className="cine-card block h-full p-3.5 transition hover:border-white/20 lg:p-4"
+                  className="flex items-center gap-3.5 px-4 py-3.5 transition hover:bg-white/[0.03] lg:px-5"
                 >
-                  <span className="block truncate text-[11px] text-[#8f8a9f] lg:text-xs">
-                    {catName} · {walkingMinutes(r.distanceMeters)} min
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#6cf2f2]/[0.1] text-[#8df5f5] ring-1 ring-[#6cf2f2]/20">
+                    <CatIcon size={20} strokeWidth={2} aria-hidden="true" />
                   </span>
-                  <span className="mt-1.5 line-clamp-2 block text-sm font-extrabold leading-snug text-[#f6f4fa] [overflow-wrap:normal] lg:text-[15px]">{r.name}</span>
-                  {st.state !== "unknown" && (
-                    <span className={`mt-1 block truncate text-[11px] font-extrabold lg:text-xs ${st.state === "open" ? "text-open" : "text-[#8f8a9f]"}`}>{st.label}</span>
-                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-extrabold leading-tight text-[#f6f4fa]">{catName}</span>
+                    <span className="mt-0.5 block truncate text-[13px] text-[#b9b5c6]">{r.name}</span>
+                  </span>
+                  <span className="shrink-0 text-right">
+                    <span className="block text-[13px] font-bold tabular-nums text-[#f6f4fa]">
+                      {walkingMinutes(r.distanceMeters)} min
+                    </span>
+                    {st.state !== "unknown" && (
+                      <span className={`mt-0.5 block text-[11px] font-extrabold ${st.state === "open" ? "text-open" : "text-[#8f8a9f]"}`}>{st.label}</span>
+                    )}
+                  </span>
+                  <Navigation size={15} aria-hidden="true" className="shrink-0 text-[#8f8a9f]" />
                 </a>
               </li>
             )
