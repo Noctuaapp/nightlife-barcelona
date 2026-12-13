@@ -279,8 +279,10 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
         }
         actions={
           <>
-            <button type="button" onClick={shareEvent} aria-label={t("clubPage.share")} className="cine-glass flex h-11 w-11 items-center justify-center rounded-full text-[#f6f4fa]">
-              <Icon name="shareUp" className="h-5 w-5" />
+            <button type="button" onClick={shareEvent} aria-label={t("clubPage.share")} className="cine-glass flex h-11 w-11 items-center justify-center gap-2 rounded-full text-[#f6f4fa] lg:w-auto lg:px-4 lg:text-sm lg:font-bold">
+              <Icon name="share" className="h-5 w-5" />
+              {/* En el ordenador, con su nombre (13/12/2026): el icono solo, arriba a la derecha, no se entendía qué era. */}
+              <span className="hidden lg:inline">{t("clubPage.share")}</span>
             </button>
             <span className="lg:hidden">
               <FavoriteButton itemType="event" itemId={event.id} variant="glass" />

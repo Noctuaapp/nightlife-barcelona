@@ -647,8 +647,10 @@ export default function ClubPageContent({
           <div className="pointer-events-auto flex items-start justify-end gap-2.5 pt-4 lg:items-center lg:pt-6">
             <div className="flex flex-col items-end gap-2.5 lg:flex-row-reverse lg:items-center">
               <div className="flex gap-2.5">
-                <button type="button" onClick={shareClub} aria-label={t("clubPage.share")} className="cine-glass flex h-11 w-11 items-center justify-center rounded-full text-[#f6f4fa]">
-                  <Icon name="shareUp" className="h-5 w-5" />
+                <button type="button" onClick={shareClub} aria-label={t("clubPage.share")} className="cine-glass flex h-11 w-11 items-center justify-center gap-2 rounded-full text-[#f6f4fa] lg:w-auto lg:px-4 lg:text-sm lg:font-bold">
+                  <Icon name="share" className="h-5 w-5" />
+                  {/* En el ordenador, con su nombre (13/12/2026): el icono solo, arriba a la derecha, no se entendía qué era. */}
+                  <span className="hidden lg:inline">{t("clubPage.share")}</span>
                 </button>
                 <span className="lg:hidden">
                   <FavoriteButton itemType="club" itemId={club.id} variant="glass" />
@@ -873,67 +875,6 @@ export default function ClubPageContent({
             <NoctuaPromo clubId={club.id} slug={club.slug} variant="cine" />
           </div>
 
-          {/* PRÓXIMAS NOCHES: las semanales y las de fecha, de hoy en adelante. */}
-          <CineSection
-            id="noches"
-            auto
-            title={t("cine.nights")}
-            action={
-              nightCards.length > 4 ? (
-                <button type="button" onClick={() => setNightsOpen((v) => !v)} aria-expanded={nightsOpen} className="shrink-0 text-[13px] font-bold text-[#f5a54a] hover:underline lg:text-sm">
-                  {nightsOpen ? t("cine.seeLess") : t("cine.seeAll")}
-                </button>
-              ) : null
-            }
-          >
-            <ul className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 lg:gap-3">
-              {shownNights.map((card) => {
-                const x = card.x
-                const img: string | null = x.image || null
-                const meta = [x.music, x.price].filter(Boolean).join(" · ")
-                const body = (
-                  <>
-                    <div className="relative h-[110px] bg-[#1d1338] lg:h-[140px]">
-                      {img ? (
-                        <Image src={img} alt="" fill sizes="(max-width: 1024px) 50vw, 280px" className="object-cover" />
-                      ) : (
-                        <div className="grid h-full place-items-center bg-[radial-gradient(90%_90%_at_70%_20%,#3a2413_0%,#1d1338_70%)]">
-                          <Icon name="calendar" className="h-7 w-7 text-white/40" />
-                        </div>
-                      )}
-                      {card.kind === "session" && isAdmin && <InlineEditImage table="club_sessions" id={x.id} field="image" bucket="club-images" label="Cambiar" variant="thumb" />}
-                      {x.sold_out && <span className="absolute left-2 top-2 rounded-full bg-red-500/90 px-2 py-0.5 text-[11px] font-bold text-white">{t("event.soldOut")}</span>}
-                    </div>
-                    <div className="p-3">
-                      <p className="text-[11px] font-extrabold text-[#f5a54a]">
-                        {card.kind === "session" ? (
-                          isAdmin ? <InlineEditText table="club_sessions" id={x.id} field="day_of_week" value={x.day_of_week} placeholder="Viernes" emptyLabel="día" /> : x.day_of_week || t("cine.weekly")
-                        ) : (
-                          nightLabel(String(x.date).slice(0, 10))
-                        )}
-                      </p>
-                      <p className="mt-1 line-clamp-2 text-sm font-extrabold leading-snug text-[#f6f4fa]">
-                        {card.kind === "session" && isAdmin ? <InlineEditText table="club_sessions" id={x.id} field="name" value={x.name} /> : x.name || x.title}
-                      </p>
-                      {meta && <p className="mt-0.5 truncate text-xs text-[#8f8a9f]">{meta}</p>}
-                    </div>
-                  </>
-                )
-                return (
-                  <li key={`${card.kind}-${x.id}`} data-cine-item>
-                    {card.kind === "night" ? (
-                      <NextLink href={`/club-event/${x.id}`} className="cine-card block h-full overflow-hidden transition hover:border-white/20">
-                        {body}
-                      </NextLink>
-                    ) : (
-                      <div className="cine-card h-full overflow-hidden">{body}</div>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
-          </CineSection>
-
           {/* HORARIO DE HOY (13/12/2026): encima de «Sobre el local». La noche de hoy, sus horas, si está abierto y, si abre hoy, la
               noche por horas. La semana entera está en el desplegable del pase. Se decide en el navegador (depende de la hora): hasta
               entonces no sale. */}
@@ -995,6 +936,67 @@ export default function ClubPageContent({
                 <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-zinc-200">{club.swinger_rules}</p>
               </div>
             )}
+          </CineSection>
+
+          {/* PRÓXIMAS NOCHES: las semanales y las de fecha, de hoy en adelante. */}
+          <CineSection
+            id="noches"
+            auto
+            title={t("cine.nights")}
+            action={
+              nightCards.length > 4 ? (
+                <button type="button" onClick={() => setNightsOpen((v) => !v)} aria-expanded={nightsOpen} className="shrink-0 text-[13px] font-bold text-[#f5a54a] hover:underline lg:text-sm">
+                  {nightsOpen ? t("cine.seeLess") : t("cine.seeAll")}
+                </button>
+              ) : null
+            }
+          >
+            <ul className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 lg:gap-3">
+              {shownNights.map((card) => {
+                const x = card.x
+                const img: string | null = x.image || null
+                const meta = [x.music, x.price].filter(Boolean).join(" · ")
+                const body = (
+                  <>
+                    <div className="relative h-[110px] bg-[#1d1338] lg:h-[140px]">
+                      {img ? (
+                        <Image src={img} alt="" fill sizes="(max-width: 1024px) 50vw, 280px" className="object-cover" />
+                      ) : (
+                        <div className="grid h-full place-items-center bg-[radial-gradient(90%_90%_at_70%_20%,#3a2413_0%,#1d1338_70%)]">
+                          <Icon name="calendar" className="h-7 w-7 text-white/40" />
+                        </div>
+                      )}
+                      {card.kind === "session" && isAdmin && <InlineEditImage table="club_sessions" id={x.id} field="image" bucket="club-images" label="Cambiar" variant="thumb" />}
+                      {x.sold_out && <span className="absolute left-2 top-2 rounded-full bg-red-500/90 px-2 py-0.5 text-[11px] font-bold text-white">{t("event.soldOut")}</span>}
+                    </div>
+                    <div className="p-3">
+                      <p className="text-[11px] font-extrabold text-[#f5a54a]">
+                        {card.kind === "session" ? (
+                          isAdmin ? <InlineEditText table="club_sessions" id={x.id} field="day_of_week" value={x.day_of_week} placeholder="Viernes" emptyLabel="día" /> : x.day_of_week || t("cine.weekly")
+                        ) : (
+                          nightLabel(String(x.date).slice(0, 10))
+                        )}
+                      </p>
+                      <p className="mt-1 line-clamp-2 text-sm font-extrabold leading-snug text-[#f6f4fa]">
+                        {card.kind === "session" && isAdmin ? <InlineEditText table="club_sessions" id={x.id} field="name" value={x.name} /> : x.name || x.title}
+                      </p>
+                      {meta && <p className="mt-0.5 truncate text-xs text-[#8f8a9f]">{meta}</p>}
+                    </div>
+                  </>
+                )
+                return (
+                  <li key={`${card.kind}-${x.id}`} data-cine-item>
+                    {card.kind === "night" ? (
+                      <NextLink href={`/club-event/${x.id}`} className="cine-card block h-full overflow-hidden transition hover:border-white/20">
+                        {body}
+                      </NextLink>
+                    ) : (
+                      <div className="cine-card h-full overflow-hidden">{body}</div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
           </CineSection>
 
           {/* LA CARTA: los precios que pone el local en «Mi club». */}
