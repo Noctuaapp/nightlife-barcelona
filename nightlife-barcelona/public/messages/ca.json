@@ -1716,7 +1716,7 @@
     "c6_desc": "Fes check-in en 2 nits diferents aquesta setmana"
   },
   "clubNoctua": {
-    "intro": "Guanya XP sortint: fent check-in als locals, completant reptes i fent servir Noctua amb regularitat, i puja de nivell. Els avantatges marcats com a «Properament» encara no estan actius: ara veus el teu progrés i la teva insígnia.",
+    "intro": "Guanya XP fent servir Noctua amb regularitat i convidant els teus amics, i puja de nivell. Els avantatges marcats com a «Properament» encara no estan actius: ara veus el teu progrés i la teva insígnia.",
     "youHave": "Ara tens {n} XP.",
     "hoodsTitle": "Barris",
     "hoodsBody": "Cada check-in compta com una nit en aquell barri. Amb tres ets Habitual; amb sis, Llegenda.",
@@ -1732,7 +1732,7 @@
     "current": "El teu nivell",
     "soon": "Properament",
     "perkBadge": "Insígnia {name} al teu perfil",
-    "perkBase": "Preferits, pla de la nit i check-in a tots els locals",
+    "perkBase": "Preferits, avisos dels teus locals i pla de la nit",
     "perkSoon_plata": "Descompte de benvinguda en locals seleccionats",
     "perkSoon_oro": "Accés anticipat a entrades d'esdeveniments amb aforament limitat",
     "perkSoon_platino": "Descomptes en una selecció de clubs associats",
@@ -2173,7 +2173,10 @@
     "ticketsUrlHint": "Si vens entrades en línia. Amb enllaç, la teva fitxa mostra el botó «Entrades».",
     "priceFrom": "des de",
     "priceFromAria": "Preu «des de»: marca-ho si varia (segons marca, alcohol…)",
-    "storyViews": "L'han vista {n} persones"
+    "storyViews": "L'han vista {n} persones",
+    "locMoved": "Hem mogut el punt del mapa a la nova adreça.",
+    "locNotFound": "No trobem aquesta adreça exacta (carrer i número) al mapa. El punt no s'ha mogut: escriu-nos si està malament.",
+    "editConflict": "Mentre editaves, Noctua ha canviat algunes d'aquestes mateixes dades. Recarrega la pàgina per veure la versió nova, o prem «Desar els canvis» un altre cop per desar la teva al damunt."
   },
   "ownerInbox": {
     "title": "Missatges amb Noctua",
@@ -2298,7 +2301,7 @@
     "msg23": "Entra cada dia i suma XP amb la teva ratxa. Els constants guanyen",
     "msg24": "Falta un local o hi ha una dada malament? Explica'ns-ho i ho revisem, crack",
     "msg25": "Descobreix la nit per barris: el Born, Poblenou…",
-    "msg26": "Falta un essencial a prop teu? Proposa'l i guanya XP. Detectiu de barri",
+    "msg26": "Falta un essencial a prop teu? Proposa'l i l'afegim. Detectiu de barri",
     "msg27": "Nitbus: tria on puges i on baixes i mira només el teu tram. Ni una de més",
     "msg28": "A quina hora tanca avui el metro? Mira-ho i no et toqui tornar a peu",
     "msg29": "Entre setmana també ve de gust, xxt. Busca aquí on prendre alguna cosa",
@@ -2544,7 +2547,7 @@
   },
   "essentialsSuggest": {
     "boxTitle": "Pot ser que ens faltin essencials. Ens ajudes?",
-    "boxBody": "Explica'ns què falta i on. Si és correcte, et sumem {xp} XP.",
+    "boxBody": "Explica'ns què falta i on. Ho comprovem i ho afegim.",
     "boxButton": "Proposar-ne un",
     "noResultsLink": "Falta alguna cosa? Proposa un essencial",
     "back": "Essencials",
@@ -2552,7 +2555,7 @@
     "pageSubtitle": "Falta una farmàcia, un caixer o un lloc on menjar de matinada? Digue'ns quin i on és, i ho comprovem.",
     "how1": "Digue'ns què falta i la seva adreça.",
     "how2": "Ho comprovem nosaltres.",
-    "how3": "Si és correcte, l'afegim i et sumem {xp} XP.",
+    "how3": "Si és correcte, l'afegim a Noctua.",
     "labelType": "Tipus d'essencial",
     "labelName": "Nom del lloc",
     "phName": "Ex.: Farmàcia Rossell",
@@ -2570,7 +2573,7 @@
     "errRepeat": "Ja ens vas enviar aquest suggeriment i el estem revisant.",
     "errGeneric": "No hem pogut enviar-lo. Torna-ho a provar d'aquí una estona.",
     "doneTitle": "Gràcies per ajudar!",
-    "doneBody": "El revisarem. Si és correcte, l'afegim i et sumem {xp} XP.",
+    "doneBody": "El revisarem. Si és correcte, l'afegim a Noctua.",
     "another": "Proposar-ne un altre",
     "mineTitle": "Els teus suggeriments",
     "statusPending": "En revisió",

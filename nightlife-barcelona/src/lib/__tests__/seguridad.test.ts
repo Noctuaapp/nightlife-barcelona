@@ -44,12 +44,22 @@ describe("cabeceras de seguridad", () => {
 const revalidatePath = vi.fn()
 vi.mock("next/cache", () => ({ revalidatePath: (p: string) => revalidatePath(p) }))
 const getUser = vi.fn()
-vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ auth: { getUser } }) }))
+// Para /api/revalidate: ¿tiene la cuenta un local o un evento vinculado? (from(...).select().eq().limit())
+const ownedRows = vi.fn()
+vi.mock("@supabase/supabase-js", () => ({
+  createClient: () => ({
+    auth: { getUser },
+    from: () => ({ select: () => ({ eq: () => ({ limit: () => Promise.resolve({ data: ownedRows(), error: null }) }) }) }),
+  }),
+}))
+const ADMIN_USER = { id: "admin", email: "info@noctuaapp.com" }
 
 describe("/api/revalidate", () => {
   beforeEach(() => {
     revalidatePath.mockReset()
     getUser.mockReset()
+    ownedRows.mockReset()
+    ownedRows.mockReturnValue([])
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co"
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon"
   })
@@ -81,7 +91,7 @@ describe("/api/revalidate", () => {
   })
 
   it("sigue aceptando todas las rutas que manda el admin y «mi club» (touchCache)", async () => {
-    getUser.mockResolvedValue({ data: { user: { id: "u1" } }, error: null })
+    getUser.mockResolvedValue({ data: { user: ADMIN_USER }, error: null })
     const { clubPaths, eventPaths, clubEventPaths, essentialPaths } = await import("../touchCache")
     const paths = [...clubPaths("razzmatazz"), ...eventPaths("primavera"), ...clubEventPaths(12), ...essentialPaths()]
     const res = await call({ Authorization: "Bearer bueno" }, { paths })
@@ -91,14 +101,30 @@ describe("/api/revalidate", () => {
   })
 
   it("no deja refrescar rutas con «..» ni la raíz disfrazada de prefijo", async () => {
-    getUser.mockResolvedValue({ data: { user: { id: "u1" } }, error: null })
+    getUser.mockResolvedValue({ data: { user: ADMIN_USER }, error: null })
     const res = await call({ Authorization: "Bearer bueno" }, { paths: ["/clubs/../admin", "/mapa-secreto", "/profile", "/"] })
     expect(res.status).toBe(200)
     expect(revalidatePath.mock.calls.map((c) => c[0])).toEqual(["/"])
   })
 
+  it("una cuenta sin local ni evento vinculado no refresca nada", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "nadie" } }, error: null })
+    const res = await call({ Authorization: "Bearer bueno" }, { paths: ["/clubs/razzmatazz"] })
+    expect(res.status).toBe(403)
+    expect(revalidatePath).not.toHaveBeenCalled()
+  })
+
+  it("un dueño vinculado refresca, pero como mucho 20 veces por minuto", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "dueno-1" } }, error: null })
+    ownedRows.mockReturnValue([{ id: 7 }])
+    const statuses: number[] = []
+    for (let i = 0; i < 21; i++) statuses.push((await call({ Authorization: "Bearer bueno" }, { paths: ["/clubs/sala-x"] })).status)
+    expect(statuses.slice(0, 20).every((s) => s === 200)).toBe(true)
+    expect(statuses[20]).toBe(429)
+  })
+
   it("con sesión válida refresca solo rutas permitidas y como mucho 20", async () => {
-    getUser.mockResolvedValue({ data: { user: { id: "u1" } }, error: null })
+    getUser.mockResolvedValue({ data: { user: ADMIN_USER }, error: null })
     const paths = ["/admin", "/api/x", "/clubs/razzmatazz", ...Array.from({ length: 30 }, (_, i) => `/event/e-${i}`)]
     const res = await call({ Authorization: "Bearer bueno" }, { paths })
     expect(res.status).toBe(200)

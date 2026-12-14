@@ -21,6 +21,8 @@ import { rowsOfCity, cityNameForNewRow } from "../../lib/adminCity"
 import { selectAllPages } from "../../lib/fetchAll"
 import { CITIES, cityOfClub } from "../../lib/cities"
 import { prepareImageForUpload, uploadFileName, COVER_IMAGE } from "../../lib/compressImage"
+import { followAddress } from "../../lib/venueLocation"
+import { changedKeys, conflictKeys, conflictLabel, pickKeys, type Payload } from "../../lib/safeSave"
 
 type Club = {
   id: number
@@ -548,7 +550,10 @@ export default function AdminPage() {
     setForm({ ...form, gallery: form.gallery.filter((u) => u !== url) })
   }
 
+  // La ficha tal como estaba al abrir el editor: para guardar solo lo que cambias y avisar si otro la ha tocado (lib/safeSave.ts).
+  const editBase = useRef<Club | null>(null)
   const startEdit = (club: Club) => {
+    editBase.current = club
     setEditingId(club.id)
     setEditForm(clubToForm(club))
   }
@@ -613,17 +618,49 @@ export default function AdminPage() {
     // La dirección de antes: si el nombre cambia, la ficha vieja tiene que pasar ya a redirigir a la nueva (11/12/2026).
     const before = clubs.find((c) => c.id === id) as (Club & { slug?: string | null }) | undefined
     const oldSlug = before ? before.slug || createSlug(before.name) : null
-    const { data, error } = await supabase.from("clubs").update(formToPayload(editForm)).eq("id", id).select()
-    setSaving(false)
+    // Solo los campos que has cambiado, y aviso si alguien ha cambiado esos mismos mientras editabas (14/12/2026).
+    const baseRow = editBase.current?.id === id ? editBase.current : before
+    const next = formToPayload(editForm) as Payload
+    const base = baseRow ? (formToPayload(clubToForm(baseRow)) as Payload) : null
+    const keys = base ? changedKeys(base, next) : Object.keys(next)
+    if (keys.length === 0) {
+      setSaving(false)
+      setEditingId(null)
+      toast("No había cambios que guardar")
+      return
+    }
+    if (base) {
+      const { data: cur } = await supabase.from("clubs").select("*").eq("id", id).maybeSingle()
+      const clash = cur ? conflictKeys(base, formToPayload(clubToForm(cur as Club)) as Payload, keys) : []
+      if (clash.length && !window.confirm(`Mientras editabas, alguien ha cambiado en esta ficha: ${conflictLabel(clash)}.\n\nSi guardas, tu versión sustituye a la suya en esos campos. ¿Guardar igualmente?`)) {
+        setSaving(false)
+        return
+      }
+    }
+    const { data, error } = await supabase.from("clubs").update(pickKeys(next, keys)).eq("id", id).select()
     if (error) {
+      setSaving(false)
       toast("Error al guardar los cambios: " + error.message)
       return
     }
+    // Dirección nueva y el punto sin tocar → el punto sigue a la dirección (14/12/2026). Si has movido el punto a mano, se respeta.
+    const row = data?.[0] as Club | undefined
+    if (row && keys.includes("address") && !keys.includes("latitude") && !keys.includes("longitude")) {
+      const loc = await followAddress("club", id)
+      if (loc?.moved) {
+        data[0] = { ...row, latitude: loc.lat, longitude: loc.lng }
+        toast(`Punto del mapa movido a la nueva dirección${loc.meters ? ` (${loc.meters} m)` : ""}`, 4000)
+      } else if (loc && loc.reason !== "same") {
+        toast("No se ha encontrado la dirección exacta en el mapa: el punto sigue donde estaba. Revísalo con «Buscar por la dirección».", 7000)
+      }
+    }
+    setSaving(false)
     if (data && data[0]) {
       setClubs((prev) => prev.map((c) => c.id === id ? (data[0] as Club) : c))
       const newSlug = (data[0] as { slug?: string | null }).slug || createSlug((data[0] as { name?: string }).name)
       touchCache(withSitemap([...clubPaths(newSlug), ...(oldSlug && oldSlug !== newSlug ? clubPaths(oldSlug).filter((p) => p.includes(oldSlug)) : [])]))
     }
+    editBase.current = null
     setEditingId(null)
   }
 

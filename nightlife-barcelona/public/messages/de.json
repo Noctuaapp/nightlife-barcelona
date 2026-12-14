@@ -2104,7 +2104,10 @@
     "ticketsUrlHint": "Wenn du Tickets online verkaufst. Mit Link zeigt deine Seite den Button „Tickets“.",
     "priceFrom": "ab",
     "priceFromAria": "«Ab»-Preis: markieren, wenn er variiert (je nach Marke, Spirituose…)",
-    "storyViews": "Von {n} Personen gesehen"
+    "storyViews": "Von {n} Personen gesehen",
+    "locMoved": "Wir haben die Markierung auf der Karte zur neuen Adresse verschoben.",
+    "locNotFound": "Wir finden diese genaue Adresse (Straße und Hausnummer) nicht auf der Karte. Die Markierung bleibt, wo sie war: Schreib uns, falls sie falsch ist.",
+    "editConflict": "Während du bearbeitet hast, hat Noctua einige dieser Angaben geändert. Lade die Seite neu, um die neue Version zu sehen, oder tippe noch einmal auf „Änderungen speichern“, um deine darüber zu speichern."
   },
   "ownerInbox": {
     "title": "Nachrichten mit Noctua",
@@ -2162,7 +2165,7 @@
     "errSessionAdd": "Session konnte nicht hinzugefügt werden"
   },
   "clubNoctua": {
-    "intro": "Sammle XP beim Ausgehen: mit Check-ins in Locations, erledigten Challenges und regelmäßiger Nutzung von Noctua, und steig im Level auf. Vorteile mit „Demnächst“ sind noch nicht aktiv: Im Moment siehst du deinen Fortschritt und dein Abzeichen.",
+    "intro": "Sammle XP, indem du Noctua regelmäßig nutzt und deine Freunde einlädst, und steig im Level auf. Vorteile mit „Demnächst“ sind noch nicht aktiv: Im Moment siehst du deinen Fortschritt und dein Abzeichen.",
     "youHave": "Du hast jetzt {n} XP.",
     "hoodsTitle": "Viertel",
     "hoodsBody": "Jeder Check-in zählt als eine Nacht in diesem Viertel. Mit drei bist du Stammgast, mit sechs Legende.",
@@ -2178,7 +2181,7 @@
     "current": "Dein Level",
     "soon": "Demnächst",
     "perkBadge": "Abzeichen {name} in deinem Profil",
-    "perkBase": "Favoriten, Nachtplan und Check-in in allen Locations",
+    "perkBase": "Favoriten, Hinweise deiner Locations und Nachtplan",
     "perkSoon_plata": "Willkommensrabatt in ausgewählten Locations",
     "perkSoon_oro": "Früher Zugang zu Tickets für Events mit begrenzter Kapazität",
     "perkSoon_platino": "Rabatte in ausgewählten Partnerclubs",
@@ -2298,7 +2301,7 @@
     "msg23": "Komm täglich vorbei und sammle XP mit deiner Serie. Beständige gewinnen",
     "msg24": "Fehlt ein Ort oder stimmt eine Angabe nicht? Sag's uns, wir prüfen es, Boss",
     "msg25": "Entdecke die Nacht nach Vierteln: el Born, Poblenou…",
-    "msg26": "Fehlt ein Essential in deiner Nähe? Schlag es vor und sammle XP. Detektiv!",
+    "msg26": "Fehlt ein Essential in deiner Nähe? Schlag es vor, wir nehmen es auf. Detektiv!",
     "msg27": "Nitbus: wähl Einstieg und Ausstieg, sieh nur deine Strecke. Keine zu viel",
     "msg28": "Wann schließt die Metro heute? Schau nach und lauf nicht heim",
     "msg29": "Auch unter der Woche hat man Lust, pssst. Finde hier, wo",
@@ -2544,7 +2547,7 @@
   },
   "essentialsSuggest": {
     "boxTitle": "Uns fehlen vielleicht ein paar Essentials. Hilfst du uns?",
-    "boxBody": "Sag uns, was fehlt und wo. Wenn es stimmt, bekommst du {xp} XP.",
+    "boxBody": "Sag uns, was fehlt und wo. Wir prüfen es und nehmen es auf.",
     "boxButton": "Eins vorschlagen",
     "noResultsLink": "Fehlt etwas? Schlag ein Essential vor",
     "back": "Essentials",
@@ -2552,7 +2555,7 @@
     "pageSubtitle": "Fehlt eine Apotheke, ein Geldautomat oder ein Ort zum Essen mitten in der Nacht? Sag uns welcher und wo, dann prüfen wir es.",
     "how1": "Sag uns, was fehlt, und die Adresse.",
     "how2": "Wir prüfen es selbst.",
-    "how3": "Wenn es stimmt, nehmen wir es auf und du bekommst {xp} XP.",
+    "how3": "Wenn es stimmt, nehmen wir es in Noctua auf.",
     "labelType": "Art des Essentials",
     "labelName": "Name des Ortes",
     "phName": "z. B.: Farmàcia Rossell",
@@ -2570,7 +2573,7 @@
     "errRepeat": "Diesen Vorschlag hast du schon geschickt, wir prüfen ihn.",
     "errGeneric": "Wir konnten ihn nicht senden. Versuch es gleich nochmal.",
     "doneTitle": "Danke für deine Hilfe!",
-    "doneBody": "Wir prüfen ihn. Wenn er stimmt, nehmen wir ihn auf und du bekommst {xp} XP.",
+    "doneBody": "Wir prüfen ihn. Wenn er stimmt, nehmen wir ihn in Noctua auf.",
     "another": "Noch einen vorschlagen",
     "mineTitle": "Deine Vorschläge",
     "statusPending": "In Prüfung",

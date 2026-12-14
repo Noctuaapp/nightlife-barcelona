@@ -8,6 +8,8 @@ import BottomNav from "../../components/layout/BottomNav"
 import { supabase } from "../../lib/supabase"
 import OwnerStats from "../../components/owner/OwnerStats"
 import OwnerInbox from "../../components/owner/OwnerInbox"
+import { eventPaths, touchCache, withSitemap } from "../../lib/touchCache"
+import { changedKeys, conflictKeys, pickKeys, type Payload } from "../../lib/safeSave"
 
 // Portal para que el organizador de un festival gestione sus propios festivales y las sesiones
 // de DJ de cada uno, sin pasar por Jordi. Un festival queda "vinculado" cuando su fila en
@@ -36,6 +38,7 @@ type Festival = {
   vip_tables: boolean | null
   hidden: boolean | null
   owner_user_id?: string | null
+  slug?: string | null
 }
 
 type Session = {
@@ -96,6 +99,8 @@ export default function MiFestivalPage() {
   const [newPriceTiersRaw, setNewPriceTiersRaw] = useState("")
 
   const [editingId, setEditingId] = useState<number | null>(null)
+  // El festival tal como estaba al abrir el editor (lib/safeSave.ts).
+  const [editBase, setEditBase] = useState<Festival | null>(null)
   const [editForm, setEditForm] = useState<FormData>(emptyForm)
   const [editGallery, setEditGallery] = useState<string[]>([])
   const [editPriceTiersRaw, setEditPriceTiersRaw] = useState("")
@@ -211,6 +216,14 @@ export default function MiFestivalPage() {
     e.target.value = ""
   }
 
+  // Las fichas de evento se guardan en caché un día: tras cada cambio se refrescan ya (14/12/2026; antes el organizador no veía
+  // sus cambios publicados hasta el día siguiente).
+  const refreshFestival = (slug: string | null | undefined, sitemap = false) => {
+    const paths = eventPaths(slug)
+    touchCache(sitemap ? withSitemap(paths) : paths)
+  }
+  const slugOf = (eventId: number) => festivals.find((f) => f.id === eventId)?.slug
+
   const addFestival = async () => {
     if (!userId) return
     if (!newForm.title.trim()) { alert("Escribe un título para el festival"); return }
@@ -230,12 +243,16 @@ export default function MiFestivalPage() {
     }).select().single()
     setSaving(false)
     if (error) { alert("Error al crear el festival: " + error.message); return }
-    if (data) setFestivals((prev) => [...prev, data].sort((a, b) => (a.date || "").localeCompare(b.date || "")))
+    if (data) {
+      setFestivals((prev) => [...prev, data].sort((a, b) => (a.date || "").localeCompare(b.date || "")))
+      refreshFestival(data.slug, true)
+    }
     setNewForm(emptyForm); setNewGallery([]); setNewPriceTiersRaw("")
     setShowAddForm(false)
   }
 
   const startEdit = (f: Festival) => {
+    setEditBase(f)
     setEditingId(f.id)
     setEditForm(festivalToForm(f))
     setEditGallery(Array.isArray(f.gallery) ? f.gallery : [])
@@ -243,21 +260,43 @@ export default function MiFestivalPage() {
   }
   const cancelEdit = () => { setEditingId(null); setEditForm(emptyForm); setEditGallery([]); setEditPriceTiersRaw("") }
 
+  // Lo que se guarda de un festival, a partir del formulario, sus fotos y sus precios.
+  const festivalPayload = (form: FormData, gallery: string[], tiersRaw: string): Payload => ({
+    ...form,
+    date: form.date || null,
+    date_end: form.date_end || null,
+    image: form.image || gallery[0] || "",
+    gallery: gallery.length > 0 ? gallery : null,
+    manual_photos: gallery.length > 0,
+    price_tiers: parsePriceTiers(tiersRaw).length > 0 ? parsePriceTiers(tiersRaw) : null,
+  })
+  const festivalRowPayload = (f: Festival): Payload =>
+    festivalPayload(festivalToForm(f), Array.isArray(f.gallery) ? f.gallery : [], serializePriceTiers((f as { price_tiers?: { label: string; price: string }[] | null }).price_tiers))
+
   const saveEdit = async (id: number) => {
     if (!editForm.title.trim()) { alert("Escribe un título para el festival"); return }
     setSaving(true)
-    const { data, error } = await supabase.from("events").update({
-      ...editForm,
-      date: editForm.date || null,
-      date_end: editForm.date_end || null,
-      image: editForm.image || editGallery[0] || "",
-      gallery: editGallery.length > 0 ? editGallery : null,
-      manual_photos: editGallery.length > 0,
-      price_tiers: parsePriceTiers(editPriceTiersRaw).length > 0 ? parsePriceTiers(editPriceTiersRaw) : null,
-    }).eq("id", id).select().single()
+    // Solo los campos que has cambiado, y aviso si alguien (Noctua) ha cambiado esos mismos mientras editabas (14/12/2026).
+    const baseRow = editBase?.id === id ? editBase : festivals.find((f) => f.id === id)
+    const next = festivalPayload(editForm, editGallery, editPriceTiersRaw)
+    const base = baseRow ? festivalRowPayload(baseRow) : null
+    const keys = base ? changedKeys(base, next) : Object.keys(next)
+    if (keys.length === 0) { setSaving(false); cancelEdit(); return }
+    if (base) {
+      const { data: cur } = await supabase.from("events").select("*").eq("id", id).maybeSingle()
+      if (cur && conflictKeys(base, festivalRowPayload(cur as Festival), keys).length
+        && !confirm("Mientras editabas, Noctua ha cambiado algunos de estos mismos datos del festival. Si guardas, tu versión sustituye a la suya. ¿Guardar igualmente?")) {
+        setSaving(false)
+        return
+      }
+    }
+    const { data, error } = await supabase.from("events").update(pickKeys(next, keys)).eq("id", id).select().single()
     setSaving(false)
     if (error) { alert("Error al guardar los cambios: " + error.message); return }
-    if (data) setFestivals((prev) => prev.map((f) => (f.id === id ? data : f)))
+    if (data) {
+      setFestivals((prev) => prev.map((f) => (f.id === id ? data : f)))
+      refreshFestival(data.slug, data.slug !== slugOf(id))
+    }
     cancelEdit()
   }
 
@@ -266,6 +305,7 @@ export default function MiFestivalPage() {
     await supabase.from("event_sessions").delete().eq("event_id", id)
     const { error } = await supabase.from("events").delete().eq("id", id)
     if (error) { alert("Error al borrar: " + error.message); return }
+    refreshFestival(slugOf(id), true)
     setFestivals((prev) => prev.filter((f) => f.id !== id))
   }
 
@@ -279,6 +319,7 @@ export default function MiFestivalPage() {
     const { data, error } = await supabase.from("event_sessions").insert({ ...newSessionForm, event_id: eventId }).select().single()
     setSavingSession(false)
     if (error) { alert("Error al añadir la sesión: " + error.message); return }
+    if (data) refreshFestival(slugOf(eventId))
     if (data) setSessions((prev) => ({ ...prev, [eventId]: [...(prev[eventId] || []), data].sort((a, b) => (a.date || "").localeCompare(b.date || "") || (a.start_time || "").localeCompare(b.start_time || "")) }))
     setNewSessionForm(emptySession)
   }
@@ -304,6 +345,7 @@ export default function MiFestivalPage() {
     const { data, error } = await supabase.from("event_sessions").update(editSessionForm).eq("id", id).select().single()
     setSavingSession(false)
     if (error) { alert("Error al guardar la sesión: " + error.message); return }
+    if (data) refreshFestival(slugOf(eventId))
     if (data) setSessions((prev) => ({ ...prev, [eventId]: (prev[eventId] || []).map((s) => (s.id === id ? data : s)) }))
     cancelEditSession()
   }
@@ -312,6 +354,7 @@ export default function MiFestivalPage() {
     if (!confirm("¿Borrar esta sesión?")) return
     const { error } = await supabase.from("event_sessions").delete().eq("id", id)
     if (error) { alert("Error al borrar: " + error.message); return }
+    refreshFestival(slugOf(eventId))
     setSessions((prev) => ({ ...prev, [eventId]: (prev[eventId] || []).filter((s) => s.id !== id) }))
   }
 

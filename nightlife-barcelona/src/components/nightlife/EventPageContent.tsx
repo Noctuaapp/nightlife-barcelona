@@ -37,6 +37,7 @@ import { safeUrl } from "../../lib/safeUrl"
 import { ticketHref } from "../../lib/affiliate"
 import AddToCalendar from "./AddToCalendar"
 import { supabase } from "../../lib/supabase"
+import { directionsUrl as buildDirectionsUrl } from "../../lib/directions"
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 
@@ -139,11 +140,8 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
     }
   }
 
-  const directionsUrl = hasCoords
-    ? `https://www.google.com/maps/dir/?api=1&destination=${event.latitude},${event.longitude}`
-    : event.address
-    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${event.address} ${event.title}`)}`
-    : null
+  // A la dirección del evento, no al punto guardado (lib/directions.ts).
+  const directionsUrl = buildDirectionsUrl({ address: event.address, name: event.title, latitude: event.latitude, longitude: event.longitude }, { cityUnknown: true })
 
   const fmt = (d: string, long = true) =>
     cap(dateOnly(d).toLocaleDateString(toDateLocale(locale), long ? { weekday: "long", day: "numeric", month: "long", year: "numeric" } : { weekday: "short", day: "numeric", month: "short" }))
@@ -235,7 +233,9 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
   const hasSocial = !!(event.instagram || event.instagram_url || event.tiktok || event.website)
 
   return (
-    <main className={`ficha cine ${cineFont.variable} relative min-h-screen pb-28 text-ink lg:pb-16`}>
+    <main className={`ficha cine ${cineFont.variable} relative min-h-screen pb-[calc(13.5rem+env(safe-area-inset-bottom))] text-ink lg:pb-16`}>
+      {/* Hueco abajo en el móvil (14/12/2026): la barra fija de entrada/cómo llegar y el menú de abajo, juntos, tapaban lo último de
+          la página («Más música latina», «Planifica tu noche»). */}
       <CineHero
         backdrop={<ClubGallery backdrop posterFit images={allImages} fallback={FALLBACK_IMAGE} name={event.title} />}
         status={status}
@@ -510,7 +510,12 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
         barRef={actionBarRef}
         hidden={passOnScreen}
         title={barTier ? [barTier.name, barTier.price].filter(Boolean).join(" · ") : event.price && !isAdmin ? `${t("tonightPass.entry")} · ${shortPrice(ct.price(event.price), 16)}` : event.title}
-        sub={[shortDate, event.start_time ? String(event.start_time).slice(0, 5) : null].filter(Boolean).join(" · ") || null}
+        // En curso (evento de varios días ya empezado): «Hasta el …» en vez del primer día, que ya pasó (14/12/2026: salía «Vie, 16 oct»).
+        sub={
+          ongoing && event.date_end
+            ? t("event.ongoingUntil").replace("{d}", fmt(event.date_end, false))
+            : [shortDate, event.start_time ? String(event.start_time).slice(0, 5) : null].filter(Boolean).join(" · ") || null
+        }
         action={barAction}
       />
     </main>

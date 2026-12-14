@@ -449,7 +449,7 @@ export default function LocalReportPage() {
               </section>
             </div>
 
-            {(report.sources.length > 0 || report.mobileOutOf10 !== null || stats.attendances > 0 || stats.checkins > 0) && (
+            {(report.sources.length > 0 || report.mobileOutOf10 !== null) && (
               <section className="mt-8 border-t border-[#ece9f5] pt-6">
                 <h3 className="text-[13px] font-black">De dónde llegan</h3>
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -461,8 +461,7 @@ export default function LocalReportPage() {
                 </div>
                 <ul className="mt-4 space-y-1 text-[12px] text-[#2b2838]">
                   {report.mobileOutOf10 !== null && <li>{report.mobileOutOf10} de cada 10 personas os miran desde el móvil.</li>}
-                  {stats.attendances > 0 && <li>{fmt(stats.attendances)} {stats.attendances === 1 ? "persona marcó" : "personas marcaron"} «Asistiré» para alguna noche.</li>}
-                  {stats.checkins > 0 && <li>{fmt(stats.checkins)} {stats.checkins === 1 ? "persona hizo" : "personas hicieron"} check-in en el local con Noctua.</li>}
+                  {/* «Asistiré» y check-ins quitados (14/12/2026): ya no existen en la web. */}
                 </ul>
               </section>
             )}

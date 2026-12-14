@@ -22,15 +22,14 @@ import {
 } from "../../../lib/afluencia"
 
 // «Cuándo sale la gente» (31/10/2026): qué días de la semana, del mes y qué meses hay más y menos
-// gente. Solo con lo que Noctua ve de verdad (supabase/63_afluencia.sql): planes «Asistiré»,
-// check-ins y visitas. Cada gráfica dice cuántas noches hay detrás y cuánto fiarse.
+// gente. Solo con lo que Noctua ve de verdad (supabase/63_afluencia.sql): las visitas a la web (desde el 14/12/2026 sin
+// «Asistiré» ni check-ins, que ya no existen). Cada gráfica dice cuántas noches hay detrás y cuánto fiarse.
 
 type MetricKey = "attend" | "checkin" | "visits"
 type Data = { from: string; to: string; metrics: Record<MetricKey, AfluenciaMetric> }
 
 const METRICS: { key: MetricKey; label: string; what: string; unit: string }[] = [
-  { key: "attend", label: "Asistiré", what: "Personas que marcaron en Noctua que iban a salir esa noche.", unit: "personas" },
-  { key: "checkin", label: "Check-ins", what: "Personas que confirmaron con un check-in que estaban en un local esa noche.", unit: "personas" },
+  // «Asistiré» y check-ins quitados (14/12/2026): ya no existen en la web; queda lo que sí se mide, las visitas.
   { key: "visits", label: "Visitas a la web", what: "Visitantes distintos de la web esa noche (cuenta tengan cuenta o no).", unit: "visitantes" },
 ]
 
@@ -167,7 +166,7 @@ function SlotTable({ slots, mode, unit }: { slots: Slot[]; mode: Mode; unit: str
 
 export default function AdminAfluenciaPage() {
   const [checkingAdmin, setCheckingAdmin] = useState(true)
-  const [metric, setMetric] = useState<MetricKey>("attend")
+  const [metric, setMetric] = useState<MetricKey>("visits")
   const [range, setRange] = useState<(typeof RANGES)[number]["key"]>("all")
   const [mode, setMode] = useState<Mode>("avg")
   const [data, setData] = useState<Data | null>(null)
@@ -249,14 +248,16 @@ export default function AdminAfluenciaPage() {
           porque había más usuarios. Para cada gráfica te digo cuántas noches hay detrás y cuánto fiarte.
         </div>
 
-        <div role="tablist" aria-label="Medida" className="flex flex-wrap gap-2">
-          {METRICS.map((m) => (
-            <button key={m.key} role="tab" aria-selected={metric === m.key} onClick={() => setMetric(m.key)} className={pill(metric === m.key)}>
-              {m.label}
-            </button>
-          ))}
-        </div>
-        <p className="-mt-3 text-sm text-zinc-400">{info.what}</p>
+        {METRICS.length > 1 && (
+          <div role="tablist" aria-label="Medida" className="flex flex-wrap gap-2">
+            {METRICS.map((m) => (
+              <button key={m.key} role="tab" aria-selected={metric === m.key} onClick={() => setMetric(m.key)} className={pill(metric === m.key)}>
+                {m.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <p className={`text-sm text-zinc-400 ${METRICS.length > 1 ? "-mt-3" : ""}`}>{info.what}</p>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Periodo">

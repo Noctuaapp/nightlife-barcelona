@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react"
 import Link from "../../components/system/CityLink"
 import { Search, X, LocateFixed, Plus } from "lucide-react"
-import { ESSENTIAL_SUGGESTION_XP } from "../../lib/xp"
 import Header from "../../components/layout/Header"
 import BottomNav from "../../components/layout/BottomNav"
 import ExploreSwitch from "../../components/nightlife/ExploreSwitch"
@@ -364,7 +363,7 @@ export default function EssentialsPage() {
         ) : (
           <>
             {/* «¿Nos faltan esenciales? ¡Ayúdanos!» (31/10/2026; arriba del todo desde el 27/11/2026): formulario para proponer
-                uno nuevo. Si se comprueba y es correcto, da XP (supabase/62). */}
+                uno nuevo. Si se comprueba y es correcto, se añade (sin XP desde el 14/12/2026). */}
             <section className="mx-auto mt-8 max-w-7xl px-4">
               <Link href={suggestHref(city)} className="ess-suggest group">
                 <span className="ess-suggest-plus">
@@ -373,10 +372,9 @@ export default function EssentialsPage() {
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-semibold leading-snug text-ink sm:text-base">{t("essentialsSuggest.boxTitle")}</span>
                   <span className="mt-0.5 block text-sm leading-snug text-zinc-300">
-                    {t("essentialsSuggest.boxBody").replace("{xp}", String(ESSENTIAL_SUGGESTION_XP))}
+                    {t("essentialsSuggest.boxBody")}
                   </span>
                 </span>
-                <span className="ess-suggest-xp" aria-hidden="true">+{ESSENTIAL_SUGGESTION_XP} XP</span>
                 <span className="btn-pill btn-primary hidden shrink-0 px-4 py-2.5 text-sm sm:block">{t("essentialsSuggest.boxButton")}</span>
               </Link>
             </section>

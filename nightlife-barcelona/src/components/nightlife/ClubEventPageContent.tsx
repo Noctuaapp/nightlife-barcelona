@@ -27,6 +27,7 @@ import { CineBar, CineEventPass, CineHero, type CineAction, type CineTier } from
 import { usePassOnScreen } from "./cine/usePassOnScreen"
 import { cineFont } from "./cine/cineFont"
 import AddToCalendar from "./AddToCalendar"
+import { directionsUrl as buildDirectionsUrl } from "../../lib/directions"
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 
@@ -109,11 +110,8 @@ export default function ClubEventPageContent({
   const hasCoords = !!lat && !!lng
   const firstTicket = tickets.find((tk) => tk.external_url)
   const ticketUrl = !past && !clubEvent.sold_out ? safeUrl(firstTicket?.external_url || clubEvent.ticket_url) : null
-  const directionsUrl = hasCoords
-    ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`
-    : club?.address
-    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${club.address} ${club.name}`)}`
-    : null
+  // A la dirección del local, no al punto guardado (lib/directions.ts).
+  const directionsUrl = club ? buildDirectionsUrl(club) : null
   const image = clubEvent.image || club?.image || null
   const clubHref = clubSlug ? `/clubs/${clubSlug}` : null
 
@@ -214,7 +212,9 @@ export default function ClubEventPageContent({
   }, [club?.id, clubEvent.id])
 
   return (
-    <main className={`ficha cine ${cineFont.variable} relative min-h-screen pb-28 text-ink lg:pb-16`}>
+    <main className={`ficha cine ${cineFont.variable} relative min-h-screen pb-[calc(13.5rem+env(safe-area-inset-bottom))] text-ink lg:pb-16`}>
+      {/* Hueco abajo en el móvil (14/12/2026): la barra fija de entrada/cómo llegar y el menú de abajo, juntos, tapaban lo último de
+          la página («Más música latina», «Planifica tu noche»). */}
       <CineHero
         backdrop={<ClubGallery backdrop posterFit images={image ? [image] : []} fallback={FALLBACK_IMAGE} name={clubEvent.title} />}
         status={status}

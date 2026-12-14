@@ -2104,7 +2104,10 @@
     "ticketsUrlHint": "Si tu vends des billets en ligne. Avec un lien, ta fiche affiche le bouton « Billets ».",
     "priceFrom": "dès",
     "priceFromAria": "Prix « dès » : coche-le s'il varie (selon la marque, l'alcool…)",
-    "storyViews": "Vue par {n} personnes"
+    "storyViews": "Vue par {n} personnes",
+    "locMoved": "Nous avons déplacé le repère de la carte à la nouvelle adresse.",
+    "locNotFound": "Nous ne trouvons pas cette adresse exacte (rue et numéro) sur la carte. Le repère n'a pas bougé : écrivez-nous s'il est faux.",
+    "editConflict": "Pendant que tu modifiais, Noctua a changé certaines de ces mêmes informations. Recharge la page pour voir la nouvelle version, ou appuie à nouveau sur « Enregistrer les modifications » pour enregistrer la tienne par-dessus."
   },
   "ownerInbox": {
     "title": "Messages avec Noctua",
@@ -2162,7 +2165,7 @@
     "errSessionAdd": "Impossible d'ajouter la session"
   },
   "clubNoctua": {
-    "intro": "Gagne des XP en sortant : en faisant des check-ins dans les lieux, en relevant des défis et en utilisant Noctua régulièrement, puis monte de niveau. Les avantages marqués « Bientôt » ne sont pas encore actifs : pour l'instant tu vois ta progression et ton badge.",
+    "intro": "Gagne des XP en utilisant Noctua régulièrement et en invitant tes amis, puis monte de niveau. Les avantages marqués « Bientôt » ne sont pas encore actifs : pour l'instant tu vois ta progression et ton badge.",
     "youHave": "Tu as maintenant {n} XP.",
     "hoodsTitle": "Quartiers",
     "hoodsBody": "Chaque check-in compte comme une soirée dans ce quartier. Avec trois, tu es Habitué ; avec six, Légende.",
@@ -2178,7 +2181,7 @@
     "current": "Ton niveau",
     "soon": "Bientôt",
     "perkBadge": "Badge {name} sur ton profil",
-    "perkBase": "Favoris, plan de la soirée et check-in dans tous les lieux",
+    "perkBase": "Favoris, alertes de tes lieux et plan de la soirée",
     "perkSoon_plata": "Réduction de bienvenue dans des lieux sélectionnés",
     "perkSoon_oro": "Accès anticipé aux billets d'événements à places limitées",
     "perkSoon_platino": "Réductions dans une sélection de clubs partenaires",
@@ -2298,7 +2301,7 @@
     "msg23": "Reviens chaque jour et gagne des XP avec ta série. Les réguliers gagnent",
     "msg24": "Il manque un lieu ou une info est fausse ? Dis-le-nous, on vérifie, boss",
     "msg25": "Découvre la nuit par quartier : el Born, Poblenou…",
-    "msg26": "Un essentiel manque près de toi ? Propose-le et gagne des XP, détective",
+    "msg26": "Un essentiel manque près de toi ? Propose-le et on l'ajoute, détective",
     "msg27": "Nitbus : choisis où tu montes et où tu descends, vois juste ton tronçon",
     "msg28": "À quelle heure ferme le métro ce soir ? Vérifie, et évite de rentrer à pied",
     "msg29": "En semaine aussi, ça donne envie, chut. Trouve où prendre un verre ici",
@@ -2544,7 +2547,7 @@
   },
   "essentialsSuggest": {
     "boxTitle": "Il nous manque peut-être des essentiels. Tu nous aides ?",
-    "boxBody": "Dis-nous ce qui manque et où. Si c'est correct, tu gagnes {xp} XP.",
+    "boxBody": "Dis-nous ce qui manque et où. On vérifie et on l'ajoute.",
     "boxButton": "En proposer un",
     "noResultsLink": "Il manque quelque chose ? Propose un essentiel",
     "back": "Essentiels",
@@ -2552,7 +2555,7 @@
     "pageSubtitle": "Il manque une pharmacie, un distributeur ou un endroit pour manger tard la nuit ? Dis-nous lequel et où il se trouve, et on vérifie.",
     "how1": "Dis-nous ce qui manque et son adresse.",
     "how2": "On vérifie nous-mêmes.",
-    "how3": "Si c'est correct, on l'ajoute et on te donne {xp} XP.",
+    "how3": "Si c'est correct, on l'ajoute à Noctua.",
     "labelType": "Type d'essentiel",
     "labelName": "Nom du lieu",
     "phName": "Ex. : Farmàcia Rossell",
@@ -2570,7 +2573,7 @@
     "errRepeat": "Tu nous as déjà envoyé celle-ci et on la vérifie.",
     "errGeneric": "Nous n'avons pas pu l'envoyer. Réessaie dans un moment.",
     "doneTitle": "Merci de nous aider !",
-    "doneBody": "On va la vérifier. Si elle est correcte, on l'ajoute et on te donne {xp} XP.",
+    "doneBody": "On va la vérifier. Si elle est correcte, on l'ajoute à Noctua.",
     "another": "En proposer un autre",
     "mineTitle": "Tes suggestions",
     "statusPending": "En cours de vérification",

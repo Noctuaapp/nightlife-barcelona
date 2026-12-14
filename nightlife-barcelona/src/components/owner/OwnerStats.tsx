@@ -172,8 +172,7 @@ export default function OwnerStats({ type, id, name }: { type: "club" | "event";
           </div>
 
           <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 border-t border-white/10 pt-4 text-sm text-zinc-300">
-            {type === "club" && <li>Check-ins: <b className="text-ink">{stats.checkins}</b></li>}
-            <li>«Asistiré»: <b className="text-ink">{stats.attendances}</b></li>
+            {/* Check-ins y «Asistiré» quitados (14/12/2026): ya no existen en la web. */}
             {type === "club" && <li>Visitas a tus noches: <b className="text-ink">{stats.night_views}</b></li>}
             {peak && <li>Hora con más visitas: <b className="text-ink">{String(peak.h).padStart(2, "0")}:00</b></li>}
             {stats.entry_denials > 0 && <li>Avisos de «no me dejan entrar»: <b className="text-warn">{stats.entry_denials}</b></li>}

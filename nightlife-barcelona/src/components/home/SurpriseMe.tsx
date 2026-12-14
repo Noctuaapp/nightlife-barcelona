@@ -21,9 +21,10 @@ import { createSlug } from "../../lib/slug"
 import { zonesPresent } from "../../lib/zones"
 import { FALLBACK_IMAGE } from "../../lib/fallbackImage"
 import { tasteScore, useTastes } from "../../lib/tastes"
-import { formatDistance, walkingDirectionsUrl, walkingMinutes } from "../../lib/geo"
+import { formatDistance, walkingMinutes } from "../../lib/geo"
 import { clubDistance, hasFreeEntry, MOOD_IDS, moodScore, NO_EXTRAS, pickSurprise, type Extras, type Mood, type SurpriseNote } from "../../lib/surprise"
 import { fetchCityClubsFor, useSelectedCity } from "../../lib/previewCity"
+import { directionsUrl as buildDirectionsUrl } from "../../lib/directions"
 
 // Datos que la portada no trae (para que pese menos) y que Sorpréndeme necesita para sus filtros y su ficha: terraza, entrada
 // gratis, tipo de local, pista, directo, cócteles, edad mínima y estado de la cola (28/11/2026). Antes no llegaban nunca, así
@@ -95,16 +96,9 @@ function loadPrefs(): { mood: Mood; zone: string; extras: Extras } {
   return { mood: "any", zone: "", extras: NO_EXTRAS }
 }
 
+// Andando, desde donde estés, hasta la dirección del local (lib/directions.ts).
 function directionsUrl(club: Club, pos: { lat: number; lon: number } | null): string | null {
-  const lat = Number(club.latitude)
-  const lon = Number(club.longitude)
-  if (lat && lon) {
-    return pos
-      ? walkingDirectionsUrl(pos.lat, pos.lon, lat, lon)
-      : `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking`
-  }
-  if (club.address) return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${club.name} ${club.address}`)}`
-  return null
+  return buildDirectionsUrl(club, { walking: true, from: pos ? { lat: pos.lat, lng: pos.lon } : null })
 }
 
 const shortZone = (z: string) => z.replace(" de Llobregat", "").replace(" de Besòs", "").replace(" de Gramenet", "")

@@ -14,6 +14,7 @@ import { useCityT } from "../../lib/useCityT"
 import AuthGateModal from "../ui/AuthGateModal"
 import { DoorClosed, X, Map as MapIcon, Navigation, Lock, ChevronRight } from "lucide-react"
 import { logError } from "../../lib/log"
+import { directionsUrl as buildDirectionsUrl } from "../../lib/directions"
 
 type NearbyVenuesSheetProps = {
   // Id del club a excluir de los resultados (si se abre desde la ficha de un club). En la
@@ -367,7 +368,7 @@ export default function NearbyVenuesSheet({
                       </Link>
                       {v.latitude && v.longitude && (
                         <a
-                          href={`https://www.google.com/maps/dir/?api=1&destination=${v.latitude},${v.longitude}`}
+                          href={buildDirectionsUrl(v) || undefined}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 text-ink transition hover:bg-white/10"

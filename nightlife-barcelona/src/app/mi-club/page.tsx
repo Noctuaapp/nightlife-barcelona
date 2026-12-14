@@ -30,6 +30,8 @@ import { addDays } from "../../lib/scheduleNotices"
 import { touchCache, clubPaths, withSitemap } from "../../lib/touchCache"
 import { useLoadClubPlan, ClubPlanValue } from "../../lib/clubPlan"
 import PlanGate from "../../components/owner/PlanLock"
+import { followAddress } from "../../lib/venueLocation"
+import { changedKeys, conflictKeys, pickKeys, type Payload } from "../../lib/safeSave"
 
 // Portal para que un club verificado edite su propia ficha sin pasar por Jordi. Un club queda
 // "vinculado" cuando su fila en `clubs` tiene `owner_user_id` = el id de un usuario de Supabase
@@ -383,6 +385,8 @@ export default function MiClubPage() {
   const [savingEvent, setSavingEvent] = useState(false)
   const [uploadingEventImage, setUploadingEventImage] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<number | null>(null)
+  // Tras avisar de que Noctua ha cambiado la ficha mientras editabas: el siguiente «Guardar» guarda igualmente.
+  const [overwriteOk, setOverwriteOk] = useState(false)
   // Noches que se repiten: 1 = solo esta; 2, 4, 8 o 12 = esa noche y las siguientes, una por semana.
   const [repeatWeeks, setRepeatWeeks] = useState(1)
 
@@ -405,7 +409,10 @@ export default function MiClubPage() {
         return
       }
       setUserId(user.id)
-      const { data, error } = await supabase.from("clubs").select("*").eq("owner_user_id", user.id).maybeSingle()
+      // limit(1) y no maybeSingle(): si la cuenta acabara con dos locales vinculados (a mano en Supabase, por ejemplo),
+      // maybeSingle() da error y el dueño no podría entrar a ninguno (14/12/2026). Se abre el primero.
+      const { data: rows, error } = await supabase.from("clubs").select("*").eq("owner_user_id", user.id).order("id").limit(1)
+      const data = rows?.[0] || null
 
       if (error) {
         setLoadErrorMsg(error.message)
@@ -592,7 +599,39 @@ export default function MiClubPage() {
     if (!form.name.trim()) { fail("ownerPortal.errName"); return }
     if ("email" in club && form.email.trim() && !EMAIL_RE.test(form.email.trim())) { fail("ownerPortal.errEmail"); return }
     setSaving(true)
-    const { data, error } = await supabase.from("clubs").update(formToPayload(form, club)).eq("id", club.id).select().maybeSingle()
+    // Solo los campos que has cambiado; y si Noctua ha cambiado alguno de esos mismos mientras editabas, se avisa y hay que
+    // pulsar «Guardar» otra vez para guardar encima (lib/safeSave.ts, 14/12/2026).
+    const next = formToPayload(form, club) as Payload
+    const base = formToPayload(clubToForm(club), club) as Payload
+    const keys = changedKeys(base, next)
+    if (keys.length === 0) {
+      setSaving(false)
+      setSavedFlash(true)
+      setTimeout(() => setSavedFlash(false), 3000)
+      return
+    }
+    if (!overwriteOk) {
+      const { data: cur } = await supabase.from("clubs").select("*").eq("id", club.id).maybeSingle()
+      if (cur && conflictKeys(base, formToPayload(clubToForm(cur as Club), cur as Club) as Payload, keys).length) {
+        setSaving(false)
+        setOverwriteOk(true)
+        toast(t("ownerPortal.editConflict"), 9000)
+        return
+      }
+    }
+    setOverwriteOk(false)
+    const { data: saved, error } = await supabase.from("clubs").update(pickKeys(next, keys)).eq("id", club.id).select().maybeSingle()
+    let data = saved
+    // Dirección nueva → el punto del mapa la sigue (14/12/2026). Si no se encuentra exacta, el punto no se toca y se avisa.
+    if (!error && saved && keys.includes("address")) {
+      const loc = await followAddress("club", club.id)
+      if (loc?.moved) {
+        data = { ...(saved as Club), latitude: loc.lat, longitude: loc.lng }
+        toast(t("ownerPortal.locMoved"), 4000)
+      } else if (loc && (loc.reason === "not_found" || loc.reason === "imprecise" || loc.reason === "no_number")) {
+        toast(t("ownerPortal.locNotFound"), 6000)
+      }
+    }
     setSaving(false)
     if (error) { fail("ownerPortal.errSave", error.message); return }
     if (data) {

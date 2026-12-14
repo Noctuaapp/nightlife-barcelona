@@ -466,17 +466,8 @@ export default function AdminActividadPage() {
                 </Panel>
               </div>
 
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
-                <Panel title={`Check-ins (${detail.checkins.length})`}>
-                  {detail.checkins.length === 0 ? <p className="text-sm text-zinc-500">Ninguno.</p> : (
-                    <ul className="space-y-1.5 text-sm">{detail.checkins.map((c, i) => <li key={i} className="flex justify-between gap-2"><span className="truncate text-zinc-300">{c.name || "Club borrado"}</span><span className="shrink-0 text-xs text-zinc-500">{c.date}</span></li>)}</ul>
-                  )}
-                </Panel>
-                <Panel title={`"Asistiré" (${detail.attendances.length})`}>
-                  {detail.attendances.length === 0 ? <p className="text-sm text-zinc-500">Ninguno.</p> : (
-                    <ul className="space-y-1.5 text-sm">{detail.attendances.map((a, i) => <li key={i} className="flex justify-between gap-2"><span className="truncate text-zinc-300">{a.name || "—"}</span><span className="shrink-0 text-xs text-zinc-500">{a.night}</span></li>)}</ul>
-                  )}
-                </Panel>
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                {/* Check-ins y «Asistiré» quitados (14/12/2026): ya no existen en la web. */}
                 <Panel title={`Favoritos (${detail.favorites.length})`}>
                   {detail.favorites.length === 0 ? <p className="text-sm text-zinc-500">Ninguno.</p> : (
                     <ul className="space-y-1.5 text-sm">{detail.favorites.map((f, i) => <li key={i} className="truncate text-zinc-300">{f.name || "—"} <span className="text-xs text-zinc-500">· {ITEM_LABELS[f.item_type] || f.item_type}</span></li>)}</ul>

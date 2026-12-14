@@ -166,7 +166,8 @@ export default function AdminDashboardPage() {
         ownerChanges, ownerMessages,
       ] = await Promise.all([
         supabase.from("contact_messages").select("id", { count: "exact", head: true }).eq("status", "new").or("is_spam.is.null,is_spam.eq.false"),
-        supabase.from("club_checkin_reports").select("id", { count: "exact", head: true }).is("reviewed_at", null),
+        // Notas de check-in denunciadas: ya no hay check-ins (14/12/2026), no se consulta.
+        Promise.resolve({ count: 0 }),
         supabase.from("entry_denials").select("id", { count: "exact", head: true }).gte("created_at", weekAgoIso),
         // Ediciones nuevas de eventos anuales: el cron las pasa al año siguiente y las deja ocultas
         // hasta que las revises (cartel, precio y artistas suelen cambiar de una edición a otra).
@@ -346,7 +347,6 @@ export default function AdminDashboardPage() {
     ? [
         { n: pending.messages, label: "mensajes sin leer", href: "/admin/messages" },
         { n: pending.ownerMessages, label: "mensajes de propietarios sin leer", href: "/admin/buzon" },
-        { n: pending.reports, label: "notas denunciadas por revisar", href: "/admin/notas" },
         { n: pending.eventsToReview, label: "ediciones nuevas de eventos anuales por revisar y publicar", href: "/admin/events" },
         { n: pending.denials, label: "avisos de \"no me dejan entrar\" esta semana", href: "/admin/entry-denials" },
         { n: pending.ownerChanges, label: "cambios de dueños u organizadores en sus fichas esta semana", href: "/admin/cambios" },

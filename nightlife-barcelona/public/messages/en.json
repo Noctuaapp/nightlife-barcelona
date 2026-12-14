@@ -1716,7 +1716,7 @@
     "c6_desc": "Check in on 2 different nights this week"
   },
   "clubNoctua": {
-    "intro": "Earn XP by going out: checking in at venues, completing challenges and using Noctua regularly, and level up. Perks marked “Coming soon” aren't active yet: for now you see your progress and badge.",
+    "intro": "Earn XP by using Noctua regularly and inviting your friends, and level up. Perks marked “Coming soon” aren't active yet: for now you see your progress and badge.",
     "youHave": "You have {n} XP.",
     "hoodsTitle": "Neighbourhoods",
     "hoodsBody": "Each check-in counts as a night in that neighbourhood. Three makes you a Regular; six, a Legend.",
@@ -1732,7 +1732,7 @@
     "current": "Your level",
     "soon": "Coming soon",
     "perkBadge": "{name} badge on your profile",
-    "perkBase": "Favourites, night plans and check-in at every venue",
+    "perkBase": "Favourites, alerts from your venues and night plans",
     "perkSoon_plata": "Welcome discount at selected venues",
     "perkSoon_oro": "Early access to tickets for limited-capacity events",
     "perkSoon_platino": "Discounts at a selection of partner clubs",
@@ -2173,7 +2173,10 @@
     "ticketsUrlHint": "If you sell tickets online. With a link, your page shows a “Tickets” button.",
     "priceFrom": "from",
     "priceFromAria": "«From» price: tick it if it varies (by brand, spirit…)",
-    "storyViews": "Seen by {n} people"
+    "storyViews": "Seen by {n} people",
+    "locMoved": "We've moved the map pin to the new address.",
+    "locNotFound": "We couldn't find that exact address (street and number) on the map. The pin hasn't moved: message us if it's wrong.",
+    "editConflict": "While you were editing, Noctua changed some of these same details. Reload the page to see the new version, or press “Save changes” again to save yours over it."
   },
   "ownerInbox": {
     "title": "Messages with Noctua",
@@ -2298,7 +2301,7 @@
     "msg23": "Come back every day and earn XP with your streak. Consistency wins",
     "msg24": "Missing a place or wrong info? Tell us and we'll check it, legend",
     "msg25": "Discover the night by neighbourhood: el Born, Poblenou…",
-    "msg26": "Missing an essential near you? Suggest it and earn XP. Neighborhood detective",
+    "msg26": "Missing an essential near you? Suggest it and we'll add it. Neighborhood detective",
     "msg27": "Night bus: pick where you get on and off and see just your stretch. No extras",
     "msg28": "What time does the metro close today? Check, so you don't walk home",
     "msg29": "Midweek is for drinks too, shh. Find where to go here",
@@ -2544,7 +2547,7 @@
   },
   "essentialsSuggest": {
     "boxTitle": "We might be missing some essentials. Can you help?",
-    "boxBody": "Tell us what's missing and where. If it checks out, you get {xp} XP.",
+    "boxBody": "Tell us what's missing and where. We'll check it and add it.",
     "boxButton": "Suggest one",
     "noResultsLink": "Missing something? Suggest an essential",
     "back": "Essentials",
@@ -2552,7 +2555,7 @@
     "pageSubtitle": "Missing a pharmacy, an ATM or somewhere to eat late at night? Tell us which one and where it is, and we'll check it.",
     "how1": "Tell us what's missing and its address.",
     "how2": "We check it ourselves.",
-    "how3": "If it's correct, we add it and give you {xp} XP.",
+    "how3": "If it's correct, we add it to Noctua.",
     "labelType": "Type of essential",
     "labelName": "Name of the place",
     "phName": "E.g.: Farmàcia Rossell",
@@ -2570,7 +2573,7 @@
     "errRepeat": "You already sent us this one and we're reviewing it.",
     "errGeneric": "We couldn't send it. Please try again in a bit.",
     "doneTitle": "Thanks for helping!",
-    "doneBody": "We'll review it. If it's correct, we add it and give you {xp} XP.",
+    "doneBody": "We'll review it. If it's correct, we add it to Noctua.",
     "another": "Suggest another",
     "mineTitle": "Your suggestions",
     "statusPending": "Under review",

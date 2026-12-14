@@ -198,6 +198,4 @@ export function dayBefore(dateStr: string): string {
   return d.toISOString().slice(0, 10)
 }
 
-// XP por una sugerencia de esencial que se aprueba (la da el admin desde Admin › Sugerencias de
-// esenciales; el número real lo fija la función de Postgres de supabase/62, este es solo para el texto).
-export const ESSENTIAL_SUGGESTION_XP = 10
+// (14/12/2026) Proponer un esencial ya no da XP: se quitó ESSENTIAL_SUGGESTION_XP y el botón «Aprobar y dar XP» del admin.

@@ -63,6 +63,7 @@ import { formatPrice, parsePriceList } from "../../lib/priceList"
 import { dressCodeLabel, dressCodeOf } from "../../lib/dressCode"
 import { phoneHref } from "../../lib/phone"
 import { NO_LIMITS, limitPhotos, type PublicLimits } from "../../lib/planFeatures"
+import { directionsUrl as buildDirectionsUrl } from "../../lib/directions"
 
 const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s)
 const lowerFirst = (s: string) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s)
@@ -189,7 +190,7 @@ export default function ClubPageContent({
   }, [relatedPool])
   const [openFaq, setOpenFaq] = useState<number | null>(null)
   const [aboutOpen, setAboutOpen] = useState(false)
-  const [liveCheckins, setLiveCheckins] = useState(0)
+  const [liveCheckins] = useState(0) // check-ins ya no existen (14/12/2026): siempre 0
   const [liveRow, setLiveRow] = useState<LiveStatus>({ live_status: club.live_status ?? null, live_status_updated_at: club.live_status_updated_at ?? null })
   const [userId, setUserId] = useState<string | null>(null)
   type LiveNote = { id: number; note: string; note_created_at: string; upvotes: number; downvotes: number; myVote: 1 | -1 | 0; reported: boolean }
@@ -274,48 +275,8 @@ export default function ClubPageContent({
       setRelatedPool(best)
     }
 
-    // Notas de check-in de las últimas 6 h: lo único realmente "en directo" de la ficha.
-    // Se consulta club_checkins directamente (no la vista club_live_notes) porque aquí sí
-    // necesitamos el id de cada check-in para poder votar y denunciar su nota.
-    const loadLiveNotes = async (uid: string | null) => {
-      const { data } = await supabase
-        .from("club_checkins")
-        .select("id, note, note_created_at")
-        .eq("club_id", club.id)
-        .not("note", "is", null)
-        .order("note_created_at", { ascending: false })
-        .limit(8)
-      if (!data) return
-      const sixHoursAgo = Date.now() - 6 * 60 * 60 * 1000
-      const fresh = data.filter((n) => n.note_created_at && new Date(n.note_created_at).getTime() > sixHoursAgo)
-      setLiveNotes(fresh.map((n) => ({ ...n, upvotes: 0, downvotes: 0, myVote: 0, reported: false })))
-
-      // Votos y denuncias ya hechas: aparte y en try/catch porque las tablas
-      // club_checkin_votes/club_checkin_reports aún no existen (SQL pendiente de ejecutar) — si
-      // fallan, las notas se ven igual, solo sin los contadores todavía.
-      if (!fresh.length) return
-      try {
-        const ids = fresh.map((n) => n.id)
-        const { data: votes } = await supabase.from("club_checkin_votes").select("checkin_id, user_id, vote").in("checkin_id", ids)
-        const { data: myReports } = uid
-          ? await supabase.from("club_checkin_reports").select("checkin_id").eq("reporter_id", uid).in("checkin_id", ids)
-          : { data: null }
-        setLiveNotes((prev) =>
-          prev.map((n) => {
-            const forNote = (votes || []).filter((v) => v.checkin_id === n.id)
-            const mine = uid ? forNote.find((v) => v.user_id === uid) : undefined
-            return {
-              ...n,
-              upvotes: forNote.filter((v) => v.vote === 1).length,
-              downvotes: forNote.filter((v) => v.vote === -1).length,
-              myVote: mine ? mine.vote : 0,
-              reported: !!myReports?.some((r) => r.checkin_id === n.id),
-            }
-          })
-        )
-      } catch {}
-    }
-
+    // Notas de check-in en directo: quitadas las consultas (14/12/2026). Los check-ins ya no existen y eran 3–4 consultas
+    // más en cada visita a la ficha para no enseñar nada.
     const loadUser = async () => {
       const { data } = await supabase.auth.getUser()
       const uid = data.user?.id ?? null
@@ -323,9 +284,6 @@ export default function ClubPageContent({
       return uid
     }
 
-    supabase.rpc("club_live_checkins", { p_club_id: club.id }).then(({ data }) => {
-      if (typeof data === "number") setLiveCheckins(data)
-    })
     if (!limits.hidden.includes("live_status"))
       supabase
         .from("clubs")
@@ -336,7 +294,7 @@ export default function ClubPageContent({
           if (data) setLiveRow(data as LiveStatus)
         })
     if (!initialRelated) loadRelated()
-    loadUser().then(loadLiveNotes)
+    loadUser()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [club.id])
 
@@ -402,11 +360,8 @@ export default function ClubPageContent({
     }
   }
 
-  const directionsUrl = hasCoords
-    ? `https://www.google.com/maps/dir/?api=1&destination=${club.latitude},${club.longitude}`
-    : club.address
-    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${club.address} ${club.name}`)}`
-    : null
+  // A la dirección de la ficha, no al punto guardado (lib/directions.ts).
+  const directionsUrl = buildDirectionsUrl(club)
 
   // ---- Estado de esta noche: solo datos reales ----
   // 04/12/2026: el estado que marca el dueño se pide al abrir la ficha (la página está en caché 6 h y el estado dura 4).
@@ -627,7 +582,9 @@ export default function ClubPageContent({
 
   return (
     <ClubPlanProvider clubId={club.id} enabled={isOwnerOnly}>
-    <main className={`ficha cine ${cineFont.variable} relative min-h-screen pb-28 text-ink lg:pb-16`}>
+    <main className={`ficha cine ${cineFont.variable} relative min-h-screen pb-[calc(13.5rem+env(safe-area-inset-bottom))] text-ink lg:pb-16`}>
+      {/* Hueco abajo en el móvil (14/12/2026): la barra fija de entrada/cómo llegar y el menú de abajo, juntos, tapaban lo último de
+          la página («Más música latina», «Planifica tu noche»). */}
       {/* PORTADA: la foto a todo el ancho y, encima, si está abierto, qué es, el nombre, el barrio y la nota. Al tocar la foto se
           abren todas. */}
       <section className="relative h-[560px] overflow-hidden lg:h-[560px]" aria-label={club.name}>
@@ -888,12 +845,14 @@ export default function ClubPageContent({
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-3">
                       <span className="text-[15px] font-extrabold leading-tight text-[#f6f4fa]">{cap(nightName)}</span>
-                      {passRange && <span className="font-display shrink-0 text-right text-[16px] font-semibold tabular-nums text-[#f6f4fa] lg:text-lg">{passRange}</span>}
+                      {/* Solo horas de verdad («21:00–06:00»). «Según programación» o «No abre esta noche» ya los dice la línea de
+                          debajo; en letra grande se salían de la tarjeta y salían repetidos (14/12/2026). */}
+                      {tonight?.range && <span className="font-display shrink-0 text-right text-[16px] font-semibold tabular-nums text-[#f6f4fa] lg:text-lg">{tonight.range}</span>}
                     </span>
                     {heroStatus && (
                       <span className="mt-1 flex items-start gap-1.5 text-[13px] leading-snug text-[#b9b5c6]">
                         <span aria-hidden="true" className={`mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full ${toneDot[heroStatus.tone]}`} />
-                        <span>
+                        <span className="min-w-0 break-words">
                           <strong className="font-bold text-[#f6f4fa]">{heroStatus.strong}</strong>
                           {heroStatus.rest && <> · {heroStatus.rest}</>}
                         </span>
@@ -901,6 +860,7 @@ export default function ClubPageContent({
                     )}
                     {meter && <MeterBlocks meter={meter} className="mt-3" />}
                     {!heroStatus && statusLine && <span className="mt-1 block text-[13px] text-[#ffcf8f]">{statusLine}</span>}
+                    {kind === "variable" && <span className="mt-1 block text-[13px] leading-snug text-[#b9b5c6]">{t("tonightPass.variableHint")}</span>}
                   </span>
                 </div>
               )}

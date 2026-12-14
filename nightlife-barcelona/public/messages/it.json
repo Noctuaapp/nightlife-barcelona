@@ -2104,7 +2104,10 @@
     "ticketsUrlHint": "Se vendi biglietti online. Con il link, la tua scheda mostra il pulsante «Biglietti».",
     "priceFrom": "da",
     "priceFromAria": "Prezzo «da»: segnalo se varia (per marca, alcolico…)",
-    "storyViews": "Vista da {n} persone"
+    "storyViews": "Vista da {n} persone",
+    "locMoved": "Abbiamo spostato il punto sulla mappa al nuovo indirizzo.",
+    "locNotFound": "Non troviamo quell'indirizzo esatto (via e numero) sulla mappa. Il punto non è stato spostato: scrivici se è sbagliato.",
+    "editConflict": "Mentre modificavi, Noctua ha cambiato alcuni di questi stessi dati. Ricarica la pagina per vedere la nuova versione, oppure premi di nuovo «Salva modifiche» per salvare la tua sopra."
   },
   "ownerInbox": {
     "title": "Messaggi con Noctua",
@@ -2162,7 +2165,7 @@
     "errSessionAdd": "Non è stato possibile aggiungere la sessione"
   },
   "clubNoctua": {
-    "intro": "Guadagna XP uscendo: facendo check-in nei locali, completando sfide e usando Noctua con regolarità, e sali di livello. I vantaggi segnati come «Prossimamente» non sono ancora attivi: per ora vedi i tuoi progressi e il tuo badge.",
+    "intro": "Guadagna XP usando Noctua con regolarità e invitando i tuoi amici, e sali di livello. I vantaggi segnati come «Prossimamente» non sono ancora attivi: per ora vedi i tuoi progressi e il tuo badge.",
     "youHave": "Ora hai {n} XP.",
     "hoodsTitle": "Quartieri",
     "hoodsBody": "Ogni check-in conta come una serata in quel quartiere. Con tre sei Habitué; con sei, Leggenda.",
@@ -2178,7 +2181,7 @@
     "current": "Il tuo livello",
     "soon": "Prossimamente",
     "perkBadge": "Badge {name} nel tuo profilo",
-    "perkBase": "Preferiti, piano della serata e check-in in tutti i locali",
+    "perkBase": "Preferiti, avvisi dei tuoi locali e piano della serata",
     "perkSoon_plata": "Sconto di benvenuto in locali selezionati",
     "perkSoon_oro": "Accesso anticipato ai biglietti di eventi a capienza limitata",
     "perkSoon_platino": "Sconti in una selezione di club partner",
@@ -2298,7 +2301,7 @@
     "msg23": "Entra ogni giorno e guadagna XP con la tua serie. I costanti vincono",
     "msg24": "Manca un locale o c'è un dato sbagliato? Dicci tutto e lo controlliamo, boss",
     "msg25": "Scopri la notte per quartieri: el Born, Poblenou…",
-    "msg26": "Manca un essenziale vicino a te? Proponilo e guadagna XP, detective",
+    "msg26": "Manca un essenziale vicino a te? Proponilo e lo aggiungiamo, detective",
     "msg27": "Nitbus: scegli dove sali e scendi e guarda solo il tuo tratto",
     "msg28": "A che ora chiude la metro stasera? Controlla e non tornare a piedi",
     "msg29": "Anche in settimana viene voglia, acqua in bocca. Cerca qui dove bere qualcosa",
@@ -2544,7 +2547,7 @@
   },
   "essentialsSuggest": {
     "boxTitle": "Forse ci mancano degli essenziali. Ci aiuti?",
-    "boxBody": "Dicci cosa manca e dove. Se è corretto, ti diamo {xp} XP.",
+    "boxBody": "Dicci cosa manca e dove. Lo verifichiamo e lo aggiungiamo.",
     "boxButton": "Proponine uno",
     "noResultsLink": "Manca qualcosa? Proponi un essenziale",
     "back": "Essenziali",
@@ -2552,7 +2555,7 @@
     "pageSubtitle": "Manca una farmacia, un bancomat o un posto dove mangiare a notte fonda? Dicci quale e dov'è, e lo verifichiamo.",
     "how1": "Dicci cosa manca e il suo indirizzo.",
     "how2": "Lo verifichiamo noi.",
-    "how3": "Se è corretto, lo aggiungiamo e ti diamo {xp} XP.",
+    "how3": "Se è corretto, lo aggiungiamo a Noctua.",
     "labelType": "Tipo di essenziale",
     "labelName": "Nome del posto",
     "phName": "Es.: Farmàcia Rossell",
@@ -2570,7 +2573,7 @@
     "errRepeat": "Ce l'hai già inviato e lo stiamo verificando.",
     "errGeneric": "Non siamo riusciti a inviarlo. Riprova tra un po'.",
     "doneTitle": "Grazie per l'aiuto!",
-    "doneBody": "Lo verificheremo. Se è corretto, lo aggiungiamo e ti diamo {xp} XP.",
+    "doneBody": "Lo verificheremo. Se è corretto, lo aggiungiamo a Noctua.",
     "another": "Proponine un altro",
     "mineTitle": "I tuoi suggerimenti",
     "statusPending": "In verifica",

@@ -245,7 +245,8 @@ type ItemRow = {
  */
 export function totalActions(item: ItemRow, extra?: Partial<ClubActionRow> | null): number {
   const n = (v: unknown) => Number(v) || 0
-  return n(item.tickets) + n(item.directions) + n(item.shares) + n(item.favorites) + n(item.website) + n(item.attendances) +
+  // «Asistiré» ya no existe en las fichas (se quitó en el rediseño de diciembre de 2026): no cuenta como acción.
+  return n(item.tickets) + n(item.directions) + n(item.shares) + n(item.favorites) + n(item.website) +
     n(extra?.tiktok) + n(extra?.phone) + n(extra?.rides) + n(extra?.taxi_calls)
 }
 

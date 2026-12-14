@@ -10,7 +10,6 @@ import { ADMIN_EMAIL } from "../../../lib/admin"
 import { logError } from "../../../lib/log"
 import { toast } from "../../../components/ui/Toast"
 import { essentialSlugLabelEs } from "../../../lib/essentialCategories"
-import { ESSENTIAL_SUGGESTION_XP } from "../../../lib/xp"
 import { suggestionAddress, suggestionCopyText, suggestionMapsUrl, suggestionsOfCity } from "../../../lib/essentialSuggestions"
 
 // Sugerencias de esenciales (31/10/2026): lo que propone la gente desde Esenciales › «¿Nos faltan
@@ -230,19 +229,13 @@ export default function AdminSugerenciasPage() {
                         className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-sm text-white outline-none focus:border-brand/60"
                       />
                       <div className="mt-3 flex flex-wrap gap-2">
-                        <button
-                          disabled={busy === r.id}
-                          onClick={() => review(r, "approve", true)}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-4 py-2.5 text-xs font-bold text-black transition hover:bg-emerald-400 disabled:opacity-60"
-                        >
-                          <Check size={14} aria-hidden="true" /> Aprobar y dar {ESSENTIAL_SUGGESTION_XP} XP
-                        </button>
+                        {/* Sin XP desde el 14/12/2026: proponer un esencial ya no da puntos. */}
                         <button
                           disabled={busy === r.id}
                           onClick={() => review(r, "approve", false)}
-                          className="rounded-full border border-emerald-500/40 px-4 py-2.5 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/10 disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-4 py-2.5 text-xs font-bold text-black transition hover:bg-emerald-400 disabled:opacity-60"
                         >
-                          Aprobar sin XP
+                          <Check size={14} aria-hidden="true" /> Aprobar
                         </button>
                         <button
                           disabled={busy === r.id}

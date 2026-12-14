@@ -29,6 +29,7 @@ import { CITIES, type CityKey } from "../../lib/cities"
 import { fetchCityClubsFor, useSelectedCity } from "../../lib/previewCity"
 import { essentialsOfCity, scopeToCity } from "../../lib/cityEssentials"
 import { fetchStoryClubIds } from "../../lib/stories"
+import { directionsUrl as buildDirectionsUrl } from "../../lib/directions"
 
 // Qué esenciales se enseñan lo decide lib/essentials.ts (isShownEssential): solo las categorías del
 // catálogo (essentialCategories.ts), sin Hotel y sin las oficinas de Uber/Cabify que se guardaron como
@@ -360,7 +361,7 @@ const DetailCard = ({
       {/* «Llévame» (27/11/2026): ruta andando en Google Maps desde donde estés; y, en los clubs, el Nitbus para volver. */}
       {item.latitude && item.longitude ? (
         <a
-          href={`https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${item.latitude},${item.longitude}`}
+          href={filter === "essentials" ? `https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${item.latitude},${item.longitude}` : buildDirectionsUrl(item, { walking: true }) || undefined}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => track(filter === "essentials" ? "essential_directions" : "filter_used", { itemType: filter === "essentials" ? "essential" : "map", itemName: filter === "essentials" ? name : `llevame:${name}` })}

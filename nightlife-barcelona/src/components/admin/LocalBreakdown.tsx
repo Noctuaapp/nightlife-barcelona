@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { CalendarCheck, CheckCircle2, Eye, Globe, MapPin, Ticket, type LucideIcon } from "lucide-react"
+import { Eye, Globe, MapPin, Ticket, type LucideIcon } from "lucide-react"
 import { supabase } from "../../lib/supabase"
 import { rpcByCity } from "../../lib/adminRpc"
 import { destinationRows, type DestinationCount } from "../../lib/clickDetail"
@@ -9,7 +9,7 @@ import { Panel, SectionTitle, Segmented, TONE_RGB, BTN_GHOST_SM, type Accent } f
 import { useAdminCity } from "./AdminCity"
 
 // Admin › Datos › Resumen › «Qué locales lo generan» (19/11/2026). Las cifras de arriba del Resumen son totales y para saber
-// DE QUÉ LOCAL salían había que ir pestaña por pestaña. Aquí eliges la cifra (entradas, web, cómo llegar, asistiré, check-ins o
+// DE QUÉ LOCAL salían había que ir pestaña por pestaña. Aquí eliges la cifra (entradas, web, cómo llegar o
 // visitas) y ves los locales que la generan, de más a menos, con su parte del total. En entradas y web se ve además A QUÉ WEB van
 // (el dominio de destino, de admin_interaction_stats). Los datos por local ya estaban cargados en la pantalla: no hay consultas nuevas
 // salvo la de las webs de destino, y solo cuando eliges entradas o web.
@@ -22,8 +22,7 @@ const METRICS: Metric[] = [
   { key: "tickets", label: "Entradas", icon: Ticket, accent: "cyan", kind: "tickets_click", events: true, hint: "Clics en el botón de entradas" },
   { key: "website", label: "Web / Instagram", icon: Globe, accent: "violet", kind: "website_click", events: true, hint: "Clics en la web o el Instagram del local" },
   { key: "directions", label: "Cómo llegar", icon: MapPin, accent: "coral", events: true, hint: "Clics en «Cómo llegar»" },
-  { key: "attendances", label: "Asistiré", icon: CalendarCheck, accent: "pink", events: true, hint: "Marcas de «Asistiré» hechas en sus noches" },
-  { key: "checkins", label: "Check-ins", icon: CheckCircle2, accent: "cyan", events: false, hint: "Check-ins reales hechos en el local" },
+  // «Asistiré» y check-ins quitados (14/12/2026): ya no existen en la web.
   { key: "views", label: "Visitas", icon: Eye, accent: "pink", events: true, hint: "Visitas a su ficha" },
 ]
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import AdminShell from "../../../components/admin/AdminShell"
+import LocationReview from "../../../components/admin/LocationReview"
 import { DataExport, SystemStatus, ago } from "../../../components/admin/SystemStatus"
 import { supabase } from "../../../lib/supabase"
 import { ADMIN_EMAIL } from "../../../lib/admin"
@@ -666,7 +667,7 @@ export default function AdminToolsPage() {
               disabled={noctuaEnabled === null || savingToggle}
               onChange={() => void toggleClubNoctua()}
               title="Club Noctua"
-              hint={noctuaEnabled === null ? "Cargando…" : noctuaEnabled ? "Activo: todo el mundo gana XP y ve misiones, insignias y niveles." : "En pausa: solo se gana XP invitando amigos. Nadie ve misiones, insignias ni niveles salvo tú."}
+              hint={noctuaEnabled === null ? "Cargando…" : noctuaEnabled ? "Activo: todo el mundo gana XP y ve los niveles." : "En pausa: solo se gana XP invitando amigos. Nadie ve los niveles salvo tú."}
             />
             <div className="flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.045] px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
               <div className="min-w-0 flex-1">
@@ -726,6 +727,8 @@ export default function AdminToolsPage() {
           <ToolGroup title="Arreglar fichas de clubs" hint="Para cuando añades clubs nuevos o ves datos mal: mejor en este orden.">
             {byGroup("fixes").map((t, i) => renderTool(t, i + 1))}
           </ToolGroup>
+
+          <LocationReview />
 
           {byGroup("manual").length > 0 && (
             <ToolGroup title="Solo cuando tú lo pides" hint="No se ejecuta nunca solo, y gasta llamadas de pago de Google.">

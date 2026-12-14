@@ -1716,7 +1716,7 @@
     "c6_desc": "Haz check-in en 2 noches distintas esta semana"
   },
   "clubNoctua": {
-    "intro": "Gana XP saliendo: haciendo check-in en los locales, completando retos y usando Noctua con regularidad, y sube de nivel. Las ventajas marcadas como «Próximamente» aún no están activas: hoy ves tu progreso y tu insignia.",
+    "intro": "Gana XP usando Noctua con regularidad e invitando a tus amigos, y sube de nivel. Las ventajas marcadas como «Próximamente» aún no están activas: hoy ves tu progreso y tu insignia.",
     "youHave": "Ahora tienes {n} XP.",
     "hoodsTitle": "Barrios",
     "hoodsBody": "Cada check-in cuenta como una noche en ese barrio. Con tres eres Habitual; con seis, Leyenda.",
@@ -1732,7 +1732,7 @@
     "current": "Tu nivel",
     "soon": "Próximamente",
     "perkBadge": "Insignia {name} en tu perfil",
-    "perkBase": "Favoritos, plan de la noche y check-in en todos los locales",
+    "perkBase": "Favoritos, avisos de tus locales y plan de la noche",
     "perkSoon_plata": "Descuento de bienvenida en locales seleccionados",
     "perkSoon_oro": "Acceso anticipado a entradas de eventos con aforo limitado",
     "perkSoon_platino": "Descuentos en una selección de clubs asociados",
@@ -2173,7 +2173,10 @@
     "ticketsUrlHint": "Si vendes entradas online. Con enlace, tu ficha enseña el botón «Entradas».",
     "priceFrom": "desde",
     "priceFromAria": "Precio «desde»: márcalo si varía (según marca, alcohol…)",
-    "storyViews": "{n} personas la han visto"
+    "storyViews": "{n} personas la han visto",
+    "locMoved": "Hemos movido el punto del mapa a la nueva dirección.",
+    "locNotFound": "No encontramos esa dirección exacta (calle y número) en el mapa. El punto no se ha movido: escríbenos si está mal.",
+    "editConflict": "Mientras editabas, Noctua ha cambiado algunos de estos mismos datos. Recarga la página para ver la versión nueva, o pulsa «Guardar cambios» otra vez para guardar la tuya encima."
   },
   "ownerInbox": {
     "title": "Mensajes con Noctua",
@@ -2298,7 +2301,7 @@
     "msg23": "Entra cada día y suma XP con tu racha. Los constantes se llevan la gloria",
     "msg24": "¿Falta un local o hay un dato mal? Cuéntanoslo y lo revisamos, crack",
     "msg25": "Descubre la noche por barrios: el Born, Poblenou…",
-    "msg26": "¿Falta un esencial cerca de ti? Propónlo y gana XP. Detective de barrio",
+    "msg26": "¿Falta un esencial cerca de ti? Propónlo y lo añadimos. Detective de barrio",
     "msg27": "Nitbus: elige dónde subes y dónde bajas y mira solo tu tramo. Ni una de más",
     "msg28": "¿A qué hora cierra hoy el metro? Míralo y no te toque volver a pie",
     "msg29": "Entre semana también apetece, shhh. Busca aquí dónde tomar algo",
@@ -2544,7 +2547,7 @@
   },
   "essentialsSuggest": {
     "boxTitle": "Es posible que nos falten esenciales. ¿Nos ayudas?",
-    "boxBody": "Cuéntanos qué falta y dónde. Si es correcto, te sumamos {xp} XP.",
+    "boxBody": "Cuéntanos qué falta y dónde. Lo comprobamos y lo añadimos.",
     "boxButton": "Proponer uno",
     "noResultsLink": "¿Falta algo? Propón un esencial",
     "back": "Esenciales",
@@ -2552,7 +2555,7 @@
     "pageSubtitle": "¿Falta una farmacia, un cajero o un sitio donde comer de madrugada? Dinos cuál y dónde está, y lo comprobamos.",
     "how1": "Dinos qué falta y su dirección.",
     "how2": "Lo comprobamos nosotros.",
-    "how3": "Si es correcto, lo añadimos y te sumamos {xp} XP.",
+    "how3": "Si es correcto, lo añadimos a Noctua.",
     "labelType": "Tipo de esencial",
     "labelName": "Nombre del sitio",
     "phName": "Ej.: Farmàcia Rossell",
@@ -2570,7 +2573,7 @@
     "errRepeat": "Ya nos enviaste esta sugerencia y la estamos revisando.",
     "errGeneric": "No hemos podido enviarla. Inténtalo de nuevo en un rato.",
     "doneTitle": "¡Gracias por ayudar!",
-    "doneBody": "La revisaremos. Si es correcta, la añadimos y te sumamos {xp} XP.",
+    "doneBody": "La revisaremos. Si es correcta, la añadimos a Noctua.",
     "another": "Proponer otro",
     "mineTitle": "Tus sugerencias",
     "statusPending": "En revisión",

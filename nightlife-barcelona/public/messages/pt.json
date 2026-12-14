@@ -1716,7 +1716,7 @@
     "c6_desc": "Faz check-in em 2 noites diferentes esta semana"
   },
   "clubNoctua": {
-    "intro": "Ganha XP a saíres: fazendo check-in nos locais, completando desafios e usando o Noctua com regularidade, e sobe de nível. As vantagens marcadas como «Brevemente» ainda não estão ativas: hoje vês o teu progresso e a tua insígnia.",
+    "intro": "Ganha XP usando o Noctua com regularidade e convidando os teus amigos, e sobe de nível. As vantagens marcadas como «Brevemente» ainda não estão ativas: hoje vês o teu progresso e a tua insígnia.",
     "youHave": "Agora tens {n} XP.",
     "hoodsTitle": "Bairros",
     "hoodsBody": "Cada check-in conta como uma noite nesse bairro. Com três és Habitual; com seis, Lenda.",
@@ -1732,7 +1732,7 @@
     "current": "O teu nível",
     "soon": "Brevemente",
     "perkBadge": "Insígnia {name} no teu perfil",
-    "perkBase": "Favoritos, plano da noite e check-in em todos os locais",
+    "perkBase": "Favoritos, avisos dos teus locais e plano da noite",
     "perkSoon_plata": "Desconto de boas-vindas em locais selecionados",
     "perkSoon_oro": "Acesso antecipado a bilhetes de eventos com capacidade limitada",
     "perkSoon_platino": "Descontos numa seleção de clubs associados",
@@ -2173,7 +2173,10 @@
     "ticketsUrlHint": "Se vendes bilhetes online. Com link, a tua página mostra o botão «Bilhetes».",
     "priceFrom": "desde",
     "priceFromAria": "Preço «desde»: marca-o se variar (por marca, bebida…)",
-    "storyViews": "Vista por {n} pessoas"
+    "storyViews": "Vista por {n} pessoas",
+    "locMoved": "Movemos o ponto do mapa para a nova morada.",
+    "locNotFound": "Não encontramos esse endereço exato (rua e número) no mapa. O ponto não foi movido: escreve-nos se estiver errado.",
+    "editConflict": "Enquanto editavas, o Noctua mudou alguns destes mesmos dados. Recarrega a página para ver a versão nova, ou carrega outra vez em «Guardar alterações» para guardar a tua por cima."
   },
   "ownerInbox": {
     "title": "Mensagens com o Noctua",
@@ -2298,7 +2301,7 @@
     "msg23": "Entra todos os dias e soma XP com a tua sequência. Os constantes ganham",
     "msg24": "Falta um local ou há um dado errado? Conta-nos e nós verificamos, chefe",
     "msg25": "Descobre a noite por bairros: el Born, Poblenou…",
-    "msg26": "Falta um essencial perto de ti? Sugere-o e ganha XP, detetive de bairro",
+    "msg26": "Falta um essencial perto de ti? Sugere-o e nós adicionamos, detetive de bairro",
     "msg27": "Nitbus: escolhe onde entras e sais e vê só o teu troço. Nem uma a mais",
     "msg28": "A que horas fecha o metro hoje? Vê e não tenhas de voltar a pé",
     "msg29": "Durante a semana também apetece, chiu. Procura aqui onde beber algo",
@@ -2544,7 +2547,7 @@
   },
   "essentialsSuggest": {
     "boxTitle": "Pode ser que nos faltem essenciais. Ajudas-nos?",
-    "boxBody": "Diz-nos o que falta e onde. Se estiver certo, ganhas {xp} XP.",
+    "boxBody": "Diz-nos o que falta e onde. Verificamos e adicionamos.",
     "boxButton": "Propor um",
     "noResultsLink": "Falta alguma coisa? Propõe um essencial",
     "back": "Essenciais",
@@ -2552,7 +2555,7 @@
     "pageSubtitle": "Falta uma farmácia, um multibanco ou um sítio para comer de madrugada? Diz-nos qual e onde fica, e nós verificamos.",
     "how1": "Diz-nos o que falta e a morada.",
     "how2": "Verificamos nós.",
-    "how3": "Se estiver certo, adicionamos e ganhas {xp} XP.",
+    "how3": "Se estiver certo, adicionamos ao Noctua.",
     "labelType": "Tipo de essencial",
     "labelName": "Nome do sítio",
     "phName": "Ex.: Farmàcia Rossell",
@@ -2570,7 +2573,7 @@
     "errRepeat": "Já nos enviaste esta e estamos a verificá-la.",
     "errGeneric": "Não conseguimos enviar. Tenta outra vez daqui a pouco.",
     "doneTitle": "Obrigado por ajudares!",
-    "doneBody": "Vamos verificar. Se estiver certo, adicionamos e ganhas {xp} XP.",
+    "doneBody": "Vamos verificar. Se estiver certo, adicionamos ao Noctua.",
     "another": "Propor outro",
     "mineTitle": "As tuas sugestões",
     "statusPending": "Em revisão",

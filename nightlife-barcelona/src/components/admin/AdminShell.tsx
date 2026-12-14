@@ -5,7 +5,7 @@ import Link from "next/link"
 import { usePagePath } from "../../lib/pagePath"
 import {
   LayoutDashboard, BarChart3, BadgeCheck, Headphones, Users, Vote,
-  MessageSquare, Ban, Wrench, Flag, Star, Activity, Menu, X, ExternalLink, Trophy, Sparkles, Wallet, BadgeEuro, History, Bell, Footprints, TrendingUp, Inbox, Lightbulb, Moon, Sunrise, MapPin, FileText, KeyRound, CalendarHeart, type LucideIcon,
+  MessageSquare, Ban, Wrench, Star, Activity, Menu, X, ExternalLink, Trophy, Sparkles, Wallet, BadgeEuro, History, Bell, Footprints, TrendingUp, Inbox, Lightbulb, Moon, Sunrise, MapPin, FileText, KeyRound, CalendarHeart, type LucideIcon,
 } from "lucide-react"
 import { supabase } from "../../lib/supabase"
 import { SECTION_ICONS } from "../../lib/sectionIcons"
@@ -54,7 +54,7 @@ const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/avisos", label: "Avisos", hint: "Lo importante que ha pasado", icon: Bell, badge: "notices" },
       { href: "/admin/messages", label: "Mensajes", hint: "Lo que escriben en Contacto", icon: MessageSquare, badge: "messages" },
       { href: "/admin/buzon", label: "Buzón de propietarios", hint: "Chat con los dueños", icon: Inbox, badge: "owners" },
-      { href: "/admin/notas", label: "Notas denunciadas", hint: "Notas de check-in denunciadas", icon: Flag, badge: "reports" },
+      // «Notas denunciadas» quitada del menú (14/12/2026): eran notas de check-in y los check-ins ya no existen.
     ],
   },
   {
@@ -133,7 +133,8 @@ async function loadBadges(): Promise<Badges> {
   if (badgeCache && Date.now() - badgeCache.at < BADGE_TTL_MS) return badgeCache.value
   const [msgs, reports, notices, owners] = await Promise.all([
     supabase.from("contact_messages").select("id", { count: "exact", head: true }).eq("status", "new").or("is_spam.is.null,is_spam.eq.false"),
-    supabase.from("club_checkin_reports").select("id", { count: "exact", head: true }).is("reviewed_at", null),
+    // Notas de check-in denunciadas: ya no hay check-ins (14/12/2026), no se consulta.
+    Promise.resolve({ count: 0 }),
     // Avisos sin leer (supabase/38). Si la tabla aún no existe, cuenta 0.
     supabase.from("admin_notifications").select("id", { count: "exact", head: true }).is("read_at", null),
     // Mensajes de dueños sin leer (supabase/59). Si la tabla aún no existe, cuenta 0.

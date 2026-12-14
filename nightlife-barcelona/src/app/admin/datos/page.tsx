@@ -4,7 +4,7 @@ import { ownSourceLabel } from "../../../lib/sourceLabel"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import AdminShell from "../../../components/admin/AdminShell"
 import { BTN_GHOST_SM, BTN_PRIMARY, FilterChip, Panel, Segmented, SectionTitle, StatTile, TrendRangeContext, type Accent, type TrendInfo } from "../../../components/admin/ui"
-import { BarChart3, CalendarCheck, CalendarDays, Car, CheckCircle2, Clock, Eye, Layers, MapPin, Scale, Search, Share2, Smartphone, Ticket, Users, type LucideIcon } from "lucide-react"
+import { BarChart3, CalendarDays, Car, Clock, Eye, Heart, Layers, MapPin, Scale, Search, Share2, Smartphone, Ticket, Users, type LucideIcon } from "lucide-react"
 import { supabase } from "../../../lib/supabase"
 import { zoneOf } from "../../../lib/zones"
 import { fetchAllPages } from "../../../lib/fetchAll"
@@ -351,7 +351,6 @@ export default function AdminDatosPage() {
           zone: clubsMeta[String(c.id)]?.zone || "—",
           venue_type: clubsMeta[String(c.id)]?.venue_type || "—",
           conv: pct(c.tickets, c.views),
-          fulfil: pct(c.checkins, c.attendances),
           ...withActions(c, clubActionIdx.get(String(c.id))),
         }))
       ),
@@ -401,12 +400,12 @@ export default function AdminDatosPage() {
 
   const exportClubsCsv = () =>
     downloadCsv(`noctua_clubs_${city}_${from}_${to}.csv`,
-      ["Club", "Zona", "Tipo", "Visitas", "Visitantes", "Clics entradas", "Clics en entradas % (de visitas)", "Como llegar", "Compartir", "Favoritos", "Web/Instagram", "Asistire", "Check-ins", "Cumplimiento %", "Acciones", "Acciones por 100 visitas", "Taxi/VTC", "Llamadas"],
-      clubRows.map((c) => [c.name, c.zone, c.venue_type, c.views, c.visitors, c.tickets, c.conv, c.directions, c.shares, c.favorites, c.website, c.attendances, c.checkins, c.fulfil, c.actions, c.apv, c.rides, c.phone]))
+      ["Club", "Zona", "Tipo", "Visitas", "Visitantes", "Clics entradas", "Clics en entradas % (de visitas)", "Como llegar", "Compartir", "Favoritos", "Web/Instagram", "Acciones", "Acciones por 100 visitas", "Taxi/VTC", "Llamadas"],
+      clubRows.map((c) => [c.name, c.zone, c.venue_type, c.views, c.visitors, c.tickets, c.conv, c.directions, c.shares, c.favorites, c.website, c.actions, c.apv, c.rides, c.phone]))
   const exportEventsCsv = () =>
     downloadCsv(`noctua_eventos_${city}_${from}_${to}.csv`,
-      ["Evento", "Visitas", "Visitantes", "Clics entradas", "Clics en entradas % (de visitas)", "Como llegar", "Compartir", "Favoritos", "Asistire", "Acciones", "Acciones por 100 visitas", "Taxi/VTC", "Llamadas"],
-      eventRows.map((e) => [e.name, e.views, e.visitors, e.tickets, e.conv, e.directions, e.shares, e.favorites, e.attendances, e.actions, e.apv, e.rides, e.phone]))
+      ["Evento", "Visitas", "Visitantes", "Clics entradas", "Clics en entradas % (de visitas)", "Como llegar", "Compartir", "Favoritos", "Acciones", "Acciones por 100 visitas", "Taxi/VTC", "Llamadas"],
+      eventRows.map((e) => [e.name, e.views, e.visitors, e.tickets, e.conv, e.directions, e.shares, e.favorites, e.actions, e.apv, e.rides, e.phone]))
   const exportEssCategoriesCsv = () =>
     downloadCsv(`noctua_esenciales_categorias_${from}_${to}.csv`,
       ["Categoria", "Visitas", "Visitantes", "Locales abiertos", "Como llegar", "Google Maps", "Desde fichas de club"],
@@ -434,9 +433,6 @@ export default function AdminDatosPage() {
     rows.push([])
     rows.push(["Origen", "Visitas"])
     detail.sources.forEach((s: any) => rows.push([SOURCE_LABELS[s.source] || ownSourceLabel(s.source) || s.source, s.n]))
-    rows.push([])
-    rows.push(["Noche", "Asistire", "Check-ins reales"])
-    detail.nights.forEach((n: any) => rows.push([n.night, n.asistire, n.checkins]))
     if (detailAud) {
       rows.push([])
       rows.push(["Edad", "Usuarios (agregado)"])
@@ -546,15 +542,13 @@ export default function AdminDatosPage() {
         {!loading && overview && tab === "resumen" && (
           <div className="space-y-6">
             <TrendRangeContext.Provider value={prevOverview ? `${fmtDay(prevRange.from)} al ${fmtDay(prevRange.to)}` : null}>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
               <Stat label="Sesiones" icon={Users} accent="violet" value={overview.sessions} trend={tr("sessions")} />
               <Stat label="Visitas a fichas" icon={Eye} accent="pink" value={overview.page_views} trend={tr("page_views")} onClick={() => goTab("clubs", "views")} cue="Ver qué fichas" />
               <Stat label="Clics en entradas" icon={Ticket} accent="cyan" value={overview.tickets} trend={tr("tickets")} sub={`${pct(overview.tickets, overview.page_views)} % de las visitas a fichas`} onClick={() => goClicks("tickets_click")} cue="Ver dónde y a qué web" />
               <Stat label="Cómo llegar" icon={MapPin} accent="coral" value={overview.directions} trend={tr("directions")} onClick={() => goClicks("directions_click")} cue="Ver a qué sitios" />
               <Stat label="Compartidos" icon={Share2} accent="violet" value={overview.shares} trend={tr("shares")} onClick={() => goClicks("share_click")} cue="Ver qué y cómo" />
               <Stat label="Búsquedas" icon={Search} accent="pink" value={overview.searches} trend={tr("searches")} sub={`${overview.searches_zero} sin resultados`} onClick={() => goTab("busquedas")} cue="Ver cuáles" />
-              <Stat label="Asistiré" icon={CalendarCheck} accent="cyan" value={overview.attendances} trend={tr("attendances")} onClick={() => goClicks("attendance")} cue="Ver a qué noches" />
-              <Stat label="Check-ins reales" icon={CheckCircle2} accent="coral" value={overview.checkins} trend={tr("checkins")} sub={`Cumplimiento ${pct(overview.checkins, overview.attendances)}%`} onClick={() => goTab("clubs", "checkins")} cue="Ver en qué locales" />
             </div>
             </TrendRangeContext.Provider>
             {prevOverview && (
@@ -638,7 +632,7 @@ export default function AdminDatosPage() {
         {!loading && (tab === "clubs" || tab === "eventos") && !selected && (
           <div className="rounded-card border border-white/10 bg-surface p-4">
             <div className="mb-3 flex items-center justify-between px-2">
-              <p className="text-xs text-zinc-400">Pulsa un encabezado para ordenar y una fila para ver el detalle. «Acciones» suma entradas, llegar, compartir, favoritos, web, taxi, llamadas y asistiré.</p>
+              <p className="text-xs text-zinc-400">Pulsa un encabezado para ordenar y una fila para ver el detalle. «Acciones» suma entradas, llegar, compartir, favoritos, web, taxi y llamadas.</p>
               <button onClick={tab === "clubs" ? exportClubsCsv : exportEventsCsv} className={BTN_GHOST_SM}>Descargar CSV</button>
             </div>
             <div className="mb-3 flex flex-wrap items-center gap-2 px-2">
@@ -670,9 +664,6 @@ export default function AdminDatosPage() {
                     {th("conv", "Clic entrada %")}
                     {th("directions", "Llegar")}
                     {th("shares", "Compart.")}
-                    {th("attendances", "Asistiré")}
-                    {tab === "clubs" && th("checkins", "Check-ins")}
-                    {tab === "clubs" && th("fulfil", "Cumpl. %")}
                     {moreCols && th("favorites", "Favoritos")}
                     {moreCols && th("website", "Web / IG")}
                     {moreCols && hasActionExtras && th("rides", "Taxi / VTC")}
@@ -705,9 +696,6 @@ export default function AdminDatosPage() {
                       <td className="px-3 py-2 text-right text-purple-300">{r.conv}</td>
                       <td className="px-3 py-2 text-right">{r.directions}</td>
                       <td className="px-3 py-2 text-right">{r.shares}</td>
-                      <td className="px-3 py-2 text-right">{r.attendances}</td>
-                      {tab === "clubs" && <td className="px-3 py-2 text-right">{r.checkins}</td>}
-                      {tab === "clubs" && <td className="px-3 py-2 text-right">{r.attendances ? r.fulfil : "—"}</td>}
                       {moreCols && <td className="px-3 py-2 text-right">{r.favorites ?? 0}</td>}
                       {moreCols && <td className="px-3 py-2 text-right">{r.website ?? 0}</td>}
                       {moreCols && hasActionExtras && <td className="px-3 py-2 text-right">{r.rides}</td>}
@@ -744,8 +732,9 @@ export default function AdminDatosPage() {
               <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 <Stat label="Visitas" icon={Eye} accent="pink" value={sel.views} />
                 <Stat label="Clics en entradas" icon={Ticket} accent="cyan" value={sel.tickets} sub={`${sel.conv} % de las visitas`} />
-                <Stat label="Asistiré" icon={CalendarCheck} accent="cyan" value={sel.attendances} />
-                <Stat label="Check-ins" icon={CheckCircle2} accent="coral" value={sel.checkins} sub={sel.attendances ? `Cumplimiento ${sel.fulfil}%` : undefined} />
+                {/* «Asistiré» y check-ins quitados (14/12/2026): ya no existen en la web. */}
+                <Stat label="Cómo llegar" icon={MapPin} accent="coral" value={sel.directions} />
+                <Stat label="Favoritos" icon={Heart} accent="violet" value={sel.favorites ?? 0} />
               </div>
             )}
 
@@ -767,7 +756,6 @@ export default function AdminDatosPage() {
                     { label: "TikTok", n: hasActionExtras ? Number(selExtra?.tiktok) || 0 : null },
                     { label: "Favoritos", n: Number(selRow.favorites) || 0 },
                     { label: "Compartir", n: Number(selRow.shares) || 0 },
-                    { label: "Asistiré", n: Number(selRow.attendances) || 0 },
                   ].filter((r) => r.n !== null).sort((a, b) => (b.n ?? 0) - (a.n ?? 0))}
                 />
                 {!hasActionExtras && !insightsLoading && <p className="mt-3 text-xs text-amber-200">Para ver llamadas, taxi, Instagram y TikTok, ejecuta el SQL 88 (88_datos_comparativas.sql).</p>}
@@ -803,15 +791,6 @@ export default function AdminDatosPage() {
                 <Panel accent="pink">
                   <SectionTitle icon={Share2} accent="pink" className="mb-4">De dónde llegan</SectionTitle>
                   <ListBars rows={detail.sources.map((s: any) => ({ label: SOURCE_LABELS[s.source] || ownSourceLabel(s.source) || s.source, n: s.n }))} />
-                </Panel>
-                <Panel accent="cyan" className="md:col-span-2">
-                  <SectionTitle icon={CalendarCheck} accent="cyan" className="mb-4">Asistencia por noche: dicen que van vs. van de verdad</SectionTitle>
-                  {detail.nights.length === 0 ? <p className="text-sm text-zinc-400">Sin datos todavía.</p> : (
-                    <table className="w-full text-sm">
-                      <thead><tr className="text-xs text-zinc-400"><th className="py-1 text-left">Noche</th><th className="py-1 text-right">Asistiré</th><th className="py-1 text-right">Check-ins</th></tr></thead>
-                      <tbody>{detail.nights.map((n: any) => <tr key={n.night} className="border-t border-white/5"><td className="py-1">{n.night}</td><td className="text-right">{n.asistire}</td><td className="text-right">{n.checkins}</td></tr>)}</tbody>
-                    </table>
-                  )}
                 </Panel>
               </div>
             )}

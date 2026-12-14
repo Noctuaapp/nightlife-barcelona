@@ -16,7 +16,6 @@ import BirthYearSelect from "../../components/ui/BirthYearSelect"
 import CountrySelect from "../../components/ui/CountrySelect"
 import { createSlug } from "../../lib/slug"
 import { notifTexts } from "../../lib/followNotif"
-import CheckInDex from "../../components/gamification/CheckInDex"
 import { toDateLocale } from "../../lib/dateLocale"
 import { ADMIN_EMAIL } from "../../lib/admin"
 import DeniedVenuesCard from "../../components/profile/DeniedVenuesCard"
@@ -192,7 +191,6 @@ function ProfileInner() {
   const [tastesError, setTastesError] = useState(false)
   const [zoneOptions, setZoneOptions] = useState<{ slug: string; name: string }[] | null>(null)
   // Check-ins con su noche (para la imagen de stories: las noches y los locales de este mes).
-  const [checkinRows, setCheckinRows] = useState<{ club_id: number; checkin_date: string }[]>([])
   // Imagen para stories (04/12/2026): se prepara al abrir Logros para que «Compartir» abra el menú al momento.
   const [story, setStory] = useState<{ blob: Blob; url: string } | null>(null)
   const [storyBusy, setStoryBusy] = useState(false)
@@ -203,8 +201,6 @@ function ProfileInner() {
   const [memberNo, setMemberNo] = useState<number | null>(null)
   const [followAlerts, setFollowAlerts] = useState<Record<string, boolean>>({})
   const [alertsError, setAlertsError] = useState(false)
-  // Tu historia: noches distintas con check-in y locales distintos (club_checkins, lo mismo que cuenta «Donde más vas»).
-  const [checkinStats, setCheckinStats] = useState<{ nights: number; venues: number } | null>(null)
 
   useEffect(() => {
     const getUser = async () => {
@@ -256,19 +252,16 @@ function ProfileInner() {
         if (!tErr && tRow) setTastes(parseTastes((tRow as { tastes?: unknown }).tastes))
       } catch {}
 
-      try {
-        const { data: rows } = await supabase.from("club_checkins").select("club_id, checkin_date").eq("user_id", data.user.id)
-        const list = (rows || []) as { club_id: number; checkin_date: string }[]
-        setCheckinRows(list)
-        setCheckinStats({ nights: new Set(list.map((r) => r.checkin_date)).size, venues: new Set(list.map((r) => r.club_id)).size })
-      } catch {
-        setCheckinStats({ nights: 0, venues: 0 })
-      }
+      // (14/12/2026) Fuera las noches y locales con check-in de «Tu historia» y de la imagen para compartir: los check-ins ya no
+      // existen. Se volverá a pensar cuando se rehaga Club Noctua.
 
-      const [{ data: ownedClub }, { data: ownedFestivals, count: festCount }] = await Promise.all([
-        supabase.from("clubs").select("id, name, image, slug, hidden").eq("owner_user_id", data.user.id).maybeSingle(),
+      // limit(1) y no maybeSingle(): si una cuenta acabara con dos locales vinculados, maybeSingle() da error y el perfil no
+      // enseñaría ninguno (14/12/2026).
+      const [{ data: ownedClubRows }, { data: ownedFestivals, count: festCount }] = await Promise.all([
+        supabase.from("clubs").select("id, name, image, slug, hidden").eq("owner_user_id", data.user.id).order("id").limit(1),
         supabase.from("events").select("id, title, image", { count: "exact" }).eq("owner_user_id", data.user.id).order("date", { ascending: false }).limit(1),
       ])
+      const ownedClub = (ownedClubRows || [])[0] as { name: string | null; image: string | null; slug: string | null; hidden: boolean | null } | undefined
       if (ownedClub) {
         setOwnerClub({
           name: ownedClub.name || "",
@@ -706,33 +699,15 @@ function ProfileInner() {
   // Imagen para stories (04/12/2026): se dibuja al abrir Logros con tus noches y tus locales de este mes (o de siempre, si este
   // mes aún no has salido) para que al tocar «Compartir» se abra el menú del móvil al instante.
   useEffect(() => {
-    if (tab !== "logros" || ownerClub || organizer || story || storyJob.current || checkinStats === null) return
+    if (tab !== "logros" || ownerClub || organizer || story || storyJob.current || loading) return
     storyJob.current = true
     setStoryBusy(true)
     ;(async () => {
       const lv = getLevelStatus(xp, levelKey, levelSince)
       const cityName = CITIES[readRememberedCity() ?? "barcelona"].name
-      const monthKey = nightDate().slice(0, 7)
-      const monthRows = checkinRows.filter((r) => r.checkin_date?.startsWith(monthKey))
-      const rows = monthRows.length > 0 ? monthRows : checkinRows
-      const monthName = new Date(`${monthKey}-15T12:00:00`).toLocaleDateString(toDateLocale(locale), { month: "long" })
-      const title = (monthRows.length > 0 ? t("profilePage.shareMonthTitle").replace("{month}", monthName) : t("profilePage.shareAllTitle")).replace("{city}", cityName)
-      const lines: StoryLine[] = []
-      if (rows.length === 0) {
-        lines.push({ text: t("profilePage.shareNew") })
-      } else {
-        const nights = new Set(rows.map((r) => r.checkin_date)).size
-        const counts = new Map<number, number>()
-        for (const r of rows) counts.set(r.club_id, (counts.get(r.club_id) || 0) + 1)
-        lines.push({ big: String(nights), text: nights === 1 ? t("profilePage.shareNight") : t("profilePage.shareNights") })
-        lines.push({ big: String(counts.size), text: counts.size === 1 ? t("profilePage.shareVenue") : t("profilePage.shareVenues") })
-        const topId = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
-        if (topId) {
-          const { data: top } = await supabase.from("clubs").select("name").eq("id", topId).maybeSingle()
-          const name = (top as { name?: string } | null)?.name
-          if (name) lines.push({ text: t("profilePage.shareTop"), strong: name })
-        }
-      }
+      // Sin check-ins (14/12/2026) la imagen lleva tu nivel y el saludo, sin noches ni locales.
+      const title = t("profilePage.shareAllTitle").replace("{city}", cityName)
+      const lines: StoryLine[] = [{ text: t("profilePage.shareNew") }]
       const blob = await drawStoryImage({
         title,
         username: username ? `@${username}` : t("profilePage.bandClub"),
@@ -752,7 +727,7 @@ function ProfileInner() {
         setStoryBusy(false)
       })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, checkinStats, story])
+  }, [tab, loading, story])
 
   useEffect(() => () => {
     if (story) URL.revokeObjectURL(story.url)
@@ -803,11 +778,9 @@ function ProfileInner() {
     )
   }
   const clauses: React.ReactNode[] = []
-  if (checkinStats && checkinStats.nights > 0) clauses.push(clause(checkinStats.nights === 1 ? "profilePage.nightsOne" : "profilePage.nightsMany", checkinStats.nights))
-  if (checkinStats && checkinStats.venues > 0) clauses.push(clause(checkinStats.venues === 1 ? "profilePage.venuesOne" : "profilePage.venuesMany", checkinStats.venues))
   if (loginStreakDays > 1) clauses.push(clause("profilePage.streakMany", loginStreakDays))
   let storyLine: React.ReactNode = null
-  if (checkinStats !== null) {
+  if (!loading) {
     if (clauses.length === 0) storyLine = t("profilePage.storyEmpty")
     else {
       let parts: { type: string; value: string }[]
@@ -1204,8 +1177,6 @@ function ProfileInner() {
             )}
           </div>
 
-          {/* Noctadex: los locales donde has hecho check-in y cuántas veces (ocultable). */}
-          {userId && !isOwner && <CheckInDex userId={userId} />}
 
           <div className={card}>
             <h2 className={`${h2} mb-4`}>{t("profilePage.recent")}</h2>

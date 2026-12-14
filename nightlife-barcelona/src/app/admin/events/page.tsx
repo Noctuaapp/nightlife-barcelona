@@ -21,6 +21,8 @@ import { coordsPayload, coordToInput } from "../../../lib/coords"
 import { touchCache, eventPaths, withSitemap } from "../../../lib/touchCache"
 import { createSlug } from "../../../lib/slug"
 import { prepareImageForUpload, uploadFileName } from "../../../lib/compressImage"
+import { followAddress } from "../../../lib/venueLocation"
+import { changedKeys, conflictKeys, conflictLabel, pickKeys, type Payload } from "../../../lib/safeSave"
 
 // Rediseño (2/11/2026): esta pantalla solo tenía un buscador de texto sobre título, sala y artista,
 // el formulario de alta siempre abierto, la lista ordenada con lo más antiguo arriba (para llegar a
@@ -515,8 +517,13 @@ export default function AdminEventsPage() {
   const startEditing = (event: Event) => {
     setShowAddForm(false)
     setSheetTab("datos")
+    editBase.current = event
     setEditingId(event.id)
-    setEditDraft({
+    setEditDraft(eventToDraft(event))
+  }
+  // La ficha tal como estaba al abrir el editor: para guardar solo lo que cambias y avisar si otro la ha tocado (lib/safeSave.ts).
+  const editBase = useRef<Event | null>(null)
+  const eventToDraft = (event: Event): EventDraft => ({
       title: event.title || "",
       club_name: event.club_name || "",
       address: event.address || "",
@@ -534,8 +541,7 @@ export default function AdminEventsPage() {
       latitude: coordToInput(event.latitude),
       longitude: coordToInput(event.longitude),
       gallery: Array.isArray(event.gallery) ? event.gallery : [],
-    })
-  }
+  })
 
   const cancelEditing = () => {
     setEditingId(null)
@@ -563,15 +569,47 @@ export default function AdminEventsPage() {
     const problem = validateDraft(editDraft)
     if (problem) { toast(problem, 4000); return }
     setSaving(true)
-    const { data, error } = await supabase.from("events").update(draftToPayload(editDraft)).eq("id", id).select().single()
-    setSaving(false)
+    // Solo los campos que has cambiado, y aviso si alguien ha cambiado esos mismos mientras editabas (14/12/2026).
+    const before = editBase.current?.id === id ? editBase.current : events.find((e) => e.id === id)
+    const next = draftToPayload(editDraft) as Payload
+    const base = before ? (draftToPayload(eventToDraft(before)) as Payload) : null
+    const keys = base ? changedKeys(base, next) : Object.keys(next)
+    if (keys.length === 0) {
+      setSaving(false)
+      toast("No había cambios que guardar")
+      cancelEditing()
+      return
+    }
+    if (base) {
+      const { data: cur } = await supabase.from("events").select("*").eq("id", id).maybeSingle()
+      const clash = cur ? conflictKeys(base, draftToPayload(eventToDraft(cur as Event)) as Payload, keys) : []
+      if (clash.length && !window.confirm(`Mientras editabas, alguien ha cambiado en este evento: ${conflictLabel(clash)}.\n\nSi guardas, tu versión sustituye a la suya en esos campos. ¿Guardar igualmente?`)) {
+        setSaving(false)
+        return
+      }
+    }
+    const { data: saved, error } = await supabase.from("events").update(pickKeys(next, keys)).eq("id", id).select().single()
+    let data = saved
 
     if (error) {
+      setSaving(false)
       logError("EDIT EVENT ERROR:", error)
       toast(`No se ha podido guardar: ${error.message}`, 5000)
       return
     }
-    toast("Cambios guardados")
+    // Dirección nueva y el punto sin tocar → el punto sigue a la dirección (14/12/2026). Si has movido el punto a mano, se respeta.
+    let note = ""
+    if (saved && keys.includes("address") && !keys.includes("latitude") && !keys.includes("longitude")) {
+      const loc = await followAddress("event", id)
+      if (loc?.moved) {
+        data = { ...saved, latitude: loc.lat, longitude: loc.lng }
+        note = " · punto del mapa movido a la nueva dirección"
+      } else if (loc && loc.reason !== "same") {
+        note = " · no se ha encontrado la dirección exacta: revisa el punto"
+      }
+    }
+    setSaving(false)
+    toast(`Cambios guardados${note}`, note ? 6000 : 2500)
 
     if (data) {
       setEvents((prev) => prev.map((event) => (event.id === id ? data : event)))

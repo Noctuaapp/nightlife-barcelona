@@ -9,10 +9,8 @@ import { useIsAdmin } from "../../lib/useIsAdmin"
 import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
 import BottomNav from "@/components/layout/BottomNav"
-import BadgesAndChallenges from "@/components/gamification/BadgesAndChallenges"
 import NocOwl from "@/components/mascot/NocOwl"
 import { toDateLocale } from "../../lib/dateLocale"
-import { Compass, Crown, Flame } from "lucide-react"
 import { NightPage } from "@/components/ui/NightBackdrop"
 
 // Ventajas de cada nivel (textos en clubNoctua.*). Solo la insignia de perfil está activa de
@@ -27,15 +25,8 @@ const PERKS: Record<string, { base?: boolean; soon?: boolean }> = {
   elite: { soon: true },
 }
 
-// Insignias de barrio: check-ins (club_checkins) agrupados por el barrio del club. Un check-in
-// cuenta como una noche en ese barrio; tres niveles según cuántas lleva en cada uno.
-type NeighborhoodBadge = { neighborhood: string; count: number }
-
-function badgeTier(count: number): { key: string; icon: typeof Compass } {
-  if (count >= 6) return { key: "legend", icon: Crown }
-  if (count >= 3) return { key: "regular", icon: Flame }
-  return { key: "explorer", icon: Compass }
-}
+// (14/12/2026) Fuera los retos semanales, las insignias y las insignias de barrio: dependían de los check-ins y del «Asistiré»,
+// que ya no existen. Queda el XP y los niveles hasta que se rehaga Club Noctua.
 
 export default function ClubNoctuaPage() {
   const { t, locale } = useLanguage()
@@ -44,7 +35,6 @@ export default function ClubNoctuaPage() {
   const [xp, setXp] = useState<number | null>(null)
   const [levelKey, setLevelKey] = useState<string | null>(null)
   const [levelSince, setLevelSince] = useState<string | null>(null)
-  const [neighborhoodBadges, setNeighborhoodBadges] = useState<NeighborhoodBadge[]>([])
 
   useEffect(() => {
     const load = async () => {
@@ -66,27 +56,6 @@ export default function ClubNoctuaPage() {
           setLevelSince(levelData.level_since || null)
         }
       } catch {}
-
-      const { data: checkins } = await supabase
-        .from("club_checkins")
-        .select("club_id")
-        .eq("user_id", userData.user.id)
-
-      if (checkins && checkins.length > 0) {
-        const clubIds = Array.from(new Set(checkins.map((c) => c.club_id)))
-        const { data: clubsData } = await supabase.from("clubs").select("id, neighborhood").in("id", clubIds)
-        const neighborhoodById = new Map((clubsData || []).map((c) => [c.id, c.neighborhood || "Barcelona"]))
-
-        const counts: Record<string, number> = {}
-        for (const c of checkins) {
-          const n = neighborhoodById.get(c.club_id) || "Barcelona"
-          counts[n] = (counts[n] || 0) + 1
-        }
-        const badges = Object.entries(counts)
-          .map(([neighborhood, count]) => ({ neighborhood, count }))
-          .sort((a, b) => b.count - a.count)
-        setNeighborhoodBadges(badges)
-      }
     }
     load()
   }, [])
@@ -137,31 +106,6 @@ export default function ClubNoctuaPage() {
               )}
             </div>
 
-            <BadgesAndChallenges />
-
-        {neighborhoodBadges.length > 0 && (
-          <section className="mb-10">
-            <h2 className="text-lg font-semibold text-ink">{t("clubNoctua.hoodsTitle")}</h2>
-            <p className="mb-4 mt-1 max-w-xl text-sm leading-relaxed text-zinc-400">{t("clubNoctua.hoodsBody")}</p>
-            <ul className="flex flex-wrap gap-2">
-              {neighborhoodBadges.map((b) => {
-                const tier = badgeTier(b.count)
-                const TIcon = tier.icon
-                return (
-                  <li key={b.neighborhood} className="flex items-center gap-3 rounded-card border border-white/10 bg-surface px-4 py-3">
-                    <TIcon size={20} className="shrink-0 text-brand-soft" />
-                    <div>
-                      <p className="text-sm font-semibold text-ink">{b.neighborhood}</p>
-                      <p className="text-xs text-zinc-400">
-                        {t(`clubNoctua.tier_${tier.key}`)} · {(b.count === 1 ? t("clubNoctua.nightOne") : t("clubNoctua.nightMany")).replace("{n}", String(b.count))}
-                      </p>
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-        )}
 
         <section>
           <h2 className="mb-4 text-lg font-semibold text-ink">{t("clubNoctua.levelsTitle")}</h2>

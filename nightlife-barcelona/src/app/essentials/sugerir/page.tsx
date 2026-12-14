@@ -8,7 +8,6 @@ import BottomNav from "../../../components/layout/BottomNav"
 import AuthGateModal from "../../../components/ui/AuthGateModal"
 import { supabase } from "../../../lib/supabase"
 import { logError } from "../../../lib/log"
-import { ESSENTIAL_SUGGESTION_XP } from "../../../lib/xp"
 import { cityFromSuggestSearch, suggestBackHref, suggestionCityField } from "../../../lib/essentialSuggestions"
 import type { CityKey } from "../../../lib/cities"
 import { categoryInfo, categoryNameKey } from "../../../lib/essentialCategories"
@@ -124,7 +123,6 @@ export default function SuggestEssentialPage() {
     loadMine(userId)
   }
 
-  const xp = String(ESSENTIAL_SUGGESTION_XP)
   const typeLabel = (key: string) => (key === "Other" ? t("essentialsSuggest.catOther") : t(categoryNameKey(key)))
 
   return (
@@ -145,7 +143,7 @@ export default function SuggestEssentialPage() {
               <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-xs font-bold text-white">
                 {i + 1}
               </span>
-              <span className="leading-snug">{t(`essentialsSuggest.${k}`).replace("{xp}", xp)}</span>
+              <span className="leading-snug">{t(`essentialsSuggest.${k}`)}</span>
             </li>
           ))}
         </ol>
@@ -155,7 +153,7 @@ export default function SuggestEssentialPage() {
             <p className="flex items-center gap-2 text-base font-semibold text-open">
               <Check size={18} aria-hidden="true" /> {t("essentialsSuggest.doneTitle")}
             </p>
-            <p className="mt-1 text-sm leading-relaxed text-zinc-200">{t("essentialsSuggest.doneBody").replace("{xp}", xp)}</p>
+            <p className="mt-1 text-sm leading-relaxed text-zinc-200">{t("essentialsSuggest.doneBody")}</p>
             <button
               type="button"
               onClick={() => setDone(false)}
@@ -262,7 +260,6 @@ export default function SuggestEssentialPage() {
                     </span>
                     <span className="mt-1 block text-xs font-semibold text-zinc-300">
                       {t(s.status === "approved" ? "essentialsSuggest.statusApproved" : s.status === "rejected" ? "essentialsSuggest.statusRejected" : "essentialsSuggest.statusPending")}
-                      {s.xp_awarded > 0 && <span className="ml-2 text-open">{t("essentialsSuggest.xpEarned").replace("{n}", String(s.xp_awarded))}</span>}
                     </span>
                   </span>
                 </li>

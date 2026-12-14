@@ -2104,7 +2104,10 @@
     "ticketsUrlHint": "Als je tickets online verkoopt. Met een link toont je pagina de knop ‘Tickets’.",
     "priceFrom": "vanaf",
     "priceFromAria": "«Vanaf»-prijs: aanvinken als die varieert (per merk, drank…)",
-    "storyViews": "Door {n} mensen bekeken"
+    "storyViews": "Door {n} mensen bekeken",
+    "locMoved": "We hebben de markering op de kaart naar het nieuwe adres verplaatst.",
+    "locNotFound": "We vinden dat exacte adres (straat en nummer) niet op de kaart. De markering is niet verplaatst: stuur ons een bericht als die niet klopt.",
+    "editConflict": "Terwijl je aan het bewerken was, heeft Noctua een paar van deze gegevens gewijzigd. Laad de pagina opnieuw om de nieuwe versie te zien, of tik nog een keer op ‘Wijzigingen opslaan’ om de jouwe eroverheen op te slaan."
   },
   "ownerInbox": {
     "title": "Berichten met Noctua",
@@ -2162,7 +2165,7 @@
     "errSessionAdd": "De sessie kon niet worden toegevoegd"
   },
   "clubNoctua": {
-    "intro": "Verdien XP door uit te gaan: inchecken bij locaties, uitdagingen voltooien en Noctua regelmatig gebruiken, en stijg in level. Voordelen met ‘Binnenkort’ zijn nog niet actief: nu zie je je voortgang en je badge.",
+    "intro": "Verdien XP door Noctua regelmatig te gebruiken en je vrienden uit te nodigen, en stijg in level. Voordelen met ‘Binnenkort’ zijn nog niet actief: nu zie je je voortgang en je badge.",
     "youHave": "Je hebt nu {n} XP.",
     "hoodsTitle": "Wijken",
     "hoodsBody": "Elke check-in telt als een avond in die wijk. Met drie ben je Vaste gast, met zes Legende.",
@@ -2178,7 +2181,7 @@
     "current": "Jouw level",
     "soon": "Binnenkort",
     "perkBadge": "Badge {name} op je profiel",
-    "perkBase": "Favorieten, avondplan en check-in bij alle locaties",
+    "perkBase": "Favorieten, meldingen van je locaties en avondplan",
     "perkSoon_plata": "Welkomstkorting bij geselecteerde locaties",
     "perkSoon_oro": "Vroege toegang tot tickets voor evenementen met beperkte capaciteit",
     "perkSoon_platino": "Kortingen bij een selectie partnerclubs",
@@ -2298,7 +2301,7 @@
     "msg23": "Kom elke dag terug en verdien XP met je reeks. Volhouders winnen",
     "msg24": "Mist er een plek of klopt iets niet? Zeg het ons, wij checken het, baas",
     "msg25": "Ontdek de nacht per buurt: el Born, Poblenou…",
-    "msg26": "Mist er een essential in de buurt? Stel hem voor en verdien XP, detective",
+    "msg26": "Mist er een essential in de buurt? Stel hem voor en we voegen hem toe, detective",
     "msg27": "Nachtbus: kies waar je in- en uitstapt en zie alleen jouw traject. Geen halte te veel",
     "msg28": "Hoe laat sluit de metro vandaag? Check het en loop niet naar huis",
     "msg29": "Ook doordeweeks heb je zin, sst. Zoek hier waar je een drankje pakt",
@@ -2544,7 +2547,7 @@
   },
   "essentialsSuggest": {
     "boxTitle": "Misschien missen we wat essentials. Help je ons?",
-    "boxBody": "Vertel ons wat er ontbreekt en waar. Klopt het, dan krijg je {xp} XP.",
+    "boxBody": "Vertel ons wat er ontbreekt en waar. We controleren het en voegen het toe.",
     "boxButton": "Stel er een voor",
     "noResultsLink": "Mis je iets? Stel een essential voor",
     "back": "Essentials",
@@ -2552,7 +2555,7 @@
     "pageSubtitle": "Mist er een apotheek, een pinautomaat of een plek om 's nachts te eten? Vertel ons welke en waar, dan checken we het.",
     "how1": "Vertel ons wat er ontbreekt en het adres.",
     "how2": "Wij checken het zelf.",
-    "how3": "Klopt het, dan voegen we het toe en krijg je {xp} XP.",
+    "how3": "Klopt het, dan voegen we het toe aan Noctua.",
     "labelType": "Soort essential",
     "labelName": "Naam van de plek",
     "phName": "Bijv.: Farmàcia Rossell",
@@ -2570,7 +2573,7 @@
     "errRepeat": "Deze heb je ons al gestuurd en we bekijken hem.",
     "errGeneric": "Versturen is niet gelukt. Probeer het zo nog eens.",
     "doneTitle": "Bedankt voor je hulp!",
-    "doneBody": "We bekijken het. Klopt het, dan voegen we het toe en krijg je {xp} XP.",
+    "doneBody": "We bekijken het. Klopt het, dan voegen we het toe aan Noctua.",
     "another": "Nog een voorstellen",
     "mineTitle": "Jouw suggesties",
     "statusPending": "In behandeling",

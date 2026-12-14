@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { CalendarCheck, Camera, Car, Clock, Globe, Heart, Hourglass, Music2, Navigation, Phone, Share2, Smartphone, Ticket, Users, type LucideIcon } from "lucide-react"
+import { Camera, Car, Clock, Globe, Heart, Hourglass, Music2, Navigation, Phone, Share2, Smartphone, Ticket, Users, type LucideIcon } from "lucide-react"
 import { supabase } from "../../lib/supabase"
 import { isCitySqlMissing, rpcByCity } from "../../lib/adminRpc"
 import { fmtDuration } from "../../lib/duration"
@@ -27,7 +27,6 @@ export type Kind =
 
 const KINDS: { key: Kind; label: string; icon: LucideIcon; accent: Accent; hint?: string }[] = [
   { key: "directions_click", label: "Cómo llegar", icon: Navigation, accent: "coral" },
-  { key: "attendance", label: "Asistiré", icon: CalendarCheck, accent: "pink", hint: "marcas hechas en esas noches" },
   { key: "favorite_click", label: "Guardados en favoritos", icon: Heart, accent: "pink", hint: "guardados nuevos en el periodo" },
   { key: "website_click", label: "Web del local", icon: Globe, accent: "cyan" },
   { key: "instagram_click", label: "Instagram", icon: Camera, accent: "violet" },
@@ -214,7 +213,7 @@ export default function InteractionStats({ from, to, kind: kindProp, onKindChang
         <>
           <p className="text-xs text-zinc-400">
             Cuenta lo que hace la gente en la web publicada. No incluye tu actividad de admin ni bots. «Personas» son cuentas o, si no hay cuenta, visitas distintas.
-            Los «asistiré» se cuentan por la noche a la que se refieren; los guardados en favoritos son los nuevos del periodo.
+            Los guardados en favoritos son los nuevos del periodo.
           </p>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
             {KINDS.map((k) => {
