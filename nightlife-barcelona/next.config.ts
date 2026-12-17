@@ -77,7 +77,9 @@ const nextConfig: NextConfig = {
     //   - qualities / formats: una sola calidad y un solo formato (WebP), para no duplicar versiones de cada foto.
     minimumCacheTTL: 2678400,
     deviceSizes: [640, 750, 828, 1080, 1200, 1920],
-    qualities: [75],
+    // 17/12/2026: 85 solo para las tarjetas de la portada (lib/imageQuality.ts). Son pocas fotos, así que apenas suma
+    // optimizaciones, y en esas tarjetas verticales la foto se amplía y a 75 se notaba pixelada.
+    qualities: [75, 85],
     formats: ["image/webp"],
     remotePatterns: [
       {
@@ -101,4 +103,4 @@ const nextConfig: NextConfig = {
 }
  
 export default nextConfig
- 
+ 

@@ -103,7 +103,7 @@ export function sitemapEssentialSlugs(city: CityKey, countsBySlug: Record<string
 export async function essentialsCategoryMetadata(city: CityKey, { params }: { params: Promise<{ category: string }> }): Promise<Metadata> {
   const { category } = await params
   const meta = metaOf(city)[category]
-  if (!meta) return { title: "Esenciales | Noctua" }
+  if (!meta) return { title: "Servicios | Noctua" }
   return {
     title: `${meta.title} | Noctua`,
     description: meta.description,

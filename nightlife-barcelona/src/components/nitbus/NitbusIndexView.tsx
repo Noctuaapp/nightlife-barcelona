@@ -88,7 +88,7 @@ export default function NitbusIndexView({ counts, search }: Props) {
                       <div className="mt-2 flex flex-wrap items-center gap-1.5">
                         <span className="text-xs text-zinc-400">{t("nitbusPage.linesHere")}</span>
                         {r.lines.map((c) => (
-                          <Link key={c} href={`/nitbus/${c}?stop=${encodeURIComponent(r.name)}`} aria-label={`Nitbus ${c}: ${r.name}`}>
+                          <Link key={c} href={`/nitbus/${c}?stop=${encodeURIComponent(r.name)}`} aria-label={`NitBus ${c}: ${r.name}`}>
                             <NitbusBadge code={c} size="md" />
                           </Link>
                         ))}
@@ -110,7 +110,7 @@ export default function NitbusIndexView({ counts, search }: Props) {
               const line = NIGHT_BUS_LINES[code]
               // Una línea que no está en el catálogo no tiene recorrido escrito: se enseña solo su código y las
               // paradas que tiene, sin inventar a dónde va.
-              const { from, to, note } = line ? parseRoute(line.route) : { from: `Nitbus ${code}`, to: null, note: null }
+              const { from, to, note } = line ? parseRoute(line.route) : { from: `NitBus ${code}`, to: null, note: null }
               const n = counts[code]
               return (
                 <li key={code}>

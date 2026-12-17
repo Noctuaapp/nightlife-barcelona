@@ -62,7 +62,7 @@ describe("clubMetaDescription", () => {
 
   it("sin horario ni entrada sigue diciendo cómo llegar y no deja huecos", () => {
     const d = clubMetaDescription({ name: "Bar Z", neighborhood: "Gràcia" })
-    expect(d).toBe("Bar Z, discoteca en Gràcia (Barcelona). Cómo llegar de noche: metro, Nitbus o taxi.")
+    expect(d).toBe("Bar Z, discoteca en Gràcia (Barcelona). Cómo llegar de noche: metro, NitBus o taxi.")
     expect(d).not.toMatch(/\s{2}|undefined|null/)
   })
 

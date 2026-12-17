@@ -40,7 +40,7 @@ export default function CinePass({
   factsNote,
   primary,
   secondary,
-  follow,
+  social,
   ariaLabel,
   week,
   weekLabel,
@@ -56,8 +56,9 @@ export default function CinePass({
   factsNote?: ReactNode
   primary: PassAction | null
   secondary: PassAction[]
-  /** Solo en el ordenador: «Seguir», bajo una raya. */
-  follow?: ReactNode
+  /** «Seguir» y «Compartir» (17/12/2026): debajo de los botones, en el móvil y en el ordenador. Antes iban sobre la foto de
+   *  portada y no se veían. */
+  social?: ReactNode
   ariaLabel: string
   /** Horario de la semana, plegado bajo el de hoy (13/12/2026). `weekOpen`: abierto de entrada (p. ej. si hoy cierra). */
   week?: ReactNode
@@ -83,9 +84,9 @@ export default function CinePass({
   const hasTop = !!range
   const shell =
     "rounded-[28px] border border-white/10 bg-[rgba(23,20,32,0.86)] p-5 shadow-[0_30px_60px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-[24px] lg:p-6 lg:shadow-[0_30px_70px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)]"
-  // Un local sin horario, sin datos y sin botones: no hay pase (sería una tarjeta vacía). En el ordenador queda «Seguir».
+  // Un local sin horario, sin datos y sin botones: el pase solo lleva «Seguir» y «Compartir».
   if (!hasTop && !statusLine && !meter && !week && facts.length === 0 && !primary && secondary.length === 0)
-    return follow ? <div ref={passRef} className={`hidden lg:block ${shell}`}>{follow}</div> : <div ref={passRef} />
+    return social ? <div ref={passRef} role="region" aria-label={ariaLabel} className={shell}><div className="grid grid-cols-2 gap-2">{social}</div></div> : <div ref={passRef} />
 
   return (
     <div
@@ -186,11 +187,8 @@ export default function CinePass({
         </>
       )}
 
-      {follow && (
-        <div className="hidden lg:block">
-          <div className="-mx-6 mt-5 border-t border-white/[0.08]" />
-          <div className="mt-[18px]">{follow}</div>
-        </div>
+      {social && (
+        <div className={`grid grid-cols-2 gap-2 ${primary || secondary.length > 0 ? "mt-2.5" : hasTop || meter || statusLine || week || facts.length > 0 ? "mt-4" : ""}`}>{social}</div>
       )}
     </div>
   )

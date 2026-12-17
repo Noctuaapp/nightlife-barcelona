@@ -10,6 +10,7 @@ import { useSelectedCity } from "../../lib/previewCity"
 import { track } from "../../lib/track"
 import CountrySelect from "../../components/ui/CountrySelect"
 import { useLanguage } from "../../context/LanguageContext"
+import { withSlots } from "../../lib/withSlots"
 import Header from "../../components/layout/Header"
 import BottomNav from "../../components/layout/BottomNav"
 import GoogleButton from "../../components/auth/GoogleButton"
@@ -236,16 +237,14 @@ export default function SignupPage() {
         <Header />
         <main className="flex min-h-screen flex-col items-center justify-center bg-black px-4 text-center text-white">
           <div className="w-full max-w-md rounded-card border border-white/10 bg-white/[0.03] p-8 backdrop-blur-xl">
-            <p className="mb-3 text-xs font-semibold text-purple-400">Un último paso</p>
-            <h1 className="mb-3 text-2xl font-bold">Revisa tu correo</h1>
+            <p className="mb-3 text-xs font-semibold text-purple-400">{t("signup.checkEyebrow")}</p>
+            <h1 className="mb-3 text-2xl font-bold">{t("signup.checkTitle")}</h1>
             <p className="text-sm leading-relaxed text-zinc-400">
-              Te hemos enviado un enlace de confirmación a <span className="font-semibold text-white">{email}</span>. Ábrelo desde el móvil o el ordenador para activar tu cuenta y poder entrar.
+              {withSlots(t("signup.checkBody"), { email: <span className="font-semibold text-white">{email}</span> })}
             </p>
             <div className="mt-5 rounded-ctl border border-white/10 bg-white/5 px-4 py-3 text-left">
-              <p className="text-sm font-semibold text-white">¿No te llega?</p>
-              <p className="mt-1 text-xs leading-relaxed text-zinc-400">
-                Revisa la carpeta de spam o promociones — muchas veces el correo de confirmación acaba ahí. Si tras unos minutos sigue sin aparecer, prueba a registrarte otra vez.
-              </p>
+              <p className="text-sm font-semibold text-white">{t("signup.checkHelpTitle")}</p>
+              <p className="mt-1 text-xs leading-relaxed text-zinc-400">{t("signup.checkHelpBody")}</p>
             </div>
           </div>
         </main>
@@ -393,7 +392,7 @@ export default function SignupPage() {
               )}
 
               <div>
-                <label className="mb-2 block px-1 text-xs text-zinc-400">Fecha de nacimiento</label>
+                <label className="mb-2 block px-1 text-xs text-zinc-400">{t("signup.birthLabel")}</label>
                 <input
                   type="date"
                   value={birthDate}
@@ -404,9 +403,7 @@ export default function SignupPage() {
                   style={{ colorScheme: "dark" }}
                   className="w-full rounded-2xl border border-white/10 bg-black/40 px-5 py-4 outline-none focus:border-purple-500/50 transition text-zinc-300"
                 />
-                <p className="mt-2 px-1 text-xs leading-relaxed text-zinc-400">
-                  Los datos del año de nacimiento se usarán para mejorar tus búsquedas.
-                </p>
+                <p className="mt-2 px-1 text-xs leading-relaxed text-zinc-400">{t("signup.birthHint")}</p>
               </div>
 
               <label className="flex items-start gap-3 cursor-pointer pt-2">
@@ -417,11 +414,10 @@ export default function SignupPage() {
                   className="mt-1 h-4 w-4 rounded accent-purple-500 flex-shrink-0"
                 />
                 <span className="text-sm text-zinc-400 leading-relaxed">
-                  Acepto los{" "}
-                  <a href="/terms" className="text-purple-400 hover:text-purple-300 transition">términos y condiciones</a>
-                  {" "}y la{" "}
-                  <a href="/privacy" className="text-purple-400 hover:text-purple-300 transition">política de privacidad</a>
-                  {" "}de Noctua, incluyendo el uso de mi ubicación para mostrar contenido relevante. Confirmo que soy mayor de 18 años.
+                  {withSlots(t("signup.termsText"), {
+                    terms: <a href="/terms" className="text-purple-400 hover:text-purple-300 transition">{t("signup.termsLink")}</a>,
+                    privacy: <a href="/privacy" className="text-purple-400 hover:text-purple-300 transition">{t("signup.privacyLink")}</a>,
+                  })}
                 </span>
               </label>
 

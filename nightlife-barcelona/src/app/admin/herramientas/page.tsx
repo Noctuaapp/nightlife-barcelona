@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import AdminShell from "../../../components/admin/AdminShell"
 import LocationReview from "../../../components/admin/LocationReview"
+import SmallPhotos from "../../../components/admin/SmallPhotos"
+import EventClubSuggestions from "../../../components/admin/EventClubSuggestions"
 import { DataExport, SystemStatus, ago } from "../../../components/admin/SystemStatus"
 import { supabase } from "../../../lib/supabase"
 import { ADMIN_EMAIL } from "../../../lib/admin"
@@ -729,6 +731,10 @@ export default function AdminToolsPage() {
           </ToolGroup>
 
           <LocationReview />
+
+          <SmallPhotos />
+
+          <EventClubSuggestions />
 
           {byGroup("manual").length > 0 && (
             <ToolGroup title="Solo cuando tú lo pides" hint="No se ejecuta nunca solo, y gasta llamadas de pago de Google.">

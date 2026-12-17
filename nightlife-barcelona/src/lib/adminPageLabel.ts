@@ -19,7 +19,7 @@ export function pageLabel(path: string | null, names: Map<string, string>): stri
   const p = path.replace(/\/+$/, "") || "/"
   const fixed: Record<string, string> = {
     "/": "Portada", "/clubs": "Lista de clubs", "/events": "Eventos", "/map": "Mapa", "/plan": "Planifica tu noche",
-    "/essentials": "Esenciales", "/favorites": "Favoritos", "/profile": "Perfil", "/login": "Iniciar sesión",
+    "/essentials": "Servicios", "/favorites": "Favoritos", "/profile": "Perfil", "/login": "Iniciar sesión",
     "/signup": "Registro", "/contact": "Contacto", "/faq": "Preguntas frecuentes", "/club-noctua": "Club Noctua",
     "/opinion": "Opinión de la web", "/privacy": "Privacidad", "/terms": "Términos", "/invitar": "Invitar amigos",
     "/recuperar": "Recuperar contraseña", "/confirm-age": "Confirmar edad", "/nitbus": "NitBus", "/metro": "Metro",
@@ -28,7 +28,7 @@ export function pageLabel(path: string | null, names: Map<string, string>): stri
   if (fixed[p]) return fixed[p]
   const m = p.match(/^\/(clubs|event|club-event|barrio|musica|essentials|plan|nitbus|metro|zona)\/(.+)$/)
   if (m) {
-    const kind = { clubs: "Club", event: "Evento", "club-event": "Noche de club", barrio: "Barrio", musica: "Música", essentials: "Esenciales", plan: "Plan compartido", nitbus: "NitBus", metro: "Metro", zona: "Zona" }[m[1]]
+    const kind = { clubs: "Club", event: "Evento", "club-event": "Noche de club", barrio: "Barrio", musica: "Música", essentials: "Servicios", plan: "Plan compartido", nitbus: "NitBus", metro: "Metro", zona: "Zona" }[m[1]]
     // El código de un plan compartido es la «llave» de su enlace (solo entra quien lo tiene): no se enseña, ni
     // como número raro (13/11/2026: salía «Plan compartido 37c2325c»). Una noche de club sí lleva su número.
     if (m[1] === "plan") return kind!

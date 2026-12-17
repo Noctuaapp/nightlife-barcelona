@@ -7,6 +7,7 @@ import { useLanguage } from "../../context/LanguageContext"
 import AutoScrollRow from "./AutoScrollRow"
 import { homeStyleCards } from "../../lib/homeStyles"
 import { useMemo } from "react"
+import { HOME_CARD_QUALITY } from "../../lib/imageQuality"
 
 // «¿Qué te apetece esta noche?» (06/11/2026). Es la forma más rápida de empezar a buscar sin saber el nombre de
 // ningún local: se elige un ambiente (techno, reggaetón, latina…) y se abre su página con los locales donde
@@ -85,7 +86,8 @@ export default function StylesSection({
                     src={card.image}
                     alt=""
                     fill
-                    sizes="240px"
+                    sizes="(max-width: 640px) 90vw, 400px"
+                    quality={HOME_CARD_QUALITY}
                     className="-z-20 object-cover grayscale contrast-125 transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.06]"
                   />
                 )}

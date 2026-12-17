@@ -116,15 +116,31 @@ const CHECKINS_MIN_FOR_LIVE = 3
 const CHECKINS_FOR_FULL = 10
 
 
+/** Evento vinculado al local (17/12/2026, supabase/173): lo que hace falta para su tarjeta en «Próximas noches». */
+export type LinkedEvent = {
+  id: number
+  slug: string | null
+  title: string
+  image: string | null
+  date: string | null
+  date_end: string | null
+  music: string | null
+  price: string | null
+  sold_out: boolean | null
+}
+
 export default function ClubPageContent({
   club,
   clubEvents,
+  linkedEvents = [],
   clubSessions = [],
   initialRelated,
   limits = NO_LIMITS,
 }: {
   club: any
   clubEvents: any[]
+  /** Eventos vinculados a este local en el admin (17/12/2026): salen con las noches y llevan a su ficha. */
+  linkedEvents?: LinkedEvent[]
   clubSessions?: any[]
   initialRelated?: any[]
   // Lo que el plan del local no incluye (08/12/2026): ya llega quitado de `club`; aquí solo se usa para no volver a pedirlo.
@@ -546,9 +562,20 @@ export default function ClubPageContent({
         .filter((e: any) => e?.date && String(e.date).slice(0, 10) >= nightIso)
         .sort((a: any, b: any) => String(a.date).localeCompare(String(b.date)))
     : []
+  // Eventos del local (17/12/2026): de hoy en adelante, y los de varios días que siguen en marcha (salen como «Hoy»).
+  const eventDay = (e: LinkedEvent) => {
+    const start = String(e?.date || "").slice(0, 10)
+    return nightIso && start < nightIso ? nightIso : start
+  }
+  const upcomingEvents = nightIso
+    ? (linkedEvents || []).filter((e) => e?.slug && e?.date && (String(e.date_end || e.date).slice(0, 10) >= nightIso))
+    : []
   const nightCards = [
-    ...(clubSessions || []).map((x: any) => ({ kind: "session" as const, x })),
-    ...upcoming.map((x: any) => ({ kind: "night" as const, x })),
+    ...(clubSessions || []).map((x: any) => ({ kind: "session" as const, x, day: "" })),
+    ...[
+      ...upcoming.map((x: any) => ({ kind: "night" as const, x, day: String(x.date).slice(0, 10) })),
+      ...upcomingEvents.map((x) => ({ kind: "event" as const, x, day: eventDay(x) })),
+    ].sort((a, b) => a.day.localeCompare(b.day)),
   ]
   const shownNights = nightsOpen ? nightCards : nightCards.slice(0, 4)
   const nightLabel = (date: string) =>
@@ -602,19 +629,8 @@ export default function ClubPageContent({
 
         <div className="pointer-events-none relative mx-auto flex h-full max-w-[1280px] flex-col px-4 lg:px-10">
           <div className="pointer-events-auto flex items-start justify-end gap-2.5 pt-4 lg:items-center lg:pt-6">
-            <div className="flex flex-col items-end gap-2.5 lg:flex-row-reverse lg:items-center">
-              <div className="flex gap-2.5">
-                <button type="button" onClick={shareClub} aria-label={t("clubPage.share")} className="cine-glass flex h-11 w-11 items-center justify-center gap-2 rounded-full text-[#f6f4fa] lg:w-auto lg:px-4 lg:text-sm lg:font-bold">
-                  <Icon name="share" className="h-5 w-5" />
-                  {/* En el ordenador, con su nombre (13/12/2026): el icono solo, arriba a la derecha, no se entendía qué era. */}
-                  <span className="hidden lg:inline">{t("clubPage.share")}</span>
-                </button>
-                <span className="lg:hidden">
-                  <FavoriteButton itemType="club" itemId={club.id} variant="glass" />
-                </span>
-              </div>
-              <ClubStoriesBar clubId={club.id} name={club.name} image={club.image || null} variant="pill" />
-            </div>
+            {/* «Compartir» y «Seguir» ya no van aquí (17/12/2026): están en el pase, bajo «Cómo llegar». Arriba quedan las historias. */}
+            <ClubStoriesBar clubId={club.id} name={club.name} image={club.image || null} variant="pill" />
           </div>
 
           <div className="mt-auto pb-[76px] lg:max-w-[720px] lg:pb-[72px]">
@@ -703,7 +719,16 @@ export default function ClubPageContent({
             factsNote={entryNote ? <><strong className="font-bold text-[#f6f4fa]">{t("tonightPass.entry")}:</strong> {entryNote}</> : null}
             primary={primary}
             secondary={secondary}
-            follow={<FavoriteButton itemType="club" itemId={club.id} variant="cine" />}
+            // «Seguir» y «Compartir» bajo «Cómo llegar» (17/12/2026, lo pidió Jordi): sobre la foto de portada no se veían.
+            social={
+              <>
+                <FavoriteButton itemType="club" itemId={club.id} variant="cineRow" />
+                <button type="button" onClick={shareClub} className="cine-ghost flex h-12 min-w-0 items-center justify-center gap-2 px-3 text-sm font-extrabold">
+                  <Icon name="share" className="h-5 w-5 shrink-0" />
+                  <span className="truncate">{t("clubPage.share")}</span>
+                </button>
+              </>
+            }
             // El horario de la semana va plegado en el pase, bajo el de hoy (13/12/2026: la sección propia ocupaba demasiado).
             // Si hoy no abre, sale ya desplegado: es lo que se viene a mirar.
             week={hasHours ? <ClubHoursWeek clubId={club.id} hours={club.hours} openDays={club.open_days} isAdmin={isAdmin} variant="compact" /> : null}
@@ -934,7 +959,7 @@ export default function ClubPageContent({
                         {card.kind === "session" ? (
                           isAdmin ? <InlineEditText table="club_sessions" id={x.id} field="day_of_week" value={x.day_of_week} placeholder="Viernes" emptyLabel="día" /> : x.day_of_week || t("cine.weekly")
                         ) : (
-                          nightLabel(String(x.date).slice(0, 10))
+                          nightLabel(card.day)
                         )}
                       </p>
                       <p className="mt-1 line-clamp-2 text-sm font-extrabold leading-snug text-[#f6f4fa]">
@@ -946,8 +971,8 @@ export default function ClubPageContent({
                 )
                 return (
                   <li key={`${card.kind}-${x.id}`} data-cine-item>
-                    {card.kind === "night" ? (
-                      <NextLink href={`/club-event/${x.id}`} className="cine-card block h-full overflow-hidden transition hover:border-white/20">
+                    {card.kind === "night" || card.kind === "event" ? (
+                      <NextLink href={card.kind === "event" ? `/event/${x.slug}` : `/club-event/${x.id}`} className="cine-card block h-full overflow-hidden transition hover:border-white/20">
                         {body}
                       </NextLink>
                     ) : (

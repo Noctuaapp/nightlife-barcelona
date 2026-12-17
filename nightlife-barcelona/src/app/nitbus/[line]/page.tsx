@@ -30,13 +30,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     // tomaba por una 404 blanda («Rastreada: actualmente sin indexar», 11/11/2026). Si ni siquiera hay paradas, la página
     // llama a notFound() y responde 404.
     const known = !!(await getData()).lines[code]
-    return { title: known ? `Nitbus ${code}: paradas | Noctua` : "Línea no encontrada | Noctua", robots: { index: false, follow: true } }
+    return { title: known ? `NitBus ${code}: paradas | Noctua` : "Línea no encontrada | Noctua", robots: { index: false, follow: true } }
   }
   const data = await getData()
   const n = data.lines[code]?.stopCount
   const route = parseRoute(info.route)
   const where = route.to ? `${route.from} ↔ ${route.to}` : route.from
-  const title = `Nitbus ${code}: paradas y recorrido (${where}) | Noctua`
+  const title = `NitBus ${code}: paradas y recorrido (${where}) | Noctua`
   const description = `${n ? `Las ${n} paradas` : "Las paradas"} del autobús nocturno ${code} de Barcelona en orden, con transbordos a otras líneas nocturnas y la parada más cercana. ${info.route}.`
   const url = `https://www.noctuaapp.com/nitbus/${code}`
   return { title, description, alternates: spanishAlternates(`/nitbus/${code}`, `/night-bus/${code}`), openGraph: { title, description, url, siteName: "Noctua", locale: "es_ES", type: "website" } }
@@ -58,7 +58,7 @@ export default async function NitbusLinePage({ params }: Props) {
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "Noctua", item: "https://www.noctuaapp.com" },
       { "@type": "ListItem", position: 2, name: "Nitbus", item: "https://www.noctuaapp.com/nitbus" },
-      { "@type": "ListItem", position: 3, name: `Nitbus ${code}`, item: `https://www.noctuaapp.com/nitbus/${code}` },
+      { "@type": "ListItem", position: 3, name: `NitBus ${code}`, item: `https://www.noctuaapp.com/nitbus/${code}` },
     ],
   }
 

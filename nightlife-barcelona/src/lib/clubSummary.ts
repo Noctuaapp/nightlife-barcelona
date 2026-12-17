@@ -96,7 +96,7 @@ export function clubSummary(club: Club): string {
     )
   }
 
-  parts.push("En Noctua tienes cómo llegar de noche (metro, Nitbus o taxi), qué hay abierto cerca y otros locales parecidos.")
+  parts.push("En Noctua tienes cómo llegar de noche (metro, NitBus o taxi), qué hay abierto cerca y otros locales parecidos.")
   return parts.join(" ")
 }
 
@@ -129,7 +129,7 @@ function clubMetaFacts(club: Club): string {
   else if (price) parts.push(`Entrada: ${price}.`)
   const music = clean(club.music)
   if (music && !/^karaoke$/i.test(music)) parts.push(`Música: ${music.replace(/\s*·\s*/g, ", ")}.`)
-  parts.push("Cómo llegar de noche: metro, Nitbus o taxi.")
+  parts.push("Cómo llegar de noche: metro, NitBus o taxi.")
   return parts.join(" ")
 }
 

@@ -13,6 +13,7 @@ import { otherCityName } from "../../lib/cities"
 import { track } from "../../lib/track"
 import FeaturedBadge from "../nightlife/FeaturedBadge"
 import type { FeatureLevel } from "../../lib/featured"
+import { HOME_CARD_QUALITY } from "../../lib/imageQuality"
 
 // Tarjeta del carrusel «Abierto ahora» de la portada (12/11/2026). La anterior era un rectángulo bajo con el nombre y tres
 // datos en una línea gris. Esta es un cartel vertical: la foto manda y encima va lo que decide si te acercas, la hora a la
@@ -79,7 +80,8 @@ export default function TonightTile({
           src={club.image || FALLBACK_IMAGE}
           alt={club.name}
           fill
-          sizes="270px"
+          sizes="(max-width: 640px) 100vw, 480px"
+          quality={HOME_CARD_QUALITY}
           unoptimized={!club.image}
           className="-z-20 object-cover transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.05]"
         />

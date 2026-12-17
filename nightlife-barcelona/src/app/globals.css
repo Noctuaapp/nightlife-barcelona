@@ -1264,3 +1264,15 @@ a.ess-pin:hover, a.ess-pin:focus-visible { transform: translate(-50%, -50%) scal
 .cine-flash { border-radius: 20px; background: linear-gradient(120deg, rgb(245 165 74 / 0.16), rgb(245 165 74 / 0.04)); border: 1px solid rgb(245 165 74 / 0.35); }
 .cine-note { border-radius: 18px; background: rgb(251 191 36 / 0.1); border: 1px solid rgb(251 191 36 / 0.4); }
 @media (prefers-reduced-motion: reduce) { .cine-raise, .cine-ghost, .cine-violet-btn { transition: none; } }
+
+/* Selector de mes de Eventos (components/ui/MonthPicker.tsx, 17/12/2026): la hoja sube desde abajo en el móvil y el panel
+   aparece bajo el botón en el ordenador. Sin animación si se ha pedido movimiento reducido. */
+@keyframes mp-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes mp-pop-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes mp-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.mp-sheet { animation: mp-sheet-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.mp-pop { animation: mp-pop-in 0.16s ease-out; transform-origin: top left; }
+.mp-fade { animation: mp-fade-in 0.2s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .mp-sheet, .mp-pop, .mp-fade { animation: none; }
+}

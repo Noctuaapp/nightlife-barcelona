@@ -7,7 +7,8 @@ import { ClubsNudgeRow } from "./ClubsNudge"
 import { useLanguage } from "../../context/LanguageContext"
 import { matchesQuery } from "../../lib/textSearch"
 import { EXTRA_FEATURES } from "../../lib/extraFeatures"
-import { SearchIcon, CloseIcon, LocationIcon, FlameIcon, SlidersIcon, ChevronDownIcon } from "../ui/FilterIcons"
+import { CloseIcon, LocationIcon, FlameIcon, ChevronDownIcon } from "../ui/FilterIcons"
+import { FilterBarLayout, FilterChip, FilterGroup, FiltersButton, SearchField } from "../ui/FilterBar"
 import { areasForPostalCode } from "../../lib/postalCodes"
 import { clubStaysOpenPast, madridClock } from "../../lib/clubHours"
 import { effectiveOpenNow } from "../../lib/scheduleNotices"
@@ -26,7 +27,6 @@ import { cityTextKey } from "../../lib/cityText"
 import { featureLevels, featuredFirst, useActiveFeatures } from "../../lib/featured"
 import { freshLiveStatus, useRecentLiveStatuses } from "../../lib/liveStatus"
 import { zoneOf } from "../../lib/zones"
-import ScrollRow from "../ui/ScrollRow"
 
 // Rediseño del listado (03/11/2026). Antes: cabecera de 230 px con título gigante, una barra con seis
 // botones y un desplegable, un fondo animado fijo y tarjetas de 300 px una debajo de otra en el móvil.
@@ -37,31 +37,8 @@ import ScrollRow from "../ui/ScrollRow"
 // filtros y el orden no cambian.
 
 // Botón-etiqueta de los atajos y del panel de filtros.
-function Chip({
-  active,
-  onClick,
-  children,
-  tone = "brand",
-}: {
-  active: boolean
-  onClick: () => void
-  children: React.ReactNode
-  tone?: "brand" | "open"
-}) {
-  const on = tone === "open" ? "border-open/40 bg-open/15 text-open" : "border-white bg-white text-[#0a0910]"
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-2 text-[13px] font-semibold transition active:scale-95 sm:px-3.5 ${
-        active ? on : "border-transparent bg-[#23202d] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:bg-[#2c2937]"
-      }`}
-    >
-      {children}
-    </button>
-  )
-}
+// Los botones de filtro son los de components/ui/FilterBar (17/12/2026), los mismos que en Eventos.
+const Chip = FilterChip
 
 // labels: texto a enseñar si es distinto del valor (el filtro de día guarda "5" y enseña "Viernes").
 function ChipGroup({
@@ -80,17 +57,13 @@ function ChipGroup({
   hint?: string
 }) {
   return (
-    <div>
-      <p className="mb-2 text-xs font-semibold text-zinc-400">{title}</p>
-      <div className="flex flex-wrap gap-2">
-        {options.map((opt) => (
-          <Chip key={opt} active={selected.has(opt)} onClick={() => onToggle(opt)}>
-            {labels?.[opt] ?? opt}
-          </Chip>
-        ))}
-      </div>
-      {hint && <p className="mt-2 text-xs text-zinc-500">{hint}</p>}
-    </div>
+    <FilterGroup title={title} hint={hint}>
+      {options.map((opt) => (
+        <Chip key={opt} active={selected.has(opt)} onClick={() => onToggle(opt)}>
+          {labels?.[opt] ?? opt}
+        </Chip>
+      ))}
+    </FilterGroup>
   )
 }
 
@@ -411,6 +384,8 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
   // solo van los demás atributos, la edad, los barrios y el día.
   const QUICK_ATTRIBUTES = ["Trending", OFFERS_FILTER]
   const activeFilters: { label: string; onRemove: () => void }[] = [
+    // Los estilos ya no tienen botón en la fila (17/12/2026: van en «Filtros»): se ven aquí, para quitarlos de un toque.
+    ...Array.from(selectedGenres).map((g) => ({ label: g, onRemove: () => setSelectedGenres((s) => toggleInSet(s, g)) })),
     ...Array.from(selectedAttributes)
       .filter((a) => !QUICK_ATTRIBUTES.includes(a))
       .map((a) => ({ label: a, onRemove: () => setSelectedAttributes((s) => toggleInSet(s, a)) })),
@@ -487,80 +462,39 @@ export default function ClubsExplorer({ initialClubs }: { initialClubs: any[] })
           una sola fila y se pega justo debajo de la cabecera (72 px en móvil, 80 px desde sm). En el
           móvil ocupa dos filas y, si fuera fijo, taparía un tercio de la pantalla (27/10/2026). */}
       <div className="relative z-30 border-y border-white/10 bg-night/90 py-3 backdrop-blur-xl lg:sticky lg:top-20">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2.5 px-4 lg:flex-nowrap lg:gap-3">
-          <div className="group order-1 flex min-w-0 flex-1 items-center gap-2.5 rounded-ctl border border-white/10 bg-surface px-3.5 py-2.5 transition focus-within:border-brand lg:max-w-sm">
-            <SearchIcon className="h-4 w-4 shrink-0 text-zinc-500 transition group-focus-within:text-brand-soft" />
-            <input
-              type="text"
-              enterKeyHint="search"
-              aria-label={t("clubs.search")}
-              placeholder={t("clubs.search")}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full min-w-0 bg-transparent text-base text-ink outline-none placeholder:text-zinc-500 sm:text-sm"
-            />
-            {search && (
-              <button type="button" onClick={() => setSearch("")} className="text-zinc-500 transition hover:text-ink" aria-label={u("clearSearch")}>
-                <CloseIcon className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setFiltersOpen(!filtersOpen)}
-            aria-expanded={filtersOpen}
-            className={`order-2 flex shrink-0 items-center gap-2 rounded-ctl border px-3.5 py-2.5 text-sm font-semibold transition active:scale-95 lg:order-3 ${
-              filtersOpen || activeFilterCount > 0 ? "border-brand bg-brand/15 text-ink" : "border-white/10 bg-surface text-zinc-200 hover:border-white/25"
-            }`}
-          >
-            <SlidersIcon className="h-4 w-4" />
-            {u("filters")}
-            {activeFilterCount > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold text-white">{activeFilterCount}</span>
-            )}
-          </button>
-
-          {/* Fila que se desliza. En el móvil los iconos se quitan para que Ahora, Cerca, Trending y Ofertas
-              quepan enteros sin cortarse (03/11/2026); lo que sigue (los estilos) se desvanece por la
-              derecha para que se note que hay más. */}
-          {/* 11/12/2026: ahora con components/ui/ScrollRow: se desvanece por el lado donde hay más (también por la izquierda al
-              deslizar) y, con ratón, tiene flechas. */}
-          <ScrollRow
-            role="group"
-            aria-label={u("quickFilters")}
-            className="order-3 -mx-4 w-[calc(100%+2rem)] lg:order-2 lg:mx-0 lg:w-auto lg:min-w-0 lg:flex-1"
-            innerClassName="gap-2 pl-4 pr-6 lg:pl-0"
-          >
-            <Chip active={openNow} tone="open" onClick={() => setOpenNow(!openNow)}>
-              <span className={`h-2 w-2 shrink-0 rounded-full ${openNow ? "live-dot bg-open" : "bg-zinc-500"}`} />
-              {u("now")}
-            </Chip>
-            <Chip active={nearMe} onClick={toggleNearMe}>
-              <LocationIcon className="hidden h-3.5 w-3.5 sm:block" />
-              {u("near")}
-            </Chip>
-            {trendingShown && (
-              <Chip active={selectedAttributes.has("Trending")} onClick={() => setSelectedAttributes((s) => toggleInSet(s, "Trending"))}>
-                <FlameIcon className="hidden h-3.5 w-3.5 sm:block" />
-                Trending
+        {/* 17/12/2026: las mismas piezas que en Eventos (components/ui/FilterBar). En la fila solo Ahora, Cerca, Trending y Ofertas;
+            los estilos, el ambiente, el día y los barrios, en «Filtros». Antes los estilos iban también en la fila y no se acababa. */}
+        <FilterBarLayout
+          quickLabel={u("quickFilters")}
+          search={<SearchField value={search} onChange={setSearch} placeholder={t("clubs.search")} clearLabel={u("clearSearch")} />}
+          filtersButton={<FiltersButton open={filtersOpen} count={activeFilterCount} onClick={() => setFiltersOpen(!filtersOpen)} label={u("filters")} />}
+          quick={
+            <>
+              <Chip active={openNow} tone="open" onClick={() => setOpenNow(!openNow)}>
+                <span className={`h-2 w-2 shrink-0 rounded-full ${openNow ? "live-dot bg-open" : "bg-zinc-500"}`} />
+                {u("now")}
               </Chip>
-            )}
-            {/* «Ofertas» (01/11/2026): locales con promoción o entrada gratis; solo sale si hay alguno. */}
-            {offersShown && (
-              <Chip active={selectedAttributes.has(OFFERS_FILTER)} onClick={() => setSelectedAttributes((s) => toggleInSet(s, OFFERS_FILTER))}>
-                <Tag size={14} aria-hidden="true" className="hidden sm:block" />
-                {u("offers")}
+              <Chip active={nearMe} onClick={toggleNearMe}>
+                {/* En el móvil sin iconos, para que los cuatro quepan enteros sin deslizar. */}
+                <LocationIcon className="hidden h-3.5 w-3.5 sm:block" />
+                {u("near")}
               </Chip>
-            )}
-            {shownGenres.length > 0 && <span aria-hidden="true" className="mx-0.5 h-5 w-px shrink-0 self-center bg-white/10" />}
-            {shownGenres.map((g) => (
-              <Chip key={g} active={selectedGenres.has(g)} onClick={() => setSelectedGenres((s) => toggleInSet(s, g))}>
-                {g}
-              </Chip>
-            ))}
-          </ScrollRow>
-        </div>
+              {trendingShown && (
+                <Chip active={selectedAttributes.has("Trending")} onClick={() => setSelectedAttributes((s) => toggleInSet(s, "Trending"))}>
+                  <FlameIcon className="hidden h-3.5 w-3.5 sm:block" />
+                  Trending
+                </Chip>
+              )}
+              {/* «Ofertas» (01/11/2026): locales con promoción o entrada gratis; solo sale si hay alguno. */}
+              {offersShown && (
+                <Chip active={selectedAttributes.has(OFFERS_FILTER)} onClick={() => setSelectedAttributes((s) => toggleInSet(s, OFFERS_FILTER))}>
+                  <Tag size={14} aria-hidden="true" className="hidden sm:block" />
+                  {u("offers")}
+                </Chip>
+              )}
+            </>
+          }
+        />
 
         {activeFilters.length > 0 && (
           <div className="mx-auto mt-2.5 flex max-w-7xl flex-wrap items-center gap-2 px-4">

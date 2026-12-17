@@ -11,7 +11,7 @@ export const FR: Ui = frTypo<Ui>({
     navClubs: "Clubs et bars",
     navNightBus: "Bus de nuit",
     navMetro: "Métro",
-    navEssentials: "Les indispensables",
+    navEssentials: "Services",
     navGuides: "Guides",
     logoAria: "Noctua – guide de la vie nocturne à Barcelone",
     openApp: "Ouvrir l'appli",

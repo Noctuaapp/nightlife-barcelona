@@ -1,15 +1,16 @@
 "use client"
 
 import { zoneOf, zonesPresent } from "../../lib/zones"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { track } from "../../lib/track"
 import Image from "../ui/SafeImage" // <Image> que nunca deja una foto rota
 import PosterImage from "../ui/PosterImage"
 import Link from "next/link"
 import { useLanguage } from "../../context/LanguageContext"
 import { createSlug } from "../../lib/slug"
-import { SearchIcon, CloseIcon, LocationIcon, CalendarIcon } from "../ui/FilterIcons"
-import ScrollRow from "../ui/ScrollRow"
+import { CloseIcon, LocationIcon } from "../ui/FilterIcons"
+import { ChipDivider, FilterBarLayout, FilterChip, FilterGroup, FiltersButton, SearchField } from "../ui/FilterBar"
+import MonthPicker, { type MonthOption } from "../ui/MonthPicker"
 import ExploreSwitch from "./ExploreSwitch"
 import SectionHero from "../ui/SectionHero"
 import Icon from "../ui/Icon"
@@ -59,10 +60,18 @@ const PAGE_SIZE = 12
 
 // «Cuándo» (05/12/2026): hoy, este finde (de viernes a domingo), los próximos 7 días o lo que queda de mes. Un evento entra si
 // alguno de sus días cae dentro (los de varios días también).
-type When = "" | "today" | "weekend" | "week" | "month"
+// Un mes concreto (17/12/2026): «m:2027-01», del selector «Elegir mes» o escribiendo el nombre del mes en el buscador.
+type When = "" | "today" | "weekend" | "week" | "month" | `m:${string}`
 const ymdOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 function whenRange(w: When): [string, string] | null {
   if (!w) return null
+  if (w.startsWith("m:")) {
+    const [y, m] = w.slice(2).split("-").map(Number)
+    // El mes en curso, de hoy en adelante (como el antiguo «Este mes»); los demás, enteros.
+    const first = `${w.slice(2)}-01`
+    const today = ymdOf(new Date())
+    return [today.slice(0, 7) === w.slice(2) ? today : first, ymdOf(new Date(y, m, 0, 12))]
+  }
   const now = new Date()
   now.setHours(12, 0, 0, 0)
   const plus = (n: number) => {
@@ -76,6 +85,21 @@ function whenRange(w: When): [string, string] | null {
   const dow = now.getDay() // 0 domingo … 6 sábado
   if (dow === 0) return [ymdOf(now), ymdOf(now)]
   return [ymdOf(dow >= 5 ? now : plus(5 - dow)), ymdOf(plus(7 - dow))]
+}
+/** Los 12 meses de aquí en adelante con cuántos eventos (que no hayan terminado) tiene cada uno, para «Elegir mes». */
+function monthCounts(events: { date?: string | null; date_end?: string | null }[]): MonthOption[] {
+  const now = new Date()
+  const today = ymdOf(now)
+  const out: MonthOption[] = []
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + i, 15)
+    const y = d.getFullYear()
+    const m = d.getMonth() + 1
+    const ym = `${y}-${String(m).padStart(2, "0")}`
+    const range: [string, string] = [i === 0 ? today : `${ym}-01`, ymdOf(new Date(y, m, 0, 12))]
+    out.push({ key: `m:${ym}`, year: y, month: m, count: events.filter((e) => inRange(e, range)).length })
+  }
+  return out
 }
 function inRange(event: any, range: [string, string]): boolean {
   if (!event.date) return false
@@ -132,6 +156,35 @@ export default function EventsExplorer({ initialEvents }: { initialEvents: any[]
   // y se veía mal. Se ordena siempre por fecha, y con una búsqueda activa primero lo más relevante.
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const { t, locale } = useLanguage()
+  // «Elegir mes» (17/12/2026): los próximos 12 meses y cuántos eventos tiene cada uno (de la categoría elegida).
+  const monthOptions = useMemo(() => monthCounts(cat === "all" ? events : events.filter((e) => e._cls.category === cat)), [events, cat])
+  const monthName = (key: string) => {
+    const o = monthOptions.find((m) => m.key === key)
+    if (!o) return ""
+    const name = new Date(o.year, o.month - 1, 15).toLocaleDateString(toDateLocale(locale), { month: "long" })
+    return `${name.charAt(0).toUpperCase()}${name.slice(1)}${o.year !== new Date().getFullYear() ? ` ${o.year}` : ""}`
+  }
+  // Panel «Filtros» (17/12/2026): tipo, zona y «Solo próximos» salen de la fila de atajos y van aquí, como en Clubs.
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const resultsRef = useRef<HTMLElement | null>(null)
+  const showResults = () => {
+    setFiltersOpen(false)
+    setTimeout(() => {
+      const el = resultsRef.current
+      if (!el) return
+      window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - 140), behavior: "smooth" })
+    }, 320)
+  }
+  // El nombre de un mes escrito en el buscador («marzo», «march») filtra por ese mes, sea del año que sea (17/12/2026).
+  const searchMonth = useMemo(() => {
+    const q = norm(search)
+    if (q.length < 3) return null
+    for (let m = 0; m < 12; m++) {
+      const names = [toDateLocale(locale), "es-ES"].map((loc) => norm(new Date(2026, m, 15).toLocaleDateString(loc, { month: "long" })))
+      if (names.includes(q)) return m + 1
+    }
+    return null
+  }, [search, locale])
   const cityNow = useSelectedCity() // Barcelona o Madrid: los eventos que llegan ya son de esa ciudad (lib/cityEvents.ts)
   const cityName = CITIES[cityNow].name
 
@@ -170,7 +223,11 @@ export default function EventsExplorer({ initialEvents }: { initialEvents: any[]
       if (cat !== "all" && event._cls.category !== cat) return false
       const matchesFilters = selectedFilters.size === 0 || Array.from(selectedFilters).every((key) => filterMatch(event, key))
 
-      const matchesSearch = searchScore(event, search) > 0
+      const inSearchMonth =
+        searchMonth != null &&
+        !!event.date &&
+        [String(event.date).slice(5, 7), String(event.date_end || event.date).slice(5, 7)].some((mm) => Number(mm) === searchMonth)
+      const matchesSearch = inSearchMonth || searchScore(event, search) > 0
 
       const matchesNearMe =
         !nearMe ||
@@ -188,12 +245,22 @@ export default function EventsExplorer({ initialEvents }: { initialEvents: any[]
       return matchesFilters && matchesZone && matchesSearch && matchesNearMe && matchesPast
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, cat, selectedFilters, selectedZones, search, nearMe, userLat, userLng, hidePast, when])
+  }, [events, cat, selectedFilters, selectedZones, search, searchMonth, nearMe, userLat, userLng, hidePast, when])
 
   const sortedEvents = useMemo(() => {
     const arr = [...filteredEvents]
     // Por fecha, de más cerca a más lejos (05/12/2026: también dentro de cada categoría, para que la agenda se agrupe por meses).
     arr.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+    // Con un mes elegido (17/12/2026), primero los que empiezan ese mes, por fecha, y detrás los que empezaron antes y siguen ese
+    // mes (ciclos de conciertos, festivales largos), que llevan su «15 ene – 30 may» y no se confunden con los del mes.
+    const range = when.startsWith("m:") ? whenRange(when) : null
+    if (range && !search.trim()) {
+      const key = (e: { date?: string | null }) => {
+        const d = String(e.date || "").slice(0, 10)
+        return d < range[0] ? `1${d}` : `0${d}`
+      }
+      arr.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0))
+    }
     if (search.trim()) {
       // Con búsqueda activa: primero lo más relevante, y a igual relevancia, por fecha.
       arr.sort((a, b) => searchScore(b, search) - searchScore(a, search) || new Date(a.date).getTime() - new Date(b.date).getTime())
@@ -205,7 +272,7 @@ export default function EventsExplorer({ initialEvents }: { initialEvents: any[]
     const past = arr.filter((e) => isEventPast(e.date, e.date_end))
     past.reverse()
     return [...upcoming, ...past]
-  }, [filteredEvents, search, cat])
+  }, [filteredEvents, search, cat, when])
 
   const visibleEvents = sortedEvents.slice(0, visibleCount)
 
@@ -237,10 +304,18 @@ export default function EventsExplorer({ initialEvents }: { initialEvents: any[]
   const whenOptions: { key: Exclude<When, "">; label: string }[] = [
     { key: "today", label: t("eventsExplorer.whenToday") },
     { key: "weekend", label: t("eventsExplorer.whenWeekend") },
-    { key: "week", label: t("eventsExplorer.whenWeek") },
-    { key: "month", label: t("eventsExplorer.whenMonth") },
+    { key: "week", label: t("eventsExplorer.whenWeekShort") },
   ]
-  if (when) activeFilters.push({ label: whenOptions.find((o) => o.key === when)?.label || "", onRemove: () => setWhen("") })
+  // El mes va en su propio botón («Elegir mes»), que ya enseña cuál: no se repite en las etiquetas de abajo.
+  const pickedMonth = when.startsWith("m:") ? when : null
+  if (when && !pickedMonth) activeFilters.push({ label: whenOptions.find((o) => o.key === when)?.label || "", onRemove: () => setWhen("") })
+  const panelCount = selectedFilters.size + selectedZones.size + (hidePast ? 1 : 0)
+  const nearChip = () => (
+    <FilterChip active={nearMe} disabled={nearMeLoading} onClick={nearMe ? () => { setNearMe(false); setUserLat(null); setUserLng(null) } : requestNearMe}>
+      <LocationIcon className="h-3.5 w-3.5" />
+      {nearMeLoading ? t("explorer.locating") : t("explorer.near")}
+    </FilterChip>
+  )
   if (search) activeFilters.push({ label: `"${search}"`, onRemove: () => setSearch("") })
 
   const clearAll = () => {
@@ -298,11 +373,6 @@ export default function EventsExplorer({ initialEvents }: { initialEvents: any[]
     neighborhood: { label: t("events.catNeighborhood"), sub: t("events.catNeighborhoodSub"), icon: "users" },
   }
 
-  const quick = (active: boolean) =>
-    `flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-semibold transition active:scale-95 disabled:opacity-60 ${
-      active ? "bg-white text-[#0a0910]" : "border border-transparent bg-[#23202d] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)] hover:bg-[#2c2937]"
-    }`
-
   // AGENDA (05/12/2026, «no me convence, lo veo poco agradable»): en vez de tarjetas grandes con la foto recortada, una agenda
   // por meses. Cada evento es una fila con su cartel a la izquierda (entero, en vertical, que es como vienen casi todos), la
   // fecha en color arriba y el resto debajo. Los que ya han empezado y siguen (festivales, fiestas de varios días) van primero,
@@ -323,6 +393,9 @@ export default function EventsExplorer({ initialEvents }: { initialEvents: any[]
   const groupKeyOf = (event: any): string => {
     const { past, start, ongoing } = infoOf(event)
     if (past) return "past"
+    // Con un mes elegido, todo va bajo ese mes (17/12/2026: «pongo mayo y me pone enero y mayo»). Un ciclo que va de enero a
+    // junio sale en mayo porque hay conciertos en mayo; su fecha («22 ene – 30 jun») ya explica por qué está.
+    if (pickedMonth) return pickedMonth.slice(2)
     if (ongoing) return "ongoing"
     if (!start) return "nodate"
     return `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, "0")}`
@@ -349,7 +422,9 @@ export default function EventsExplorer({ initialEvents }: { initialEvents: any[]
   // agenda. Solo sin búsqueda ni filtros (con filtros, la lista ya es lo que se busca). Llevan siempre la etiqueta «Destacado».
   // Destacados solo sin búsqueda ni filtros (13/12/2026: al buscar, el resultado quedaba debajo del carrusel de destacados).
   const featuredUpcoming =
-    cat === "all" && activeFilters.length === 0 && !search.trim()
+    // Tampoco con una fecha o un mes elegidos (17/12/2026): el mes ya no sale en las etiquetas, y el carrusel enseñaba
+    // destacados de otros meses encima de los del mes elegido.
+    cat === "all" && activeFilters.length === 0 && !search.trim() && !when
       ? events
           .filter((e) => e.featured && !isEventPast(e.date, e.date_end))
           .sort((a, b) => String(a.date).localeCompare(String(b.date)))
@@ -447,82 +522,133 @@ export default function EventsExplorer({ initialEvents }: { initialEvents: any[]
           </div>
         </nav>
 
-        {/* Fija solo en pantallas grandes (lg+); en móvil se va con el scroll para no tapar los resultados. */}
+        {/* BUSCADOR Y FILTROS (17/12/2026, components/ui/FilterBar): las mismas piezas que en Clubs. En la fila, solo los atajos de
+            fecha y «Cerca»; tipo, zona y «Solo próximos», en «Filtros». Fija solo en pantallas grandes (lg+): en el móvil se va con
+            el scroll para no tapar los resultados. */}
         <div className="relative z-30 border-b border-white/10 bg-night/90 py-3 backdrop-blur-xl lg:sticky lg:top-20">
-          <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 lg:flex-row lg:items-center">
-            {/* 11/12/2026: en el ordenador el buscador tiene un ancho fijo. Antes, con muchos filtros al lado, se encogía hasta quedar
-                un círculo con la lupa descentrada. */}
-            <div className="group flex min-w-0 flex-1 items-center gap-3 rounded-full border border-white/15 bg-surface px-5 py-3 transition focus-within:border-brand lg:w-80 lg:flex-none">
-              <SearchIcon className="h-5 w-5 shrink-0 text-zinc-400 transition group-focus-within:text-brand-soft" />
-              <input
-                type="search"
-                placeholder={t("events.search")}
-                aria-label={t("events.search")}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-transparent text-base text-ink outline-none focus-visible:outline-none placeholder:text-zinc-400"
-              />
-              {search && (
-                <button onClick={() => setSearch("")} className="text-zinc-400 transition hover:text-ink" aria-label={t("explorer.clearSearch")}>
-                  <CloseIcon className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-
-            {/* Fila de filtros que se desliza: el borde se desvanece donde hay más y, con ratón, hay flechas (components/ui/ScrollRow). */}
-            <ScrollRow className="-mx-4 min-w-0 lg:mx-0 lg:flex-1" innerClassName="gap-2 px-4 pb-0.5 lg:px-0">
-              {whenOptions.map((o) => (
-                <button key={o.key} onClick={() => setWhen(when === o.key ? "" : o.key)} aria-pressed={when === o.key} className={quick(when === o.key)}>
-                  {o.label}
-                </button>
-              ))}
-              <span aria-hidden="true" className="mx-1 w-px shrink-0 self-stretch bg-white/10" />
-              <button
-                onClick={nearMe ? () => { setNearMe(false); setUserLat(null); setUserLng(null) } : requestNearMe}
-                disabled={nearMeLoading}
-                aria-pressed={nearMe}
-                className={quick(nearMe)}
-              >
-                <LocationIcon className="h-4 w-4" />
-                {nearMeLoading ? t("explorer.locating") : t("explorer.near")}
-              </button>
-              {shownFilters.map((f) => (
-                <button key={f.key} onClick={() => setSelectedFilters((s) => toggleInSet(s, f.key))} aria-pressed={selectedFilters.has(f.key)} className={quick(selectedFilters.has(f.key))}>
-                  {f.label}
-                </button>
-              ))}
-              <button onClick={() => setHidePast(!hidePast)} aria-pressed={hidePast} className={quick(hidePast)}>
-                <CalendarIcon className="h-4 w-4" />
-                {t("eventsExplorer.onlyUpcoming")}
-              </button>
-              {availableZones.length > 1 &&
-                availableZones.map((z) => (
-                  <button key={z} onClick={() => setSelectedZones((s) => toggleInSet(s, z))} aria-pressed={selectedZones.has(z)} className={quick(selectedZones.has(z))}>
-                    {z}
-                  </button>
+          <FilterBarLayout
+            quickLabel={t("clubsUi.quickFilters")}
+            search={<SearchField value={search} onChange={setSearch} placeholder={t("events.search")} clearLabel={t("explorer.clearSearch")} />}
+            filtersButton={<FiltersButton open={filtersOpen} count={panelCount} onClick={() => setFiltersOpen(!filtersOpen)} label={t("clubsUi.filters")} />}
+            quick={
+              <>
+                {whenOptions.map((o) => (
+                  <FilterChip key={o.key} active={when === o.key} onClick={() => setWhen(when === o.key ? "" : o.key)}>
+                    {o.label}
+                  </FilterChip>
                 ))}
-            </ScrollRow>
-          </div>
+                <MonthPicker
+                  months={monthOptions}
+                  value={pickedMonth}
+                  onChange={(key) => setWhen((key || "") as When)}
+                  locale={toDateLocale(locale)}
+                  labels={{
+                    button: t("eventsExplorer.month"),
+                    title: t("eventsExplorer.monthTitle"),
+                    any: t("eventsExplorer.anyMonth"),
+                    one: t("eventsExplorer.countOne"),
+                    many: t("eventsExplorer.countMany"),
+                    none: t("eventsExplorer.monthNone"),
+                    close: t("eventsExplorer.monthClose"),
+                    thisMonth: t("eventsExplorer.whenMonth"),
+                  }}
+                />
+                {/* «Cerca de mí» en la fila solo en el ordenador; en el móvil va en «Filtros» para que las fechas quepan enteras. */}
+                <span className="hidden lg:contents">
+                  <ChipDivider />
+                  {nearChip()}
+                </span>
+              </>
+            }
+          />
 
           {nearMeError && <p className="mx-auto mt-3 max-w-7xl px-4 text-sm font-semibold text-red-300">{nearMeError}</p>}
 
           {activeFilters.length > 0 && (
-            <div className="mx-auto mt-3 flex max-w-7xl flex-wrap items-center gap-2 px-4">
+            <div className="mx-auto mt-2.5 flex max-w-7xl flex-wrap items-center gap-2 px-4">
               {activeFilters.map((f, i) => (
                 <button
                   key={`${f.label}-${i}`}
+                  type="button"
                   onClick={f.onRemove}
-                  className="flex items-center gap-1.5 rounded-full bg-brand/15 px-3 py-1.5 text-xs font-semibold text-brand-soft transition hover:bg-brand/25"
+                  className="flex items-center gap-1.5 rounded-full border border-brand/40 bg-brand/15 px-3 py-1.5 text-xs font-semibold text-brand-soft transition hover:bg-brand/25"
                 >
                   {f.label} <CloseIcon className="h-3 w-3" />
                 </button>
               ))}
-              <button onClick={clearAll} className="text-xs font-semibold text-zinc-400 underline-offset-2 hover:text-ink hover:underline">
+              <button type="button" onClick={clearAll} className="text-xs font-semibold text-zinc-400 underline-offset-2 hover:text-ink hover:underline">
                 {t("explorer.clearAll")}
               </button>
             </div>
           )}
         </div>
+
+        {/* PANEL «FILTROS» (17/12/2026): se abre bajo la barra, igual que en Clubs. */}
+        <section
+          className={`mx-auto grid max-w-7xl px-4 transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${
+            filtersOpen ? "grid-rows-[1fr] pt-4 opacity-100" : "grid-rows-[0fr] opacity-0"
+          }`}
+        >
+          <div className="overflow-hidden" inert={!filtersOpen}>
+            <div className="space-y-5 rounded-card border border-white/10 bg-surface/60 p-4 md:p-5">
+              <div className="lg:hidden">
+                <FilterGroup title={t("eventsExplorer.panelWhere")}>{nearChip()}</FilterGroup>
+              </div>
+              {shownFilters.length > 0 && (
+                <FilterGroup title={t("eventsExplorer.panelType")}>
+                  {shownFilters.map((f) => (
+                    <FilterChip key={f.key} active={selectedFilters.has(f.key)} onClick={() => setSelectedFilters((s) => toggleInSet(s, f.key))}>
+                      {f.label}
+                    </FilterChip>
+                  ))}
+                </FilterGroup>
+              )}
+              {availableZones.length > 1 && (
+                <FilterGroup title={t("eventsExplorer.panelZone")}>
+                  {availableZones.map((z) => (
+                    <FilterChip key={z} active={selectedZones.has(z)} onClick={() => setSelectedZones((s) => toggleInSet(s, z))}>
+                      {z}
+                    </FilterChip>
+                  ))}
+                </FilterGroup>
+              )}
+              <FilterGroup title={t("eventsExplorer.panelShow")}>
+                <FilterChip active={hidePast} onClick={() => setHidePast(!hidePast)}>
+                  {t("eventsExplorer.onlyUpcoming")}
+                </FilterChip>
+              </FilterGroup>
+              <div className="flex flex-col-reverse gap-3 border-t border-white/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                {panelCount > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedFilters(new Set())
+                      setSelectedZones(new Set())
+                      setHidePast(false)
+                    }}
+                    className="text-sm font-semibold text-zinc-400 underline-offset-2 transition hover:text-ink hover:underline"
+                  >
+                    {t("clubsUi.clearFilters")}
+                  </button>
+                ) : (
+                  <span />
+                )}
+                <button type="button" onClick={showResults} className="btn-pill btn-primary px-6 py-3 text-sm active:scale-95">
+                  {t("eventsExplorer.seeResults").replace("{n}", String(sortedEvents.length))}
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Mientras «Filtros» está abierto, el botón para ver los resultados se ve siempre, sin tener que bajar. */}
+        {filtersOpen && (
+          <div className="pointer-events-none fixed inset-x-0 bottom-[calc(92px+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 md:bottom-8">
+            <button type="button" onClick={showResults} className="btn-pill btn-primary pointer-events-auto px-6 py-3 text-sm active:scale-95">
+              {t("eventsExplorer.seeResults").replace("{n}", String(sortedEvents.length))}
+            </button>
+          </div>
+        )}
 
         {featuredUpcoming.length > 0 && (
           <section aria-labelledby="ev-featured" className="mx-auto max-w-7xl pt-6">
@@ -566,7 +692,7 @@ export default function EventsExplorer({ initialEvents }: { initialEvents: any[]
           </section>
         )}
 
-        <section className="mx-auto max-w-7xl px-4 pt-6">
+        <section ref={resultsRef} className="mx-auto max-w-7xl px-4 pt-6">
           <p className="text-sm text-zinc-400" aria-live="polite">
             {(sortedEvents.length === 1 ? t("eventsExplorer.countOne") : t("eventsExplorer.countMany")).replace("{n}", String(sortedEvents.length))}
           </p>

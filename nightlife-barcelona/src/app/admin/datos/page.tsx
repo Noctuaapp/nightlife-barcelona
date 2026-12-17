@@ -454,7 +454,7 @@ export default function AdminDatosPage() {
     { key: "resumen", label: "Resumen" },
     { key: "clubs", label: "Clubs" },
     { key: "eventos", label: "Eventos" },
-    { key: "esenciales", label: "Esenciales" },
+    { key: "esenciales", label: "Servicios" },
     { key: "clics", label: "Clics y tiempo" },
     { key: "busquedas", label: "Búsquedas" },
     { key: "audiencia", label: "Audiencia" },

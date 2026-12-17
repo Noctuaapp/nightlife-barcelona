@@ -1002,7 +1002,7 @@ export default function AdminEssentialsPage() {
   ]
 
   return (
-    <AdminShell title="Esenciales" subtitle="Farmacias, cajeros, comida, transporte, taxi, aseos, máquinas, consignas y demás servicios para la noche.">
+    <AdminShell title="Servicios" subtitle="Farmacias, cajeros, comida, transporte, taxi, aseos, máquinas, consignas y demás cosas útiles para la noche.">
       <>
         {/* Cifras: pulsa una para filtrar la lista */}
         <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">

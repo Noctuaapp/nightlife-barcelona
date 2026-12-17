@@ -14,7 +14,7 @@ type FavoriteButtonProps = {
   itemId: number
   // "tile": recuadro pequeño (ficha de club). "icon": solo el corazón (barra fija del móvil).
   // "overlay": corazón redondo pequeño para ponerlo sobre la foto de una tarjeta de un listado.
-  variant?: "full" | "tile" | "icon" | "overlay" | "glass" | "cine" | "cineIcon" | "cineTile"
+  variant?: "full" | "tile" | "icon" | "overlay" | "glass" | "cine" | "cineIcon" | "cineTile" | "cineRow"
 }
 
 const REMINDER_OPTIONS = [
@@ -94,6 +94,17 @@ export default function FavoriteButton({
           <Icon name="heart" className={`h-5 w-5 ${active ? "fill-current" : ""}`} />
           {variant === "cineTile" && <span className="max-w-full truncate">{label(active, true)}</span>}
         </button>
+      ) : variant === "cineRow" ? (
+        // Pase de la ficha del local (17/12/2026): «Seguir» junto a «Compartir», bajo «Cómo llegar», en el móvil y en el ordenador.
+        <button
+          type="button"
+          onClick={handleToggle}
+          aria-pressed={active}
+          className={`cine-ghost flex h-12 w-full min-w-0 items-center justify-center gap-2 px-3 text-sm font-extrabold ${active ? "!text-[#f5a54a]" : ""}`}
+        >
+          <Icon name="heart" className={`h-5 w-5 shrink-0 ${active ? "fill-current" : "text-[#f5a54a]"}`} />
+          <span className="truncate">{label(active, true)}</span>
+        </button>
       ) : variant === "cine" ? (
         // Columna fija de la ficha en ordenador (11/12/2026): «Seguir» con la explicación de lo que pasa al seguir.
         <button type="button" onClick={handleToggle} aria-pressed={active} className="cine-ghost flex w-full items-center gap-3 px-4 py-3.5 text-left">
@@ -146,7 +157,7 @@ export default function FavoriteButton({
         </button>
       )}
 
-      {showReminder && variant !== "icon" && variant !== "glass" && variant !== "cineIcon" && variant !== "cineTile" && (
+      {showReminder && variant !== "icon" && variant !== "glass" && variant !== "cineIcon" && variant !== "cineTile" && variant !== "cineRow" && (
         <div className={`mt-3 rounded-ctl border border-white/10 bg-white/5 p-4 ${variant === "tile" ? "col-span-full" : ""}`}>
           <p className="mb-3 text-xs font-semibold text-zinc-400">{t("favorites.remindMe")}</p>
           <div className="flex flex-wrap gap-2">

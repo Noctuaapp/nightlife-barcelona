@@ -3,7 +3,7 @@ import { cache } from "react"
 import Header from "../../../components/layout/Header"
 import BottomNav from "../../../components/layout/BottomNav"
 import AdminEditButton from "../../../components/admin/AdminEditButton"
-import ClubPageContent from "../../../components/nightlife/ClubPageContent"
+import ClubPageContent, { type LinkedEvent } from "../../../components/nightlife/ClubPageContent"
 import { EditAccessProvider } from "../../../components/admin/EditAccess"
 import { notFound, permanentRedirect } from "next/navigation"
 import { supabase } from "../../../lib/supabase"
@@ -21,6 +21,8 @@ import { clubOpeningHoursSpec } from "../../../lib/clubHours"
 import { EMAIL_RE } from "../../../lib/contactEmail"
 import { spanishAlternates } from "../../../lib/intl/site"
 import { englishClubEligible } from "../../../lib/intl/clubEligible"
+import { addDaysYmd, nightDateMadrid } from "../../../lib/homeEvents"
+import { EVENTS_HIDDEN } from "../../../lib/featureFlags"
 import { NO_LIMITS, applyPublicLimits, limitPhotos, parsePublicLimits, type PublicLimits } from "../../../lib/planFeatures"
 
 // ISR: la ficha se genera la primera vez que alguien la pide y se sirve ya hecha durante 6 h
@@ -145,11 +147,25 @@ export default async function ClubPage({ params }: ClubPageProps) {
   const city = cityOfClub(match.row)
 
   // En paralelo (antes iban una detrás de otra y sumaban sus tiempos).
-  const [{ data: clubEvents }, { data: clubSessions }, related, limits] = await Promise.all([
+  // Eventos vinculados a este local en el admin (17/12/2026): salen en «Próximas noches» y llevan a su ficha. Los de ayer en
+  // adelante: cuáles ya han pasado se decide en el navegador, porque la ficha se guarda 7 días.
+  const since = addDaysYmd(nightDateMadrid(), -1)
+  const [{ data: clubEvents }, { data: clubSessions }, related, limits, { data: linkedEvents }] = await Promise.all([
     supabase.from("club_events").select("*").eq("club_id", match.row.id).order("date", { ascending: true }),
     supabase.from("club_sessions").select("*").eq("club_id", match.row.id).order("sort_order", { ascending: true }),
     relatedClubs(match.row),
     publicLimits(match.row.id),
+    EVENTS_HIDDEN
+      ? Promise.resolve({ data: [] as LinkedEvent[] })
+      : supabase
+          .from("events")
+          .select("id, slug, title, image, date, date_end, music, price, sold_out")
+          .eq("club_id", match.row.id)
+          .eq("hidden", false)
+          .or(`date_end.gte.${since},date.gte.${since}`)
+          .order("date", { ascending: true })
+          .limit(24)
+          .then((res) => ({ data: (res.error ? [] : res.data || []) as LinkedEvent[] })),
   ])
   const club = applyPublicLimits(match.row, limits)
 
@@ -206,7 +222,7 @@ export default async function ClubPage({ params }: ClubPageProps) {
       <Header />
       {/* El dueño vinculado puede editar su ficha aquí mismo, igual que el admin. */}
       <EditAccessProvider ownerUserId={club.owner_user_id}>
-        <ClubPageContent club={club} clubEvents={clubEvents || []} clubSessions={clubSessions || []} initialRelated={related} limits={limits} />
+        <ClubPageContent club={club} clubEvents={clubEvents || []} linkedEvents={linkedEvents || []} clubSessions={clubSessions || []} initialRelated={related} limits={limits} />
       </EditAccessProvider>
       <AdminEditButton kind="club" id={club.id} />
       <BottomNav />

@@ -21,9 +21,10 @@ import { setPopupState, usePopupSlot } from "../../lib/popupGate"
 //
 // Para no molestar —y para no parecer un «intersticial intrusivo», que Google penaliza en las
 // visitas que llegan desde el buscador— no sale nada más llegar:
-//   · espera 12 s en la página, o a que se haya leído más de la mitad (lo que pase antes, y nunca
-//     antes de 5 s). Si en esta visita ya se han mirado 2 páginas o más, espera solo 4 s: quien ya
-//     está curioseando es quien más probabilidades tiene de querer guardar algo;
+//   · espera 35 s en la página, o a que se hayan leído tres cuartas partes (lo que pase antes, y nunca
+//     antes de 25 s). Si en esta visita ya se han mirado 3 páginas o más, espera 10 s: quien ya está
+//     curioseando es quien más probabilidades tiene de querer guardar algo. (17/12/2026: antes 12 s,
+//     4 s desde la 2.ª página y media página leída a partir de 5 s; salía antes de ver la web.)
 //   · sale una sola vez por visita;
 //   · si se cierra con la cruz, no vuelve a salir en 3 días; con «Ahora no» o Escape, en 1 día, en ese
 //     navegador (antes: 7 días para todo). Se guarda solo la fecha hasta la que descansa, para respetar
@@ -41,11 +42,11 @@ const SHOWN_KEY = "noctua_join_shown" // sessionStorage: ya salió en esta visit
 const VIEWS_KEY = "noctua_join_views" // sessionStorage: páginas con aviso vistas en esta visita
 const SNOOZE_X_MS = 3 * 24 * 60 * 60 * 1000
 const SNOOZE_LATER_MS = 24 * 60 * 60 * 1000
-const SHOW_AFTER_MS = 12_000
-const SHOW_AFTER_ENGAGED_MS = 4_000
-const ENGAGED_AFTER_VIEWS = 2
-const MIN_BEFORE_SCROLL_MS = 5_000
-const SCROLL_DEPTH = 0.55
+const SHOW_AFTER_MS = 35_000
+const SHOW_AFTER_ENGAGED_MS = 10_000
+const ENGAGED_AFTER_VIEWS = 3
+const MIN_BEFORE_SCROLL_MS = 25_000
+const SCROLL_DEPTH = 0.75
 
 function snoozed(): boolean {
   try {
@@ -112,8 +113,8 @@ export default function JoinNoctuaCard({ kind, itemId, name }: { kind: Kind; ite
     }
   }, [])
 
-  // Cuándo toca: a los 12 s (4 s si ya se han mirado 2 páginas) o al haber leído más de la mitad de la
-  // página (nunca antes de 5 s).
+  // Cuándo toca: a los 35 s (10 s si ya se han mirado 3 páginas) o al haber leído tres cuartas partes de
+  // la página (nunca antes de 25 s).
   useEffect(() => {
     if (!anon || typeof window === "undefined") return
     if (navigator.webdriver || snoozed() || alreadyShownThisVisit()) return

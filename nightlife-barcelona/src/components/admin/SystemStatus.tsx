@@ -279,7 +279,7 @@ const EXPORTS: { key: string; label: string; table?: string; users?: boolean }[]
   { key: "clubs", label: "Clubs", table: "clubs" },
   { key: "events", label: "Eventos y festivales", table: "events" },
   { key: "club_events", label: "Noches de club", table: "club_events" },
-  { key: "essentials", label: "Esenciales", table: "essentials" },
+  { key: "essentials", label: "Servicios", table: "essentials" },
   { key: "users", label: "Usuarios", users: true },
 ]
 

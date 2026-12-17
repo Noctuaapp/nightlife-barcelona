@@ -69,7 +69,7 @@ const ADMIN_NAV: NavGroup[] = [
       { href: "/admin/calidad", label: "Calidad de fichas", hint: "Qué le falta a cada ficha", icon: BadgeCheck, city: true },
       { href: "/admin/events", label: "Eventos y festivales", hint: "Festivales y fiestas de barrio", icon: SECTION_ICONS.events, city: true },
       { href: "/admin/mananeo", label: "Mañaneo", hint: "Afters para cuando sale el sol", icon: Sunrise, city: true },
-      { href: "/admin/essentials", label: "Esenciales", hint: "Farmacias, cajeros, comida", icon: SECTION_ICONS.essentials, city: true },
+      { href: "/admin/essentials", label: "Servicios", hint: "Farmacias, cajeros, comida", icon: SECTION_ICONS.essentials, city: true },
       { href: "/admin/sugerencias", label: "Sugerencias de esenciales", hint: "Lo que propone la gente", icon: Lightbulb, city: true },
     ],
   },

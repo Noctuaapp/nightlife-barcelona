@@ -105,7 +105,7 @@ export default function CountrySelect({ value, onChange, locale, placeholder, si
               </button>
             )}
             {filtered.length === 0 && (
-              <p className="px-3 py-4 text-center text-xs text-zinc-400">Sin resultados.</p>
+              <p className="px-3 py-4 text-center text-xs text-zinc-400">{t("countrySelect.noResults")}</p>
             )}
             {filtered.map((c) => (
               <button

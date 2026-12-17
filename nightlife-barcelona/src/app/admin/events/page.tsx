@@ -22,6 +22,8 @@ import { touchCache, eventPaths, withSitemap } from "../../../lib/touchCache"
 import { createSlug } from "../../../lib/slug"
 import { prepareImageForUpload, uploadFileName } from "../../../lib/compressImage"
 import { followAddress } from "../../../lib/venueLocation"
+import EventClubLink, { type ClubOption } from "../../../components/admin/EventClubLink"
+import { INTL_LANGS } from "../../../lib/intl/lang"
 import { changedKeys, conflictKeys, conflictLabel, pickKeys, type Payload } from "../../../lib/safeSave"
 
 // Rediseño (2/11/2026): esta pantalla solo tenía un buscador de texto sobre título, sala y artista,
@@ -39,6 +41,7 @@ type Event = {
   id: number
   title: string
   slug?: string | null
+  club_id: number | null
   club_name: string | null
   artist: string | null
   music: string | null
@@ -69,6 +72,8 @@ type Event = {
 // en CoordsField; la galería y las tarifas se convierten al guardar.
 type EventDraft = {
   title: string
+  /** Local de Noctua vinculado (17/12/2026): su id como texto, o "" sin vincular. */
+  club_id: string
   club_name: string
   address: string
   artist: string
@@ -89,6 +94,7 @@ type EventDraft = {
 
 const emptyDraft: EventDraft = {
   title: "",
+  club_id: "",
   club_name: "",
   address: "",
   artist: "",
@@ -225,6 +231,8 @@ export default function AdminEventsPage() {
   const cityName = CITIES[city].name
   const [allEvents, setEvents] = useState<Event[]>([])
   const [clubCities, setClubCities] = useState<Map<string, CityKey>>(() => new Map())
+  // Locales visibles, para vincular un evento a su ficha (17/12/2026).
+  const [clubOptions, setClubOptions] = useState<ClubOption[]>([])
   const events = useMemo(() => eventsOfCity(allEvents, city, clubCities), [allEvents, city, clubCities])
   const [loading, setLoading] = useState(true)
   const [checkingAdmin, setCheckingAdmin] = useState(true)
@@ -269,9 +277,15 @@ export default function AdminEventsPage() {
     const [data, clubs] = await Promise.all([
       fetchAllPages((from, to) => supabase.from("events").select("*").order("date", { ascending: true }).order("id").range(from, to)),
       // Nombre, ciudad y coordenadas de los locales: para saber de qué ciudad es un evento que no tiene coordenadas.
-      fetchAllPages((from, to) => supabase.from("clubs").select("id, name, city, latitude, longitude").order("id").range(from, to)),
+      fetchAllPages((from, to) => supabase.from("clubs").select("id, name, slug, hidden, city, latitude, longitude").order("id").range(from, to)),
     ])
     setClubCities(clubCityIndex((clubs || []) as { name: string; city: string | null; latitude: number | null; longitude: number | null }[]))
+    setClubOptions(
+      ((clubs || []) as { id: number; name: string; slug: string | null; hidden: boolean | null }[])
+        .filter((c) => !c.hidden && c.name)
+        .map((c) => ({ id: c.id, name: c.name, slug: c.slug }))
+        .sort((a, b) => a.name.localeCompare(b.name, "es")),
+    )
     setEvents((data || []) as Event[])
     setLoading(false)
   }
@@ -444,6 +458,7 @@ export default function AdminEventsPage() {
     const tiers = parsePriceTiers(d.priceTiersRaw)
     return {
       title: d.title.trim(),
+      club_id: d.club_id ? Number(d.club_id) : null,
       club_name: d.club_name.trim(),
       address: d.address.trim(),
       artist: d.artist.trim(),
@@ -461,6 +476,14 @@ export default function AdminEventsPage() {
       price_tiers: tiers.length > 0 ? tiers : null,
       ...coordsPayload(d.latitude, d.longitude),
     }
+  }
+
+  // Fichas de los locales vinculados (17/12/2026): «Próximas noches» enseña sus eventos.
+  const touchLinkedClubs = (ids: (number | null | undefined)[]) => {
+    const slugs = Array.from(new Set(ids.filter((v): v is number => v != null)))
+      .map((cid) => clubOptions.find((c) => c.id === cid)?.slug)
+      .filter((v): v is string => !!v)
+    for (const slug of slugs) touchCache([`/clubs/${slug}`, ...INTL_LANGS.map((l) => `/${l}/clubs/${slug}`)])
   }
 
   const scrollToItem = (id: number) => {
@@ -506,6 +529,7 @@ export default function AdminEventsPage() {
     if (data) {
       setEvents((prev) => [data, ...prev])
       touchCache(withSitemap(eventPaths(data.slug)))
+      touchLinkedClubs([data.club_id])
       setFocusId(data.id)
       scrollToItem(data.id)
     }
@@ -525,6 +549,7 @@ export default function AdminEventsPage() {
   const editBase = useRef<Event | null>(null)
   const eventToDraft = (event: Event): EventDraft => ({
       title: event.title || "",
+      club_id: event.club_id != null ? String(event.club_id) : "",
       club_name: event.club_name || "",
       address: event.address || "",
       artist: event.artist || "",
@@ -614,6 +639,8 @@ export default function AdminEventsPage() {
     if (data) {
       setEvents((prev) => prev.map((event) => (event.id === id ? data : event)))
       touchCache(withSitemap(eventPaths(data.slug)))
+      // La ficha del local (o las dos, si ha cambiado de local) enseña sus eventos: se refresca también.
+      touchLinkedClubs([data.club_id, keys.includes("club_id") ? before?.club_id : null])
     }
 
     cancelEditing()
@@ -763,6 +790,14 @@ export default function AdminEventsPage() {
             </Field>
             <Field label="Sala o recinto">
               <input value={draft.club_name} onChange={(e) => set({ club_name: e.target.value })} placeholder="Razzmatazz" className={inputClass} />
+            </Field>
+            <Field label="Ficha del local en Noctua">
+              <EventClubLink
+                clubId={draft.club_id}
+                venueName={draft.club_name}
+                clubs={clubOptions}
+                onChange={(club_id, club) => set(club && !draft.club_name.trim() ? { club_id, club_name: club.name } : { club_id })}
+              />
             </Field>
             <Field label="Dirección">
               <input value={draft.address} onChange={(e) => set({ address: e.target.value })} placeholder="Carrer dels Almogàvers, 122" className={inputClass} />
@@ -1044,6 +1079,10 @@ export default function AdminEventsPage() {
                           <span className="block truncate text-xs text-zinc-400">{[event.club_name, event.artist].filter(Boolean).join(" · ")}</span>
                         )}
                         <span className="mt-1.5 flex flex-wrap gap-1.5 empty:hidden">
+                          {/* Local vinculado (17/12/2026): se ve sin abrir el evento. */}
+                          {event.club_id != null && (
+                            <Tag tone="green">Ficha: {clubOptions.find((c) => c.id === event.club_id)?.name || `local n.º ${event.club_id}`}</Tag>
+                          )}
                           {event.featured && <Tag tone="amber">Destacado</Tag>}
                           {event.sold_out && <Tag tone="red">Agotado</Tag>}
                           {event.vip_tables && <Tag tone="violet">Mesa VIP</Tag>}

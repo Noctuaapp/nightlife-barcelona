@@ -103,7 +103,7 @@ export default function NitbusLineView({ code, line, route, allCodes, kind = "ni
   const dotAccent = lineColor ? lineColor.bg : NITBUS_PLATE.fg
   const dotRim = lineColor ? lineColor.bg : "#9db0ff"
   const basePath = isMetro ? "/metro" : madrid ? "/buhos" : "/nitbus"
-  const modeName = isMetro ? "Metro" : madrid ? "Búho" : "Nitbus"
+  const modeName = isMetro ? "Metro" : madrid ? "Búho" : "NitBus"
   // El tiempo de punta a punta es una estimación de Noctua para el Nitbus de Barcelona (no para el metro ni los búhos de Madrid).
   const showMinutes = !isMetro && !madrid
   // L6 y L12 de Madrid son circulares; L6 cierra a las 23:00 de domingo a jueves mientras duran las obras (aviso con fecha: se

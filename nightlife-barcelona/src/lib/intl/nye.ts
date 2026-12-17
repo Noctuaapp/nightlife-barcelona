@@ -63,7 +63,7 @@ const ES: Text = {
   title: "Nochevieja en Barcelona 2026: metro, campanadas y volver a casa | Noctua",
   h1: "Nochevieja en Barcelona 2026: metro, campanadas y cómo volver a casa",
   description:
-    "Qué está confirmado para el 31 de diciembre de 2026 y qué no: metro toda la noche cada año desde 2021, espectáculo gratuito en Montjuïc en 2025, recargo de taxi y Nitbus.",
+    "Qué está confirmado para el 31 de diciembre de 2026 y qué no: metro toda la noche cada año desde 2021, espectáculo gratuito en Montjuïc en 2025, recargo de taxi y NitBus.",
   blurb: "Metro toda la noche, el espectáculo de Montjuïc y el recargo de taxi.",
   lead:
     "La Nochevieja de 2026 cae en jueves. El Ajuntament y TMB todavía no han publicado los planes de transporte y seguridad de este año, así que esta guía separa lo que está confirmado, lo que pasó en 2025 y lo que conviene comprobar antes de salir.",
@@ -77,7 +77,7 @@ const ES: Text = {
     ["Tranvía y trenes de FGC", "Sin anunciar todavía. Los dos funcionaron toda la noche en 2025."],
     ["Espectáculo de medianoche", "Sin programa oficial todavía. Según fuentes municipales citadas por betevé (julio de 2026), se traslada de la avenida de la Reina Maria Cristina a la Anella Olímpica por las obras de la Fira. En 2025 fue gratuito y duró de 23:50 a 00:15."],
     ["Recargo de taxi", "Confirmado en la tarifa 2026 de AMB: 4,60 € de 20:00 a 08:00 del 31 de diciembre al 1 de enero."],
-    ["Autobuses nocturnos (Nitbus)", "AMB indica que circulan todas las noches del año. Comprueba el horario de tu línea esa misma semana."],
+    ["Autobuses nocturnos (NitBus)", "AMB indica que circulan todas las noches del año. Comprueba el horario de tu línea esa misma semana."],
   ],
   tableNote: "En 2025 el Ajuntament anunció el plan de metro el 28 de noviembre y el dispositivo de seguridad y accesos el 29 de diciembre.",
   y25H2: "Cómo fue la noche de 2025",
@@ -101,7 +101,7 @@ const ES: Text = {
   homeH2: "Volver a casa después de medianoche",
   home: (f) => [
     "Metro: la opción más sencilla si vuelve a funcionar toda la noche. Mira los horarios en la página del metro cuando TMB los publique.",
-    "Autobús nocturno: el Nitbus circula todas las noches del año, según AMB. La mayoría de las líneas N paran en plaza Catalunya.",
+    "Autobús nocturno: el NitBus circula todas las noches del año, según AMB. La mayoría de las líneas N paran en plaza Catalunya.",
     `Taxi: del 31 de diciembre al 1 de enero se aplica un recargo de ${f.sup} de 20:00 a 08:00, además de la tarifa nocturna (mínimo ${f.min} y ${f.km} por km).`,
     "Camina unas calles lejos del espectáculo antes de pedir un taxi o un VTC: alrededor hay restricciones de tráfico.",
   ],
@@ -136,7 +136,7 @@ const ES: Text = {
     },
     {
       q: "¿Hay autobuses nocturnos en Nochevieja?",
-      a: "AMB indica que la red Nitbus circula todas las noches del año. Los horarios pueden cambiar en fechas especiales, así que comprueba tu línea esa misma semana.",
+      a: "AMB indica que la red NitBus circula todas las noches del año. Los horarios pueden cambiar en fechas especiales, así que comprueba tu línea esa misma semana.",
     },
     {
       q: "¿Cuándo se publicarán los planes de 2026?",

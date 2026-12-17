@@ -10,7 +10,7 @@ export const IT: Ui = {
     navClubs: "Locali e bar",
     navNightBus: "Bus notturno",
     navMetro: "Metro",
-    navEssentials: "Utile di notte",
+    navEssentials: "Servizi",
     navGuides: "Guide",
     logoAria: "Noctua – guida alla vita notturna di Barcellona",
     openApp: "Apri l'app",
