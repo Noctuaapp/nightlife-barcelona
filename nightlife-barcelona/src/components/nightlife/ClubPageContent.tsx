@@ -250,6 +250,8 @@ export default function ClubPageContent({
   }, [club.id])
   const [clockMin, setClockMin] = useState<number | null>(null)
   const [nightsOpen, setNightsOpen] = useState(false)
+  // Sesión semanal desplegada en «Próximas noches» (17/12/2026): su id, o null.
+  const [openSession, setOpenSession] = useState<number | null>(null)
 
   // Solo enlaces de venta de entradas. Antes caía a la web oficial y "Comprar entradas" salía en
   // locales que no venden nada.
@@ -1020,11 +1022,23 @@ export default function ClubPageContent({
               ) : null
             }
           >
-            <ul className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 lg:gap-3">
-              {shownNights.map((card) => {
+            {/* Al tocar una sesión semanal con más datos, su detalle se abre a todo el ancho justo debajo de su fila y empuja lo de
+                abajo: no tapa nada (17/12/2026). «grid-flow-row-dense» rellena el hueco que deja en su fila. */}
+            <ul className="grid grid-flow-row-dense grid-cols-2 gap-2.5 lg:grid-cols-3 lg:gap-3">
+              {shownNights.flatMap((card) => {
                 const x = card.x
                 const img: string | null = x.image || null
                 const meta = [x.music, x.price].filter(Boolean).join(" · ")
+                const lineup: { room?: string | null; djs?: string | null; music?: string | null }[] =
+                  card.kind === "session" && Array.isArray(x.lineup)
+                    ? (x.lineup as { room?: string | null; djs?: string | null; music?: string | null }[]).filter((r) => r && (r.room || r.djs || r.music))
+                    : []
+                // Entradas de la sesión (17/12/2026): su propio enlace o, si no tiene, el de entradas del local.
+                const sessionTicket: string | null = card.kind === "session" ? safeUrl(x.ticket_url) || ticketUrl : null
+                const hasDetails = card.kind === "session" && !!(x.description || lineup.length > 0 || x.start_time || x.end_time || x.dresscode || safeUrl(x.ticket_url))
+                const isOpen = hasDetails && openSession === x.id
+                const toggle = () => setOpenSession((cur) => (cur === x.id ? null : x.id))
+                const dayText = card.kind === "session" ? (card.tonight ? t("nav.tonight") : x.day_of_week || t("cine.weekly")) : nightLabel(card.day)
                 const body = (
                   <>
                     <div className="relative h-[110px] bg-[#1d1338] lg:h-[140px]">
@@ -1040,36 +1054,174 @@ export default function ClubPageContent({
                     </div>
                     <div className="p-3">
                       <p className="text-[11px] font-extrabold text-[#f5a54a]">
-                        {card.kind === "session" ? (
-                          isAdmin ? (
-                            <InlineEditText table="club_sessions" id={x.id} field="day_of_week" value={x.day_of_week} placeholder="Viernes" emptyLabel="día" />
-                          ) : card.tonight ? (
-                            t("nav.tonight")
-                          ) : (
-                            x.day_of_week || t("cine.weekly")
-                          )
+                        {card.kind === "session" && isAdmin ? (
+                          <InlineEditText table="club_sessions" id={x.id} field="day_of_week" value={x.day_of_week} placeholder="Viernes" emptyLabel="día" />
                         ) : (
-                          nightLabel(card.day)
+                          dayText
                         )}
                       </p>
                       <p className="mt-1 line-clamp-2 text-sm font-extrabold leading-snug text-[#f6f4fa]">
                         {card.kind === "session" && isAdmin ? <InlineEditText table="club_sessions" id={x.id} field="name" value={x.name} /> : x.name || x.title}
                       </p>
                       {meta && <p className="mt-0.5 truncate text-xs text-[#8f8a9f]">{meta}</p>}
+                      {hasDetails && !isAdmin && (
+                        <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#f5a54a]">
+                          {isOpen ? t("cine.sessionClose") : t("cine.sessionDetails")}
+                          <Icon name="chevronDown" className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${isOpen ? "rotate-180" : ""}`} />
+                        </span>
+                      )}
                     </div>
                   </>
                 )
-                return (
+                const items = [
                   <li key={`${card.kind}-${x.id}`} data-cine-item>
                     {card.kind === "night" ? (
                       <NextLink href={`/club-event/${x.id}`} className="cine-card block h-full overflow-hidden transition hover:border-white/20">
                         {body}
                       </NextLink>
+                    ) : hasDetails && !isAdmin ? (
+                      <button
+                        type="button"
+                        onClick={toggle}
+                        aria-expanded={isOpen}
+                        aria-controls={`sesion-${x.id}`}
+                        className={`cine-card block h-full w-full overflow-hidden text-left transition hover:border-white/20 ${isOpen ? "!border-[#f5a54a]/60" : ""}`}
+                      >
+                        {body}
+                      </button>
                     ) : (
-                      <div className="cine-card h-full overflow-hidden">{body}</div>
+                      <div className={`cine-card h-full overflow-hidden ${isOpen ? "!border-[#f5a54a]/60" : ""}`}>
+                        {body}
+                        {/* Quien edita: el despliegue con un botón aparte (la tarjeta tiene sus propios campos editables). */}
+                        {hasDetails && isAdmin && (
+                          <button type="button" onClick={toggle} aria-expanded={isOpen} aria-controls={`sesion-${x.id}`} className="mx-3 mb-3 text-xs font-bold text-[#f5a54a] hover:underline">
+                            {isOpen ? t("cine.sessionClose") : t("cine.sessionDetails")}
+                          </button>
+                        )}
+                      </div>
                     )}
-                  </li>
-                )
+                  </li>,
+                ]
+                if (isOpen) {
+                  // Diseño de pase (17/12/2026, «la ficha desplegable se ve pobre»): el mismo lenguaje que el pase de entradas de los
+                  // eventos. A la izquierda, el día en un resguardo blanco; a la derecha, el nombre, el horario y la entrada; una línea
+                  // perforada; y debajo la descripción, la música y el dress code, las salas con sus DJs y el botón de entradas.
+                  const dow = sessionDow(x.day_of_week)
+                  const stubDay = dow !== null ? cap(new Date(2026, 0, 4 + dow, 12).toLocaleDateString(toDateLocale(locale), { weekday: "short" }).replace(/\./g, "")) : null
+                  const hours = x.start_time && x.end_time ? `${x.start_time} → ${x.end_time}` : x.start_time ? t("cine.sessionFrom").replace("{time}", x.start_time) : x.end_time ? `→ ${x.end_time}` : null
+                  const ACCENTS = ["#f5a54a", "#9b7bff", "#ff6fae", "#45d0c1"]
+                  items.push(
+                    <li key={`detalle-${x.id}`} id={`sesion-${x.id}`} className="ses-open col-span-2 lg:col-span-3">
+                      <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[rgba(23,20,32,0.92)] p-5 shadow-[0_24px_50px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.08)] lg:p-6">
+                        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_100%_0%,rgba(245,165,74,0.16)_0%,rgba(245,165,74,0)_70%),radial-gradient(50%_70%_at_0%_100%,rgba(106,70,245,0.14)_0%,rgba(106,70,245,0)_70%)]" />
+                        <div className="relative flex items-center gap-4">
+                          <div className="w-[74px] shrink-0 rounded-[18px] bg-[#f6f4fa] px-1 py-2.5 text-center text-[#08070d]">
+                            {stubDay ? (
+                              <p className="font-display text-[26px] font-bold leading-none">{stubDay}</p>
+                            ) : (
+                              <Icon name="calendar" className="mx-auto h-7 w-7" />
+                            )}
+                            <p className="mt-1.5 text-[10px] font-extrabold leading-tight text-[#6a46f5]">{card.tonight ? t("nav.tonight") : t("cine.weekly")}</p>
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="font-display text-xl font-semibold leading-tight text-[#f6f4fa] lg:text-[22px]">{x.name}</p>
+                            {(hours || x.price) && (
+                              <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-[#d8d4e2]">
+                                {hours && (
+                                  <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums">
+                                    <Icon name="clock" className="h-4 w-4 text-[#f5a54a]" />
+                                    {hours}
+                                  </span>
+                                )}
+                                {x.price && (
+                                  <span className="inline-flex items-center gap-1.5 font-semibold">
+                                    <Icon name="ticket" className="h-4 w-4 text-[#f5a54a]" />
+                                    {x.price}
+                                  </span>
+                                )}
+                              </p>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setOpenSession(null)}
+                            aria-label={t("cine.sessionClose")}
+                            className="cine-glass grid h-10 w-10 shrink-0 place-items-center self-start rounded-full text-[#f6f4fa] transition hover:bg-white/10"
+                          >
+                            <Icon name="close" className="h-4 w-4" />
+                          </button>
+                        </div>
+
+                        {/* Línea perforada, como en el pase de entradas. */}
+                        <div aria-hidden="true" className="relative -mx-5 my-5 border-t-2 border-dashed border-white/[0.12] lg:-mx-6">
+                          <span className="absolute -left-[11px] -top-3 h-[22px] w-[22px] rounded-full bg-[#08070d]" />
+                          <span className="absolute -right-[11px] -top-3 h-[22px] w-[22px] rounded-full bg-[#08070d]" />
+                        </div>
+
+                        <div className="relative">
+                          {x.description && <p className="whitespace-pre-line text-[15px] leading-relaxed text-[#e4e0ec]">{x.description}</p>}
+                          {(x.music || x.dresscode) && (
+                            <ul className={`flex flex-wrap gap-2 ${x.description ? "mt-4" : ""}`}>
+                              {x.music && (
+                                <li className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-3 py-1.5 text-[13px] font-semibold text-[#f6f4fa]">
+                                  <Icon name="music" className="h-3.5 w-3.5 text-[#f5a54a]" />
+                                  {x.music}
+                                </li>
+                              )}
+                              {x.dresscode && (
+                                <li className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.05] px-3 py-1.5 text-[13px] font-semibold text-[#f6f4fa]">
+                                  <Icon name="shirt" className="h-3.5 w-3.5 text-[#f5a54a]" />
+                                  <span className="text-[#b9b5c6]">{t("clubPage.fDresscode")}:</span> {x.dresscode}
+                                </li>
+                              )}
+                            </ul>
+                          )}
+
+                          {lineup.length > 0 && (
+                            <div className="mt-5">
+                              <p className="text-[13px] font-extrabold text-[#f6f4fa]">{t("cine.sessionLineup")}</p>
+                              <ul className="mt-2.5 space-y-2">
+                                {lineup.map((r, i) => (
+                                  <li key={i} className="relative overflow-hidden rounded-[16px] bg-[#1a1724] py-3 pl-4 pr-3.5 ring-1 ring-white/[0.07]">
+                                    <span aria-hidden="true" className="absolute inset-y-2.5 left-0 w-[3px] rounded-r-full" style={{ background: ACCENTS[i % ACCENTS.length] }} />
+                                    <div className="flex items-start justify-between gap-3">
+                                      <p className="min-w-0 text-[15px] font-extrabold leading-snug text-[#f6f4fa]">{r.room || r.djs}</p>
+                                      {r.music && (
+                                        <span className="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ color: ACCENTS[i % ACCENTS.length], background: `${ACCENTS[i % ACCENTS.length]}1f` }}>
+                                          {r.music}
+                                        </span>
+                                      )}
+                                    </div>
+                                    {r.room && r.djs && (
+                                      <p className="mt-1 flex items-center gap-1.5 text-[13px] text-[#d8d4e2]">
+                                        <Icon name="headphones" className="h-3.5 w-3.5 shrink-0 text-[#8f8a9f]" />
+                                        <span className="min-w-0">{r.djs}</span>
+                                      </p>
+                                    )}
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+
+                          {sessionTicket && (
+                            <a
+                              href={ticketHref(sessionTicket) || sessionTicket}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => trackClick("tickets_click", { host: outboundHost(sessionTicket), source: "session" })}
+                              className="cine-raise mt-5 flex h-[54px] items-center justify-center gap-2 px-4 text-base"
+                            >
+                              <Icon name="ticket" className="h-5 w-5 shrink-0" />
+                              <span className="truncate">{t("clubEvent.getTickets")}</span>
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </li>,
+                  )
+                }
+                return items
               })}
             </ul>
           </CineSection>

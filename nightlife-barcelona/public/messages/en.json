@@ -2871,6 +2871,12 @@
     "nearbySub": "The closest ones to the venue, on foot",
     "weekHours": "Opening hours this week",
     "todayHours": "Today's hours",
-    "eventsHere": "Upcoming events"
+    "eventsHere": "Upcoming events",
+    "sessionDetails": "See details",
+    "sessionClose": "Close",
+    "sessionHours": "Hours",
+    "sessionMusic": "Music",
+    "sessionLineup": "Rooms and DJs",
+    "sessionFrom": "From {time}"
   }
 }

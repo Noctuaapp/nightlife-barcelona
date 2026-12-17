@@ -2871,6 +2871,12 @@
     "nearbySub": "Het dichtstbij bij de zaak, te voet",
     "weekHours": "Openingstijden deze week",
     "todayHours": "Openingstijden vandaag",
-    "eventsHere": "Komende evenementen"
+    "eventsHere": "Komende evenementen",
+    "sessionDetails": "Details bekijken",
+    "sessionClose": "Sluiten",
+    "sessionHours": "Tijden",
+    "sessionMusic": "Muziek",
+    "sessionLineup": "Zalen en dj’s",
+    "sessionFrom": "Vanaf {time}"
   }
 }

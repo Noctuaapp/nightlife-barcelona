@@ -1276,3 +1276,8 @@ a.ess-pin:hover, a.ess-pin:focus-visible { transform: translate(-50%, -50%) scal
 @media (prefers-reduced-motion: reduce) {
   .mp-sheet, .mp-pop, .mp-fade { animation: none; }
 }
+
+/* Detalle de una sesión semanal en la ficha del local (17/12/2026): aparece suave bajo su fila. */
+@keyframes ses-open-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.ses-open { animation: ses-open-in 0.2s ease-out; }
+@media (prefers-reduced-motion: reduce) { .ses-open { animation: none; } }

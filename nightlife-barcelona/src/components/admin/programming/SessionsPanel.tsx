@@ -1,17 +1,20 @@
 "use client"
 
 import { useMemo, useState, type ChangeEvent, type Dispatch, type SetStateAction } from "react"
-import { Plus, Trash2, Upload, Repeat } from "lucide-react"
+import { Plus, Trash2, Upload, Repeat, X } from "lucide-react"
 import { supabase } from "../../../lib/supabase"
 import { toast } from "../../ui/Toast"
 import { touchCache, clubPaths } from "../../../lib/touchCache"
 import { createSlug } from "../../../lib/slug"
 import { BTN_DANGER, BTN_GHOST, BTN_GHOST_SM, BTN_PRIMARY, Tag } from "../ui"
 import { EditSheet, Field, FieldGrid, FormSection, SearchBox, SplitView, Thumb } from "../editor"
-import { DAY_OPTIONS, type Club, type ClubSession } from "./types"
+import { DAY_OPTIONS, type Club, type ClubSession, type LineupRow } from "./types"
 
 // «Cada semana» (club_sessions): las noches temáticas que se repiten (viernes techno, sábado reggaetón). Una fila por sesión,
 // agrupadas por día de la semana. Se abre la ficha para editarla; Borrar pide confirmación.
+
+type LineupForm = { room: string; djs: string; music: string }
+const emptyRow: LineupForm = { room: "", djs: "", music: "" }
 
 const emptyForm = {
   club_id: "",
@@ -22,8 +25,15 @@ const emptyForm = {
   dresscode: "",
   image: "",
   sort_order: "0",
+  // 17/12/2026 (supabase/174): descripción, horario y salas con sus DJs. Salen al desplegar la sesión en la ficha del local.
+  description: "",
+  start_time: "",
+  end_time: "",
+  lineup: [] as LineupForm[],
+  ticket_url: "",
 }
 type Form = typeof emptyForm
+const DESCRIPTION_MAX = 400
 
 export default function SessionsPanel({
   clubs,
@@ -66,6 +76,11 @@ export default function SessionsPanel({
         dresscode: s.dresscode || "",
         image: s.image || "",
         sort_order: String(s.sort_order ?? 0),
+        description: s.description || "",
+        start_time: s.start_time || "",
+        end_time: s.end_time || "",
+        lineup: Array.isArray(s.lineup) ? s.lineup.map((r: LineupRow) => ({ room: r.room || "", djs: r.djs || "", music: r.music || "" })) : [],
+        ticket_url: s.ticket_url || "",
       },
     })
 
@@ -100,7 +115,19 @@ export default function SessionsPanel({
     dresscode: f.dresscode.trim(),
     image: f.image.trim(),
     sort_order: Number(f.sort_order) || 0,
+    description: f.description.trim() || null,
+    ticket_url: f.ticket_url.trim() || null,
+    start_time: f.start_time.trim() || null,
+    end_time: f.end_time.trim() || null,
+    // Solo las filas con algo escrito; sin ninguna, nada.
+    lineup: (() => {
+      const rows = f.lineup
+        .map((r) => ({ room: r.room.trim(), djs: r.djs.trim(), music: r.music.trim() }))
+        .filter((r) => r.room || r.djs || r.music)
+      return rows.length > 0 ? rows : null
+    })(),
   })
+  const setRow = (i: number, patch: Partial<LineupForm>) => set({ lineup: form.lineup.map((r, j) => (j === i ? { ...r, ...patch } : r)) })
 
   // Las fichas se guardan 24 h en caché (08/12/2026): tras cada cambio se refresca la del club y la portada, para que se vea ya.
   const refreshPages = (clubId: number | string | null | undefined, extra: string[] = []) => {
@@ -111,6 +138,10 @@ export default function SessionsPanel({
   const save = async () => {
     if (!form.club_id || !form.name.trim()) {
       toast("Elige un club y ponle un nombre a la sesión")
+      return
+    }
+    if (form.ticket_url.trim() && !/^https?:\/\/\S+\.\S+/i.test(form.ticket_url.trim())) {
+      toast("El enlace de entradas tiene que empezar por https://")
       return
     }
     setSaving(true)
@@ -222,8 +253,58 @@ export default function SessionsPanel({
             </Field>
           </FieldGrid>
         </FormSection>
-        <FormSection title="Precio y vestimenta">
+        <FormSection title="La noche" hint="Lo que se ve al tocar la sesión en la ficha del local. Todo es opcional.">
           <FieldGrid>
+            <Field wide label="Descripción breve" hint={`${form.description.length}/${DESCRIPTION_MAX}`}>
+              <textarea
+                value={form.description}
+                maxLength={DESCRIPTION_MAX}
+                rows={3}
+                onChange={(e) => set({ description: e.target.value })}
+                placeholder="Cinco salas: techno en la grande, indie y pop en The Loft…"
+                className="ui-input min-h-[88px] resize-y"
+              />
+            </Field>
+            <Field label="Empieza">
+              <input type="time" value={form.start_time} onChange={(e) => set({ start_time: e.target.value })} className="ui-input" style={{ colorScheme: "dark" }} />
+            </Field>
+            <Field label="Termina">
+              <input type="time" value={form.end_time} onChange={(e) => set({ end_time: e.target.value })} className="ui-input" style={{ colorScheme: "dark" }} />
+            </Field>
+          </FieldGrid>
+        </FormSection>
+        <FormSection title="Salas y DJs" hint="Una fila por sala o sesión de la noche, con quién pincha y qué música. Si solo hay una, una fila.">
+          <div className="space-y-3">
+            {form.lineup.map((r, i) => (
+              <div key={i} className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-xs font-bold text-zinc-300">Sala {i + 1}</span>
+                  <button
+                    type="button"
+                    onClick={() => set({ lineup: form.lineup.filter((_, j) => j !== i) })}
+                    aria-label={`Quitar la sala ${i + 1}`}
+                    className="rounded-full p-1 text-zinc-400 hover:bg-white/10 hover:text-white"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <input value={r.room} onChange={(e) => setRow(i, { room: e.target.value })} placeholder="Sala o sesión (Sala Razz)" aria-label={`Sala ${i + 1}: nombre`} className="ui-input" />
+                  <input value={r.djs} onChange={(e) => setRow(i, { djs: e.target.value })} placeholder="DJs (DJ X, DJ Y)" aria-label={`Sala ${i + 1}: DJs`} className="ui-input" />
+                  <input value={r.music} onChange={(e) => setRow(i, { music: e.target.value })} placeholder="Música (techno)" aria-label={`Sala ${i + 1}: música`} className="ui-input" />
+                </div>
+              </div>
+            ))}
+            <button type="button" onClick={() => set({ lineup: [...form.lineup, { ...emptyRow }] })} className={BTN_GHOST_SM}>
+              <Plus size={15} aria-hidden="true" /> Añadir sala
+            </button>
+          </div>
+        </FormSection>
+        <FormSection title="Entradas, precio y vestimenta">
+          <FieldGrid>
+            <Field wide label="Enlace para comprar entradas" hint="Sale como «Conseguir entradas» al desplegar la sesión. Si lo dejas vacío, se usa el de entradas del local.">
+              <input type="url" inputMode="url" value={form.ticket_url} onChange={(e) => set({ ticket_url: e.target.value })} placeholder="https://…" className="ui-input" />
+            </Field>
             <Field label="Precio">
               <input value={form.price} onChange={(e) => set({ price: e.target.value })} placeholder="15-20€" className="ui-input" />
             </Field>
@@ -294,6 +375,7 @@ export default function SessionsPanel({
                               {s.music && <Tag tone="violet">{s.music}</Tag>}
                               {s.price && <Tag>{s.price}</Tag>}
                               {s.dresscode && <Tag>{s.dresscode}</Tag>}
+                              {Array.isArray(s.lineup) && s.lineup.length > 0 && <Tag>{s.lineup.length === 1 ? "1 sala" : `${s.lineup.length} salas`}</Tag>}
                             </span>
                           </span>
                         </button>

@@ -21,7 +21,16 @@ export type ClubSession = {
   dresscode: string | null
   image: string | null
   sort_order: number | null
+  // 17/12/2026 (supabase/174): lo que se despliega al tocar la sesión en la ficha del local.
+  description?: string | null
+  start_time?: string | null
+  end_time?: string | null
+  lineup?: LineupRow[] | null
+  ticket_url?: string | null
 }
+
+/** Una sala o sesión de la noche con sus DJs y su música («Sala Razz · DJ X, DJ Y · Techno»). */
+export type LineupRow = { room?: string | null; djs?: string | null; music?: string | null }
 
 export type ClubEvent = {
   id: number

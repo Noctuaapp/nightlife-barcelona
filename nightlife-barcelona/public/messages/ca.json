@@ -2871,6 +2871,12 @@
     "nearbySub": "El més a prop del local, a peu",
     "weekHours": "Horari de la setmana",
     "todayHours": "Horari d'avui",
-    "eventsHere": "Propers esdeveniments"
+    "eventsHere": "Propers esdeveniments",
+    "sessionDetails": "Veure detalls",
+    "sessionClose": "Tancar",
+    "sessionHours": "Horari",
+    "sessionMusic": "Música",
+    "sessionLineup": "Sales i DJs",
+    "sessionFrom": "Des de les {time}"
   }
 }

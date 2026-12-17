@@ -464,6 +464,14 @@ export default function SurpriseMe({ clubs: baseClubs }: { clubs: Club[] }) {
     return { facts, tags }
   }, [card, mood, t])
 
+  // Casillas a todo el ancho: las de texto largo y, si quedan impares, la última de las cortas (para no dejar un hueco).
+  const factWide = useMemo(() => {
+    const wide = facts.map((f) => f.text.length > 22 || !!f.sub)
+    const half = wide.map((w, i) => (w ? -1 : i)).filter((i) => i >= 0)
+    if (half.length % 2 === 1) wide[half[half.length - 1]] = true
+    return wide
+  }, [facts])
+
   const zones = useMemo(() => zonesPresent(clubs), [clubs])
   const href = card ? `/clubs/${card.slug || createSlug(card.name)}` : "#"
   const directions = card ? directionsUrl(card, pos) : null
@@ -522,7 +530,9 @@ export default function SurpriseMe({ clubs: baseClubs }: { clubs: Club[] }) {
               aria-label={t("surprise.cta")}
               tabIndex={-1}
               onKeyDown={onKeyDown}
-              className="relative flex h-[min(780px,94dvh)] w-full max-w-[440px] flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-zinc-950 outline-none sm:rounded-3xl"
+              // 17/12/2026: el fondo con el brillo ámbar y violeta de las fichas (antes gris plano, «se ve pobre»).
+              style={{ background: "radial-gradient(90% 38% at 85% 0%, rgba(245,165,74,0.14) 0%, rgba(245,165,74,0) 70%), radial-gradient(80% 40% at 0% 100%, rgba(106,70,245,0.16) 0%, rgba(106,70,245,0) 70%), #0d0b13" }}
+              className="relative flex h-[min(780px,94dvh)] w-full max-w-[440px] flex-col overflow-hidden rounded-t-3xl border border-white/10 outline-none sm:rounded-3xl"
             >
               <p role="status" aria-live="polite" className="sr-only">
                 {announce}
@@ -685,44 +695,50 @@ export default function SurpriseMe({ clubs: baseClubs }: { clubs: Club[] }) {
                   <div className={`transition duration-300 motion-reduce:transition-none ${revealed ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}>
                     {/* Resultado rediseñado (28/11/2026): foto mucho más grande (4:3 en vez de 2:1), el nombre más grande con el barrio
                         y la distancia debajo, y los motivos en un solo bloque ordenado, para que se lea de un vistazo qué es y por qué. */}
-                    <div className="relative overflow-hidden rounded-2xl ring-1 ring-white/10">
+                    {/* 17/12/2026 («el resultado se ve pobre»): la foto con el nombre encima, como la portada de las fichas; los
+                        datos en casillas con icono ámbar; y los botones con el estilo de las fichas. */}
+                    <div className="relative overflow-hidden rounded-[24px] ring-1 ring-white/10">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={card.image || FALLBACK_IMAGE}
-                        alt={card.name}
-                        className="aspect-[16/11] w-full object-cover"
+                        alt=""
+                        className="aspect-[4/3] w-full object-cover"
                         onError={(e) => {
                           ;(e.currentTarget as HTMLImageElement).src = FALLBACK_IMAGE
                         }}
                       />
+                      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(8,7,13,0.35)_0%,rgba(8,7,13,0)_28%,rgba(8,7,13,0)_45%,rgba(8,7,13,0.94)_100%)]" />
                       {isOpenNow !== null && (
-                        <span
-                          className={`absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold ${isOpenNow ? "bg-open text-black" : "bg-black/70 text-zinc-100"}`}
-                        >
+                        <span className="cine-glass absolute left-3 top-3 inline-flex items-center gap-2 rounded-full py-1.5 pl-2.5 pr-3 text-xs font-bold text-[#f6f4fa]">
+                          <span aria-hidden="true" className={`h-2 w-2 rounded-full ${isOpenNow ? "live-dot bg-open" : "bg-zinc-400"}`} />
                           {isOpenNow ? t("surprise.openNowShort") : t("surprise.closedNow")}
                         </span>
                       )}
+                      <div className="absolute inset-x-0 bottom-0 p-4">
+                        <h3 className="line-clamp-2 font-display text-[26px] leading-[1.06] text-white [text-shadow:0_2px_18px_rgba(0,0,0,0.5)]">{card.name}</h3>
+                        <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold text-[#e4e0ec]">
+                          <MapPin size={14} aria-hidden="true" className="shrink-0 text-[#f5a54a]" />
+                          <span className="min-w-0 truncate">
+                            {card.neighborhood || otherCityName(card) || "Barcelona"}
+                            {dist !== null && ` · ${t("surprise.walkDist").replace("{d}", formatDistance(dist)).replace("{n}", String(walkingMinutes(dist)))}`}
+                          </span>
+                        </p>
+                      </div>
                     </div>
 
-                    <h3 className="mt-4 line-clamp-2 font-display text-[26px] leading-[1.08] text-white">{card.name}</h3>
-                    <p className="mt-1.5 flex items-center gap-1.5 text-sm text-zinc-300">
-                      <MapPin size={14} aria-hidden="true" className="shrink-0 text-brand-soft" />
-                      <span className="min-w-0">
-                        {card.neighborhood || otherCityName(card) || "Barcelona"}
-                        {dist !== null && ` · ${t("surprise.walkDist").replace("{d}", formatDistance(dist)).replace("{n}", String(walkingMinutes(dist)))}`}
-                      </span>
-                    </p>
-
                     {facts.length > 0 && (
-                      <ul className="mt-4 divide-y divide-white/[0.07] rounded-2xl bg-white/[0.04] px-3.5 py-1 ring-1 ring-white/[0.08]" aria-label={t("surprise.reasonsTitle")}>
-                        {facts.map(({ key, Icon, text, sub, tone }) => (
-                          <li key={key} className="flex items-start gap-3 py-2.5">
-                            <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#23202d] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]">
-                              <Icon size={14} aria-hidden="true" className={tone === "good" ? "text-open" : "text-zinc-300"} />
+                      <ul className="mt-4 grid grid-cols-2 gap-2" aria-label={t("surprise.reasonsTitle")}>
+                        {facts.map(({ key, Icon, text, sub, tone }, i) => (
+                          <li
+                            key={key}
+                            className={`flex items-start gap-2.5 rounded-[18px] bg-[#1a1724] p-3 ring-1 ring-white/[0.07] ${factWide[i] ? "col-span-2" : ""}`}
+                          >
+                            <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${tone === "good" ? "bg-open/15 text-open" : "bg-[#f5a54a]/15 text-[#f5a54a]"}`}>
+                              <Icon size={15} aria-hidden="true" />
                             </span>
-                            <span className="min-w-0 flex-1 pt-0.5">
-                              <span className={`block text-[15px] font-semibold leading-snug ${tone === "good" ? "text-white" : "text-zinc-100"}`}>{text}</span>
-                              {sub && <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-zinc-300">{sub}</span>}
+                            <span className="min-w-0 flex-1 pt-1">
+                              <span className="block text-[14px] font-bold leading-snug text-[#f6f4fa]">{text}</span>
+                              {sub && <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-[#b9b5c6]">{sub}</span>}
                             </span>
                           </li>
                         ))}
@@ -730,11 +746,11 @@ export default function SurpriseMe({ clubs: baseClubs }: { clubs: Club[] }) {
                     )}
 
                     {tags.length > 0 && (
-                      <ul className="mt-4 flex flex-wrap gap-1.5">
+                      <ul className="mt-3 flex flex-wrap gap-1.5">
                         {tags.map(({ key, text, strong }) => (
                           <li
                             key={key}
-                            className={`rounded-full px-3 py-1.5 text-xs font-semibold ${strong ? on : "bg-[#23202d] text-zinc-100 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.07)]"}`}
+                            className={`rounded-full px-3 py-1.5 text-xs font-bold ${strong ? "bg-[#f5a54a] text-[#1f1307]" : "border border-white/12 bg-white/[0.05] text-[#e4e0ec]"}`}
                           >
                             {text}
                           </li>
@@ -751,16 +767,16 @@ export default function SurpriseMe({ clubs: baseClubs }: { clubs: Club[] }) {
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => track("surprise_click", { itemType: "surprise", itemName: String(card.name).slice(0, 120), meta: { club_id: card.id, action: "directions" } })}
-                          className="btn-pill btn-secondary inline-flex items-center justify-center gap-2 px-3 py-3 text-center text-sm"
+                          className="cine-ghost inline-flex h-12 items-center justify-center gap-2 px-3 text-center text-sm font-extrabold"
                         >
-                          <Navigation size={15} aria-hidden="true" /> {t("surprise.directions")}
+                          <Navigation size={15} aria-hidden="true" className="text-[#f5a54a]" /> {t("surprise.directions")}
                         </a>
                       ) : (
                         <span />
                       )}
                       <SharePlanButton
                         label={t("surprise.shareShort")}
-                        className="btn-pill btn-secondary px-3 py-3 text-sm disabled:opacity-60"
+                        className="cine-ghost inline-flex h-12 items-center justify-center gap-2 px-3 text-sm font-extrabold disabled:opacity-60"
                         title={`${t("surprise.planTitle")} · ${card.name}`}
                         stops={[
                           {
@@ -816,19 +832,19 @@ export default function SurpriseMe({ clubs: baseClubs }: { clubs: Club[] }) {
 
               {/* Barra de abajo: volver, otra opción, ver ficha */}
               {phase === "result" && card && (
-                <div className="flex gap-2 border-t border-white/5 bg-zinc-950 px-5 pb-5 pt-3">
+                <div className="flex gap-2 border-t border-white/[0.06] bg-[#0d0b13]/95 px-5 pb-5 pt-3 backdrop-blur-xl">
                   {trail.at > 0 && (
                     <button
                       onClick={back}
                       aria-label={t("surprise.previous")}
-                      className="btn-pill btn-secondary grid h-12 w-12 shrink-0 place-items-center"
+                      className="cine-ghost grid h-12 w-12 shrink-0 place-items-center"
                     >
                       <ChevronLeft size={20} aria-hidden="true" />
                     </button>
                   )}
                   <button
                     onClick={() => draw()}
-                    className="btn-pill btn-secondary flex h-12 flex-1 items-center justify-center gap-2 px-3 text-sm active:scale-95 motion-reduce:transition-none"
+                    className="cine-ghost flex h-12 flex-1 items-center justify-center gap-2 px-3 text-sm font-extrabold"
                   >
                     <RouletteArt icon size={20} className="shrink-0" /> {t("surprise.another")}
                   </button>
@@ -838,7 +854,7 @@ export default function SurpriseMe({ clubs: baseClubs }: { clubs: Club[] }) {
                       track("surprise_click", { itemType: "surprise", itemName: String(card.name).slice(0, 120), meta: { club_id: card.id, action: "venue" } })
                       setOpen(false)
                     }}
-                    className="btn-pill btn-primary flex h-12 flex-1 items-center justify-center px-3 text-center text-sm"
+                    className="cine-raise flex h-12 flex-1 items-center justify-center px-3 text-center text-sm"
                   >
                     {t("surprise.seeVenue")}
                   </Link>

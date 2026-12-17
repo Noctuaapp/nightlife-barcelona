@@ -2871,6 +2871,12 @@
     "nearbySub": "O mais perto do local, a pé",
     "weekHours": "Horário da semana",
     "todayHours": "Horário de hoje",
-    "eventsHere": "Próximos eventos"
+    "eventsHere": "Próximos eventos",
+    "sessionDetails": "Ver detalhes",
+    "sessionClose": "Fechar",
+    "sessionHours": "Horário",
+    "sessionMusic": "Música",
+    "sessionLineup": "Salas e DJs",
+    "sessionFrom": "A partir das {time}"
   }
 }
