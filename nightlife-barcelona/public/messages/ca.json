@@ -2870,6 +2870,7 @@
     "todayShort": "Avui",
     "nearbySub": "El més a prop del local, a peu",
     "weekHours": "Horari de la setmana",
-    "todayHours": "Horari d'avui"
+    "todayHours": "Horari d'avui",
+    "eventsHere": "Propers esdeveniments"
   }
 }

@@ -159,7 +159,7 @@ export default async function ClubPage({ params }: ClubPageProps) {
       ? Promise.resolve({ data: [] as LinkedEvent[] })
       : supabase
           .from("events")
-          .select("id, slug, title, image, date, date_end, music, price, sold_out")
+          .select("id, slug, title, image, date, date_end, start_time, music, price, sold_out")
           .eq("club_id", match.row.id)
           .eq("hidden", false)
           .or(`date_end.gte.${since},date.gte.${since}`)

@@ -2870,6 +2870,7 @@
     "todayShort": "Hoy",
     "nearbySub": "Lo más cercano al local, andando",
     "weekHours": "Horario de la semana",
-    "todayHours": "Horario de hoy"
+    "todayHours": "Horario de hoy",
+    "eventsHere": "Próximos eventos"
   }
 }

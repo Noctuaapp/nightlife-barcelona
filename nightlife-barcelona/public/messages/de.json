@@ -2870,6 +2870,7 @@
     "todayShort": "Heute",
     "nearbySub": "Das Nächste zum Lokal, zu Fuß",
     "weekHours": "Öffnungszeiten der Woche",
-    "todayHours": "Heute geöffnet"
+    "todayHours": "Heute geöffnet",
+    "eventsHere": "Kommende Events"
   }
 }

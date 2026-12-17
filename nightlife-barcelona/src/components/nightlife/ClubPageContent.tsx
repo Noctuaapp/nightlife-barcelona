@@ -7,6 +7,7 @@ import NextLink from "next/link"
 import { cityOfClub, otherCityName } from "../../lib/cities"
 import { selectAllPages } from "../../lib/fetchAll"
 import Image from "../ui/SafeImage" // <Image> que nunca deja una foto rota
+import ArrowIcon from "../ui/ArrowIcon"
 import { useLanguage } from "../../context/LanguageContext"
 import { useClubText } from "../../lib/useClubText"
 import { textItems, useTranslatedTexts } from "../../lib/useTranslatedTexts"
@@ -35,6 +36,7 @@ import Icon from "../ui/Icon"
 import { toast } from "../ui/Toast"
 import { supabase } from "../../lib/supabase"
 import { addDaysYmd, nightDateMadrid } from "../../lib/homeEvents"
+import { daysUntil, sessionDow } from "../../lib/sessionDay"
 import { EVENTS_HIDDEN } from "../../lib/featureFlags"
 import { LIVE_STATUS_MAX_AGE_MS, type LiveStatus } from "../../lib/liveStatus"
 import { InlineEditText, InlineEditImage } from "../admin/InlineEdit"
@@ -126,6 +128,7 @@ export type LinkedEvent = {
   image: string | null
   date: string | null
   date_end: string | null
+  start_time?: string | null
   music: string | null
   price: string | null
   sold_out: boolean | null
@@ -232,7 +235,7 @@ export default function ClubPageContent({
     const since = addDaysYmd(nightDateMadrid(), -1)
     supabase
       .from("events")
-      .select("id, slug, title, image, date, date_end, music, price, sold_out")
+      .select("id, slug, title, image, date, date_end, start_time, music, price, sold_out")
       .eq("club_id", club.id)
       .eq("hidden", false)
       .or(`date_end.gte.${since},date.gte.${since}`)
@@ -603,13 +606,24 @@ export default function ClubPageContent({
           String(e.date).slice(0, 10) <= addDaysYmd(nightIso, LINKED_DAYS_AHEAD),
       )
     : []
+  // Los eventos van en su propia sección, «Próximos eventos», encima de las noches (17/12/2026: en Razzmatazz, con cuatro noches
+  // semanales, Los Zigarros quedaba escondido tras «Ver todas»).
+  const eventCards = upcomingEvents
+    .map((x) => ({ x, day: eventDay(x) }))
+    .sort((a, b) => a.day.localeCompare(b.day))
+  // En orden de calendario empezando por esta noche (17/12/2026: un jueves salían las sesiones de lunes a jueves y quedaban
+  // escondidas las de viernes, sábado y domingo). Cada sesión semanal cuenta en su próxima fecha y se mezcla con las noches de
+  // fecha; a igual día, primero la de fecha (es la especial). Las sesiones con un día que no se entiende, al final.
+  const todayDow = nightIso ? new Date(`${nightIso}T12:00:00`).getDay() : null
   const nightCards = [
-    ...(clubSessions || []).map((x: any) => ({ kind: "session" as const, x, day: "" })),
-    ...[
-      ...upcoming.map((x: any) => ({ kind: "night" as const, x, day: String(x.date).slice(0, 10) })),
-      ...upcomingEvents.map((x) => ({ kind: "event" as const, x, day: eventDay(x) })),
-    ].sort((a, b) => a.day.localeCompare(b.day)),
+    ...(clubSessions || []).map((x: any) => {
+      const dow = sessionDow(x.day_of_week)
+      const ahead = todayDow !== null && dow !== null ? daysUntil(dow, todayDow) : null
+      return { kind: "session" as const, x, day: ahead !== null && nightIso ? addDaysYmd(nightIso, ahead) : "9999-99-99", tonight: ahead === 0 }
+    }),
+    ...upcoming.map((x: any) => ({ kind: "night" as const, x, day: String(x.date).slice(0, 10), tonight: false })),
   ]
+  if (nightIso) nightCards.sort((a, b) => a.day.localeCompare(b.day) || (a.kind === b.kind ? 0 : a.kind === "night" ? -1 : 1))
   const shownNights = nightsOpen ? nightCards : nightCards.slice(0, 4)
   const nightLabel = (date: string) =>
     date === nightIso ? t("nav.tonight") : cap(new Date(`${date}T12:00:00`).toLocaleDateString(toDateLocale(locale), { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, ""))
@@ -956,6 +970,43 @@ export default function ClubPageContent({
             )}
           </CineSection>
 
+          {/* PRÓXIMOS EVENTOS (17/12/2026): conciertos y eventos vinculados a este local que empiezan en los próximos 30 días. Una fila
+              por evento, con su cartel, como en la agenda de Eventos. */}
+          {eventCards.length > 0 && (
+            <CineSection id="eventos" title={t("cine.eventsHere")}>
+              <ul className="space-y-2.5">
+                {eventCards.map(({ x, day }) => (
+                  <li key={`event-${x.id}`}>
+                    <NextLink href={`/event/${x.slug}`} className="cine-card group flex items-center gap-3.5 p-2.5 pr-4 transition hover:border-white/20">
+                      <span className="relative h-[92px] w-[70px] shrink-0 overflow-hidden rounded-[12px] bg-[#1d1338]">
+                        {x.image ? (
+                          <Image src={x.image} alt="" fill sizes="70px" className="object-cover" />
+                        ) : (
+                          <span className="grid h-full w-full place-items-center bg-[radial-gradient(90%_90%_at_70%_20%,#3a2413_0%,#1d1338_70%)]">
+                            <Icon name="ticket" className="h-6 w-6 text-white/40" />
+                          </span>
+                        )}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[13px] font-extrabold text-[#f5a54a]">
+                          {nightLabel(day)}
+                          {x.start_time ? ` · ${String(x.start_time).slice(0, 5)}` : ""}
+                        </span>
+                        <span className="mt-1 line-clamp-2 block text-[15px] font-extrabold leading-snug text-[#f6f4fa]">{x.title}</span>
+                        {(x.music || x.price) && <span className="mt-0.5 block truncate text-xs text-[#8f8a9f]">{[x.music, x.price].filter(Boolean).join(" · ")}</span>}
+                      </span>
+                      {x.sold_out ? (
+                        <span className="shrink-0 rounded-full bg-red-500/90 px-2 py-0.5 text-[11px] font-bold text-white">{t("event.soldOut")}</span>
+                      ) : (
+                        <ArrowIcon className="h-4 w-4 shrink-0 text-[#8f8a9f] transition-transform group-hover:translate-x-0.5 group-hover:text-[#f6f4fa] motion-reduce:transition-none" />
+                      )}
+                    </NextLink>
+                  </li>
+                ))}
+              </ul>
+            </CineSection>
+          )}
+
           {/* PRÓXIMAS NOCHES: las semanales y las de fecha, de hoy en adelante. */}
           <CineSection
             id="noches"
@@ -990,7 +1041,13 @@ export default function ClubPageContent({
                     <div className="p-3">
                       <p className="text-[11px] font-extrabold text-[#f5a54a]">
                         {card.kind === "session" ? (
-                          isAdmin ? <InlineEditText table="club_sessions" id={x.id} field="day_of_week" value={x.day_of_week} placeholder="Viernes" emptyLabel="día" /> : x.day_of_week || t("cine.weekly")
+                          isAdmin ? (
+                            <InlineEditText table="club_sessions" id={x.id} field="day_of_week" value={x.day_of_week} placeholder="Viernes" emptyLabel="día" />
+                          ) : card.tonight ? (
+                            t("nav.tonight")
+                          ) : (
+                            x.day_of_week || t("cine.weekly")
+                          )
                         ) : (
                           nightLabel(card.day)
                         )}
@@ -1004,8 +1061,8 @@ export default function ClubPageContent({
                 )
                 return (
                   <li key={`${card.kind}-${x.id}`} data-cine-item>
-                    {card.kind === "night" || card.kind === "event" ? (
-                      <NextLink href={card.kind === "event" ? `/event/${x.slug}` : `/club-event/${x.id}`} className="cine-card block h-full overflow-hidden transition hover:border-white/20">
+                    {card.kind === "night" ? (
+                      <NextLink href={`/club-event/${x.id}`} className="cine-card block h-full overflow-hidden transition hover:border-white/20">
                         {body}
                       </NextLink>
                     ) : (

@@ -2870,6 +2870,7 @@
     "todayShort": "Today",
     "nearbySub": "The closest ones to the venue, on foot",
     "weekHours": "Opening hours this week",
-    "todayHours": "Today's hours"
+    "todayHours": "Today's hours",
+    "eventsHere": "Upcoming events"
   }
 }
