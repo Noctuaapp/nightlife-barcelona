@@ -7,6 +7,7 @@ import { fetchAllPages } from "../../lib/fetchAll"
 import { addDaysYmd, nightDateMadrid } from "../../lib/homeEvents"
 import { touchCache } from "../../lib/touchCache"
 import { INTL_LANGS } from "../../lib/intl/lang"
+import { createSlug } from "../../lib/slug"
 import { toast } from "../ui/Toast"
 import { BTN_GHOST, BTN_PRIMARY } from "./ui"
 
@@ -51,7 +52,7 @@ export default function EventClubSuggestions() {
       const same = e.club_name ? byName.get(fold(e.club_name)) : undefined
       // Dos locales con el mismo nombre: no se propone ninguno (se vincula a mano desde el evento).
       if (same && same.length === 1) {
-        found.push({ eventId: e.id, title: e.title, date: e.date, slug: e.slug, venue: e.club_name as string, clubId: same[0].id, clubName: same[0].name, clubSlug: same[0].slug })
+        found.push({ eventId: e.id, title: e.title, date: e.date, slug: e.slug, venue: e.club_name as string, clubId: same[0].id, clubName: same[0].name, clubSlug: same[0].slug || createSlug(same[0].name) })
       }
     }
     setRows(found)

@@ -598,7 +598,8 @@
     "calendarIcs": "Apple, Outlook and others (.ics)",
     "countdownToday": "It's today",
     "countdownTomorrow": "Tomorrow",
-    "countdownDays": "In {n} days"
+    "countdownDays": "In {n} days",
+    "venueCardCta": "See the venue page"
   },
   "map": {
     "legendOpen": "Open",

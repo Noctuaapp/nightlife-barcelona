@@ -598,7 +598,8 @@
     "calendarIcs": "Apple, Outlook en andere (.ics)",
     "countdownToday": "Het is vandaag",
     "countdownTomorrow": "Morgen",
-    "countdownDays": "Over {n} dagen"
+    "countdownDays": "Over {n} dagen",
+    "venueCardCta": "Bekijk de pagina van de zaak"
   },
   "map": {
     "walkingSuffix": "min lopen",

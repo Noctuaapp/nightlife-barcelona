@@ -79,6 +79,7 @@ export function CineEventPass({
   primary,
   extras,
   extrasWide,
+  social,
   note,
   admin,
   onSelect,
@@ -96,6 +97,9 @@ export function CineEventPass({
   extras: ReactNode
   /** Los mismos, como casillas con nombre, en el ordenador. */
   extrasWide: ReactNode
+  /** «Guardar» y «Compartir» (17/12/2026), debajo de los botones en el móvil y en el ordenador, como en la ficha del local.
+   *  Antes «Compartir» iba sobre la foto de portada y no se veía. */
+  social?: ReactNode
   note: string | null
   admin?: ReactNode
   onSelect?: (tier: CineTier) => void
@@ -150,19 +154,23 @@ export function CineEventPass({
                 {tiers.map((x) => {
                   const on = selectable && x.key === selectedKey
                   const canPick = selectable && !!x.href && !x.soldOut
+                  // Un precio de verdad («35€», «Gratis», «20–45 €») va grande a la derecha. Un texto largo («Consultar en
+                  // Ticketmaster») va debajo del nombre, en pequeño (17/12/2026: a la derecha se montaba encima de «Entrada»).
+                  const longPrice = !!x.price && x.price.trim().length > 14
                   const body = (
                     <>
                       {selectable && (
                         <span aria-hidden="true" className={`h-[18px] w-[18px] shrink-0 rounded-full border-2 ${on ? "border-[6px] border-[#f5a54a]" : "border-white/25"}`} />
                       )}
                       <span className="min-w-0 flex-1">
-                        <span className={`block text-[15px] font-bold ${x.soldOut ? "line-through" : ""}`}>{x.name}</span>
+                        <span className={`block break-words text-[15px] font-bold ${x.soldOut ? "line-through" : ""}`}>{x.name}</span>
                         {x.detail && <span className={`mt-0.5 block text-xs ${on ? "text-[#d9bf9a]" : "text-[#8f8a9f]"}`}>{x.detail}</span>}
+                        {longPrice && !x.soldOut && <span className="mt-0.5 block break-words text-[13px] font-semibold text-[#d8d4e2]">{x.price}</span>}
                       </span>
                       {x.soldOut ? (
                         <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-extrabold">{soldOutLabel}</span>
                       ) : (
-                        x.price && <span className="font-display shrink-0 text-[17px] font-semibold tabular-nums">{x.price}</span>
+                        x.price && !longPrice && <span className="font-display max-w-[55%] shrink-0 text-right text-[17px] font-semibold leading-tight tabular-nums">{x.price}</span>
                       )}
                     </>
                   )
@@ -221,8 +229,10 @@ export function CineEventPass({
               {action.label}
             </>,
           )}
-        <div className="mt-2.5 grid grid-cols-3 gap-2">{extrasWide}</div>
+        {/* Tantas columnas como casillas haya (calendario, cómo llegar…): sin huecos vacíos. */}
+        <div className="mt-2.5 grid auto-cols-fr grid-flow-col gap-2 empty:hidden">{extrasWide}</div>
       </div>
+      {social && <div className="mt-2.5 grid grid-cols-2 gap-2">{social}</div>}
       {note && <p className="mt-3 text-center text-xs text-[#8f8a9f]">{note}</p>}
     </div>
   )

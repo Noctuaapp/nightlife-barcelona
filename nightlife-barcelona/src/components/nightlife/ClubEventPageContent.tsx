@@ -259,18 +259,8 @@ export default function ClubEventPageContent({
             )}
           </>
         }
-        actions={
-          <>
-            <button type="button" onClick={share} aria-label={t("clubPage.share")} className="cine-glass flex h-11 w-11 items-center justify-center gap-2 rounded-full text-[#f6f4fa] lg:w-auto lg:px-4 lg:text-sm lg:font-bold">
-              <Icon name="share" className="h-5 w-5" />
-              {/* En el ordenador, con su nombre (13/12/2026): el icono solo, arriba a la derecha, no se entendía qué era. */}
-              <span className="hidden lg:inline">{t("clubPage.share")}</span>
-            </button>
-            <span className="lg:hidden">
-              <FavoriteButton itemType="club_event" itemId={clubEvent.id} variant="glass" />
-            </span>
-          </>
-        }
+        // «Compartir» y «Guardar» ya no van sobre la foto (17/12/2026): están en el pase, como en la ficha del local.
+        actions={null}
         adminImage={<InlineEditImage table="club_events" id={clubEvent.id} field="image" bucket="event-images" label="Cambiar foto" className="!left-4 !right-auto !top-4 lg:!left-auto lg:!right-10 lg:!top-20" />}
       />
 
@@ -290,19 +280,26 @@ export default function ClubEventPageContent({
             extras={
               <>
                 {!past && <AddToCalendar variant="icon" event={calEvent} onPick={(target) => trackClick("calendar_click", { target })} />}
-                <FavoriteButton itemType="club_event" itemId={clubEvent.id} variant="cineIcon" />
               </>
             }
             extrasWide={
               <>
                 {!past && <AddToCalendar variant="tile" event={calEvent} onPick={(target) => trackClick("calendar_click", { target })} />}
-                <FavoriteButton itemType="club_event" itemId={clubEvent.id} variant="cineTile" />
                 {clubHref && (
                   <Link href={clubHref} className="cine-ghost flex h-16 min-w-0 flex-col items-center justify-center gap-[5px] px-1 text-xs font-extrabold">
                     <Icon name="pin" className="h-5 w-5" />
                     <span className="max-w-full truncate">{t("clubEvent.seeClub")}</span>
                   </Link>
                 )}
+              </>
+            }
+            social={
+              <>
+                <FavoriteButton itemType="club_event" itemId={clubEvent.id} variant="cineRow" />
+                <button type="button" onClick={share} className="cine-ghost flex h-12 min-w-0 items-center justify-center gap-2 px-3 text-sm font-extrabold">
+                  <Icon name="share" className="h-5 w-5 shrink-0" />
+                  <span className="truncate">{t("clubPage.share")}</span>
+                </button>
               </>
             }
             note={buyAction(firstBuyable) ? t("cine.buyNote") : null}

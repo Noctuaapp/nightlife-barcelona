@@ -480,8 +480,12 @@ export default function AdminEventsPage() {
 
   // Fichas de los locales vinculados (17/12/2026): «Próximas noches» enseña sus eventos.
   const touchLinkedClubs = (ids: (number | null | undefined)[]) => {
+    // Sin slug guardado, la dirección de la ficha sale del nombre (como en lib/slugLookup).
     const slugs = Array.from(new Set(ids.filter((v): v is number => v != null)))
-      .map((cid) => clubOptions.find((c) => c.id === cid)?.slug)
+      .map((cid) => {
+        const c = clubOptions.find((o) => o.id === cid)
+        return c ? c.slug || createSlug(c.name) : null
+      })
       .filter((v): v is string => !!v)
     for (const slug of slugs) touchCache([`/clubs/${slug}`, ...INTL_LANGS.map((l) => `/${l}/clubs/${slug}`)])
   }

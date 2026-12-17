@@ -34,6 +34,8 @@ import Stars from "./club/Stars"
 import Icon from "../ui/Icon"
 import { toast } from "../ui/Toast"
 import { supabase } from "../../lib/supabase"
+import { addDaysYmd, nightDateMadrid } from "../../lib/homeEvents"
+import { EVENTS_HIDDEN } from "../../lib/featureFlags"
 import { LIVE_STATUS_MAX_AGE_MS, type LiveStatus } from "../../lib/liveStatus"
 import { InlineEditText, InlineEditImage } from "../admin/InlineEdit"
 import { useCanEdit, useIsOwnerOnly } from "../admin/EditAccess"
@@ -220,6 +222,29 @@ export default function ClubPageContent({
   const [now, setNow] = useState<number | null>(null)
   // La noche en curso («2026-12-11»; hasta las 06:00 sigue siendo la de ayer) y la hora de Madrid en minutos: solo en el navegador.
   const [nightIso, setNightIso] = useState<string | null>(null)
+  // Eventos vinculados, al momento (17/12/2026: «si voy a la Sala Apolo no me aparece el evento»). La ficha se guarda 7 días,
+  // así que la lista que trae (linkedEvents) puede ser vieja: al abrirla se vuelven a pedir, y un evento recién vinculado o que
+  // entra en el plazo de un mes sale solo, sin esperar a que la ficha se regenere. Es una consulta pequeña (como mucho 24 filas).
+  const [freshLinked, setFreshLinked] = useState<LinkedEvent[] | null>(null)
+  useEffect(() => {
+    if (EVENTS_HIDDEN) return
+    let alive = true
+    const since = addDaysYmd(nightDateMadrid(), -1)
+    supabase
+      .from("events")
+      .select("id, slug, title, image, date, date_end, music, price, sold_out")
+      .eq("club_id", club.id)
+      .eq("hidden", false)
+      .or(`date_end.gte.${since},date.gte.${since}`)
+      .order("date", { ascending: true })
+      .limit(24)
+      .then(({ data, error }) => {
+        if (alive && !error) setFreshLinked((data || []) as LinkedEvent[])
+      })
+    return () => {
+      alive = false
+    }
+  }, [club.id])
   const [clockMin, setClockMin] = useState<number | null>(null)
   const [nightsOpen, setNightsOpen] = useState(false)
 
@@ -562,13 +587,21 @@ export default function ClubPageContent({
         .filter((e: any) => e?.date && String(e.date).slice(0, 10) >= nightIso)
         .sort((a: any, b: any) => String(a.date).localeCompare(String(b.date)))
     : []
-  // Eventos del local (17/12/2026): de hoy en adelante, y los de varios días que siguen en marcha (salen como «Hoy»).
+  // Eventos del local (17/12/2026): los que empiezan en los próximos 30 días (antes no: Jordi quiere que salgan con un mes de
+  // antelación) y los de varios días que siguen en marcha (salen como «Hoy»).
   const eventDay = (e: LinkedEvent) => {
     const start = String(e?.date || "").slice(0, 10)
     return nightIso && start < nightIso ? nightIso : start
   }
+  const LINKED_DAYS_AHEAD = 30
   const upcomingEvents = nightIso
-    ? (linkedEvents || []).filter((e) => e?.slug && e?.date && (String(e.date_end || e.date).slice(0, 10) >= nightIso))
+    ? (freshLinked ?? linkedEvents ?? []).filter(
+        (e) =>
+          e?.slug &&
+          e?.date &&
+          String(e.date_end || e.date).slice(0, 10) >= nightIso &&
+          String(e.date).slice(0, 10) <= addDaysYmd(nightIso, LINKED_DAYS_AHEAD),
+      )
     : []
   const nightCards = [
     ...(clubSessions || []).map((x: any) => ({ kind: "session" as const, x, day: "" })),

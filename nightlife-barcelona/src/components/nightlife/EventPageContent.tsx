@@ -3,6 +3,7 @@
 import { useDockLift } from "../../lib/useDockLift"
 import { useEffect, useState } from "react"
 import Image from "../ui/SafeImage" // <Image> que nunca deja una foto rota
+import ArrowIcon from "../ui/ArrowIcon"
 import { track } from "../../lib/track"
 import { outboundHost } from "../../lib/outbound"
 import FavoriteButton from "../favorites/FavoriteButton"
@@ -90,18 +91,21 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
     setDaysLeft(Math.round((dateOnly(event.date).getTime() - noon.getTime()) / 86_400_000))
   }, [event.date])
   // El local donde es (05/12/2026): si el evento está ligado a un club de Noctua, su nombre lleva a su ficha.
-  const [clubHref, setClubHref] = useState<string | null>(null)
+  // 17/12/2026 («el enlace al club es poco visual»): también su foto y su barrio, para enseñarlo como una tarjeta del local.
+  const [venueClub, setVenueClub] = useState<{ href: string; name: string; image: string | null; area: string | null } | null>(null)
+  const clubHref = venueClub?.href || null
   useEffect(() => {
     if (!event.club_id) return
     let alive = true
     supabase
       .from("clubs")
-      .select("slug, hidden")
+      .select("slug, hidden, name, image, neighborhood")
       .eq("id", event.club_id)
       .maybeSingle()
       .then(({ data }) => {
-        const row = data as { slug?: string | null; hidden?: boolean | null } | null
-        if (alive && row?.slug && !row.hidden) setClubHref(`/clubs/${row.slug}`)
+        const row = data as { slug?: string | null; hidden?: boolean | null; name?: string | null; image?: string | null; neighborhood?: string | null } | null
+        if (alive && row?.slug && !row.hidden)
+          setVenueClub({ href: `/clubs/${row.slug}`, name: row.name || "", image: row.image || null, area: row.neighborhood || null })
       })
     return () => {
       alive = false
@@ -257,8 +261,13 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
             <span className="flex min-w-0 items-center gap-1.5 font-bold">
               <Icon name="pin" className="h-[15px] w-[15px] shrink-0 text-[#f5a54a]" />
               {clubHref ? (
-                <a href={clubHref} className="truncate underline decoration-white/25 underline-offset-4 hover:decoration-white">
-                  {venue}
+                // Con ficha en Noctua (17/12/2026): un botón que se ve que se puede tocar, no un subrayado.
+                <a
+                  href={clubHref}
+                  className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-[#f5a54a]/35 bg-[#f5a54a]/10 py-1 pl-2.5 pr-2 text-[#f6f4fa] transition hover:border-[#f5a54a]/70 hover:bg-[#f5a54a]/20"
+                >
+                  <span className="truncate">{venue}</span>
+                  <ArrowIcon className="h-3.5 w-3.5 shrink-0 text-[#f5a54a]" />
                 </a>
               ) : (
                 <span className="truncate">{venue}</span>
@@ -277,18 +286,8 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
             )}
           </>
         }
-        actions={
-          <>
-            <button type="button" onClick={shareEvent} aria-label={t("clubPage.share")} className="cine-glass flex h-11 w-11 items-center justify-center gap-2 rounded-full text-[#f6f4fa] lg:w-auto lg:px-4 lg:text-sm lg:font-bold">
-              <Icon name="share" className="h-5 w-5" />
-              {/* En el ordenador, con su nombre (13/12/2026): el icono solo, arriba a la derecha, no se entendía qué era. */}
-              <span className="hidden lg:inline">{t("clubPage.share")}</span>
-            </button>
-            <span className="lg:hidden">
-              <FavoriteButton itemType="event" itemId={event.id} variant="glass" />
-            </span>
-          </>
-        }
+        // «Compartir» y «Guardar» ya no van sobre la foto (17/12/2026): están en el pase, como en la ficha del local.
+        actions={null}
         adminImage={<InlineEditImage table="events" id={event.id} field="image" bucket="event-images" label="Cambiar foto" className="!left-4 !right-auto !top-4 lg:!left-auto lg:!right-10 lg:!top-20" />}
       />
 
@@ -314,7 +313,6 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
                     onPick={(target) => trackClick("calendar_click", { target })}
                   />
                 )}
-                <FavoriteButton itemType="event" itemId={event.id} variant="cineIcon" />
               </>
             }
             extrasWide={
@@ -326,13 +324,21 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
                     onPick={(target) => trackClick("calendar_click", { target })}
                   />
                 )}
-                <FavoriteButton itemType="event" itemId={event.id} variant="cineTile" />
                 {routeAction && (buyAction(firstBuyable) ? (
                   <a href={routeAction.href} target="_blank" rel="noopener noreferrer" onClick={routeAction.onClick} className="cine-ghost flex h-16 min-w-0 flex-col items-center justify-center gap-[5px] px-1 text-xs font-extrabold">
                     <Icon name="navigate" className="h-5 w-5" />
                     <span className="max-w-full truncate">{routeAction.label}</span>
                   </a>
                 ) : null)}
+              </>
+            }
+            social={
+              <>
+                <FavoriteButton itemType="event" itemId={event.id} variant="cineRow" />
+                <button type="button" onClick={shareEvent} className="cine-ghost flex h-12 min-w-0 items-center justify-center gap-2 px-3 text-sm font-extrabold">
+                  <Icon name="share" className="h-5 w-5 shrink-0" />
+                  <span className="truncate">{t("clubPage.share")}</span>
+                </button>
               </>
             }
             note={buyAction(firstBuyable) ? t("cine.buyNote") : null}
@@ -399,20 +405,38 @@ export default function EventPageContent({ event, tickets, sessions }: { event: 
           {(hasCoords || event.address) && (
             <CineSection id="llegar" title={t("cine.whereBack")}>
               <div className="cine-card overflow-hidden">
-                <div className="flex items-center gap-3 px-4 py-3.5 lg:px-5">
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[#1a1724] text-[#f5a54a]">
-                    <Icon name="pin" className="h-5 w-5" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="font-display block truncate text-[17px] font-semibold">{venue}</span>
-                    {event.address && event.address !== venue && <span className="mt-0.5 block truncate text-xs text-[#8f8a9f]">{event.address}</span>}
-                  </span>
-                  {clubHref && (
-                    <a href={clubHref} className="cine-ghost shrink-0 px-3 py-2 text-xs font-extrabold">
-                      {t("clubEvent.seeClub")}
-                    </a>
-                  )}
-                </div>
+                {venueClub ? (
+                  // El local con ficha en Noctua (17/12/2026): su foto, nombre y barrio, y toda la tarjeta lleva a su ficha.
+                  <a href={venueClub.href} className="group flex items-center gap-3.5 px-4 py-3.5 transition hover:bg-white/[0.03] lg:px-5">
+                    <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-[16px] bg-[#1a1724]">
+                      {venueClub.image ? (
+                        <Image src={venueClub.image} alt="" fill sizes="64px" className="object-cover" />
+                      ) : (
+                        <span className="grid h-full w-full place-items-center text-[#f5a54a]">
+                          <Icon name="pin" className="h-6 w-6" />
+                        </span>
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="font-display block truncate text-[17px] font-semibold">{venueClub.name || venue}</span>
+                      <span className="mt-0.5 block truncate text-xs text-[#8f8a9f]">{[venueClub.area, event.address].filter(Boolean).join(" · ")}</span>
+                      <span className="mt-1.5 inline-flex items-center gap-1.5 text-[13px] font-extrabold text-[#f5a54a]">
+                        {t("event.venueCardCta")}
+                        <ArrowIcon className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                      </span>
+                    </span>
+                  </a>
+                ) : (
+                  <div className="flex items-center gap-3 px-4 py-3.5 lg:px-5">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[#1a1724] text-[#f5a54a]">
+                      <Icon name="pin" className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="font-display block truncate text-[17px] font-semibold">{venue}</span>
+                      {event.address && event.address !== venue && <span className="mt-0.5 block truncate text-xs text-[#8f8a9f]">{event.address}</span>}
+                    </span>
+                  </div>
+                )}
                 {hasCoords && (
                   <a href={directionsUrl || undefined} target="_blank" rel="noopener noreferrer" onClick={() => trackClick("directions_click")} className="relative block h-[170px] overflow-hidden bg-[#100e17] lg:h-[220px]" aria-label={t("clubPage.openRoute")}>
                     <div className="pointer-events-none absolute inset-0 [&>div]:!h-full [&>div]:!min-h-0 [&>div]:!rounded-none">

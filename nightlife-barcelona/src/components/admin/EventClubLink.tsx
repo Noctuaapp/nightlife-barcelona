@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react"
 import { Link2, X } from "lucide-react"
+import { createSlug } from "../../lib/slug"
 
 // Ficha del local de un evento (17/12/2026). Con el evento vinculado a un local de Noctua, la ficha del evento enlaza a la del
 // local y el evento sale en «Próximas noches» de la ficha del local. Se vincula a mano: nada se etiqueta solo. Si lo escrito en
@@ -42,8 +43,8 @@ export default function EventClubLink({
         <span className="min-w-0 flex-1 truncate text-sm font-bold text-white">
           {linked ? linked.name : `Local n.º ${clubId} (oculto o de otra ciudad)`}
         </span>
-        {linked?.slug && (
-          <a href={`/clubs/${linked.slug}`} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs font-bold text-zinc-300 hover:text-white">
+        {linked && (
+          <a href={`/clubs/${linked.slug || createSlug(linked.name)}`} target="_blank" rel="noopener noreferrer" className="shrink-0 text-xs font-bold text-zinc-300 hover:text-white">
             Ver ficha
           </a>
         )}

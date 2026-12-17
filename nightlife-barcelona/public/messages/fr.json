@@ -598,7 +598,8 @@
     "calendarIcs": "Apple, Outlook et autres (.ics)",
     "countdownToday": "C'est aujourd'hui",
     "countdownTomorrow": "Demain",
-    "countdownDays": "Dans {n} jours"
+    "countdownDays": "Dans {n} jours",
+    "venueCardCta": "Voir la fiche du lieu"
   },
   "map": {
     "walkingSuffix": "min à pied",

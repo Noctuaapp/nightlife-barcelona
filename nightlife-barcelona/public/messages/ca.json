@@ -598,7 +598,8 @@
     "calendarIcs": "Apple, Outlook i altres (.ics)",
     "countdownToday": "És avui",
     "countdownTomorrow": "Demà",
-    "countdownDays": "D'aquí a {n} dies"
+    "countdownDays": "D'aquí a {n} dies",
+    "venueCardCta": "Veure la fitxa del local"
   },
   "map": {
     "legendOpen": "Obert",
