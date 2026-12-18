@@ -1104,27 +1104,25 @@ export default function ClubPageContent({
                 ]
                 if (isOpen) {
                   // Diseño de pase (17/12/2026, «la ficha desplegable se ve pobre»): el mismo lenguaje que el pase de entradas de los
-                  // eventos. A la izquierda, el día en un resguardo blanco; a la derecha, el nombre, el horario y la entrada; una línea
-                  // perforada; y debajo la descripción, la música y el dress code, las salas con sus DJs y el botón de entradas.
-                  const dow = sessionDow(x.day_of_week)
-                  const stubDay = dow !== null ? cap(new Date(2026, 0, 4 + dow, 12).toLocaleDateString(toDateLocale(locale), { weekday: "short" }).replace(/\./g, "")) : null
+                  // eventos. Arriba, el día en ámbar, el nombre, el horario y la entrada; una línea perforada; y debajo la descripción, la
+                  // música y el dress code, las salas con sus DJs y el botón de entradas. 18/12/2026: sin el recuadro blanco del día
+                  // («se ve feo»): el día va como una línea en ámbar encima del nombre.
+                  const dayLine = card.tonight
+                    ? [t("nav.tonight"), x.day_of_week].filter(Boolean).join(" · ")
+                    : [x.day_of_week, t("cine.weekly")].filter(Boolean).join(" · ")
                   const hours = x.start_time && x.end_time ? `${x.start_time} → ${x.end_time}` : x.start_time ? t("cine.sessionFrom").replace("{time}", x.start_time) : x.end_time ? `→ ${x.end_time}` : null
                   const ACCENTS = ["#f5a54a", "#9b7bff", "#ff6fae", "#45d0c1"]
                   items.push(
                     <li key={`detalle-${x.id}`} id={`sesion-${x.id}`} className="ses-open col-span-2 lg:col-span-3">
                       <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[rgba(23,20,32,0.92)] p-5 shadow-[0_24px_50px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.08)] lg:p-6">
                         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_80%_at_100%_0%,rgba(245,165,74,0.16)_0%,rgba(245,165,74,0)_70%),radial-gradient(50%_70%_at_0%_100%,rgba(106,70,245,0.14)_0%,rgba(106,70,245,0)_70%)]" />
-                        <div className="relative flex items-center gap-4">
-                          <div className="w-[74px] shrink-0 rounded-[18px] bg-[#f6f4fa] px-1 py-2.5 text-center text-[#08070d]">
-                            {stubDay ? (
-                              <p className="font-display text-[26px] font-bold leading-none">{stubDay}</p>
-                            ) : (
-                              <Icon name="calendar" className="mx-auto h-7 w-7" />
-                            )}
-                            <p className="mt-1.5 text-[10px] font-extrabold leading-tight text-[#6a46f5]">{card.tonight ? t("nav.tonight") : t("cine.weekly")}</p>
-                          </div>
+                        <div className="relative flex items-start gap-4">
                           <div className="min-w-0 flex-1">
-                            <p className="font-display text-xl font-semibold leading-tight text-[#f6f4fa] lg:text-[22px]">{x.name}</p>
+                            <p className="inline-flex items-center gap-2 text-[13px] font-extrabold text-[#f5a54a]">
+                              <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full bg-[#f5a54a] ${card.tonight ? "live-dot" : ""}`} />
+                              {dayLine}
+                            </p>
+                            <p className="font-display mt-1.5 text-[22px] font-semibold leading-tight text-[#f6f4fa] lg:text-[26px]">{x.name}</p>
                             {(hours || x.price) && (
                               <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-[#d8d4e2]">
                                 {hours && (

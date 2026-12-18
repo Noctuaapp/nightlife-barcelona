@@ -178,6 +178,7 @@ export default function AdminVisitsPage() {
   const range: AdminRange = custom ?? { from: madridDaysAgo(days - 1), to: today }
   const [data, setData] = useState<Data | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
   // Ciudad del admin (15/11/2026): las visitas son de Barcelona o de Madrid. cityReady = false: el SQL 104 aún no está puesto.
   const [city] = useAdminCity()
   const [cityMissing, setCityMissing] = useState(false)
@@ -206,17 +207,31 @@ export default function AdminVisitsPage() {
     setData(null)
     setError(null)
     setCityMissing(false)
-    rpcByCity<Data>(supabase, "admin_sessions", { p_from: range.from, p_to: range.to, p_limit: 400 }, city).then(({ data, error, cityReady }) => {
-      if (!current) return
-      setCityReady(cityReady)
-      if (error) {
-        setError(error.message || "error")
-        setCityMissing(isCitySqlMissing(error))
-      } else setData(data)
-    })
+    // 18/12/2026: antes salía «Falta ejecutar el SQL 44» por un fallo de un momento y luego se iba solo. El «no encuentro la
+    // función» de justo después de ejecutar un SQL ya lo reintenta rpcByCity (lib/adminRpc.ts); aquí se reintentan, dos veces, los
+    // cortes de red. Y el aviso lleva un botón de «Reintentar».
+    const load = async () => {
+      for (let attempt = 0; ; attempt++) {
+        const { data, error, cityReady } = await rpcByCity<Data>(supabase, "admin_sessions", { p_from: range.from, p_to: range.to, p_limit: 400 }, city)
+        if (!current) return
+        const transient = !!error && /failed to fetch|network|timeout|load failed/i.test(error.message || "")
+        if (error && transient && attempt < 2) {
+          await new Promise((r) => setTimeout(r, attempt === 0 ? 1500 : 4000))
+          if (!current) return
+          continue
+        }
+        setCityReady(cityReady)
+        if (error) {
+          setError(error.message || "error")
+          setCityMissing(isCitySqlMissing(error))
+        } else setData(data)
+        return
+      }
+    }
+    void load()
     return () => { current = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [checking, range.from, range.to, city])
+  }, [checking, range.from, range.to, city, reloadKey])
 
   // Nombres reales de las fichas (vienen en los eventos page_view).
   const names = useMemo(() => {
@@ -364,6 +379,15 @@ export default function AdminVisitsPage() {
             : /no autorizado/i.test(error)
               ? "Esta pantalla solo la puede ver la cuenta de administrador."
               : `No se pudieron cargar las visitas (${error}). Vuelve a intentarlo en un momento.`}
+          {!cityMissing && !/no autorizado/i.test(error) && (
+            <button
+              type="button"
+              onClick={() => setReloadKey((k) => k + 1)}
+              className="mt-3 block rounded-full border border-warn/50 px-4 py-2 text-xs font-bold text-warn transition hover:bg-warn/15"
+            >
+              Reintentar
+            </button>
+          )}
         </div>
       )}
 

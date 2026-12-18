@@ -42,7 +42,9 @@ export function CineHero({
         </filter>
         <rect width="100%" height="100%" filter="url(#cine-grain-ev)" />
       </svg>
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(8,7,13,0.55)_0%,rgba(8,7,13,0)_22%,rgba(8,7,13,0)_40%,rgba(8,7,13,0.88)_76%,#08070d_100%)] lg:bg-[linear-gradient(180deg,rgba(8,7,13,0.35)_0%,rgba(8,7,13,0)_25%,rgba(8,7,13,0)_45%,rgba(8,7,13,0.88)_82%,#08070d_100%),linear-gradient(90deg,rgba(8,7,13,0.55)_0%,rgba(8,7,13,0)_55%)]" />
+      {/* Velo más oscuro donde va el texto (18/12/2026: en carteles con letras, como el de The Halo Effect, el título y la fecha
+          no se leían). */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(8,7,13,0.55)_0%,rgba(8,7,13,0)_16%,rgba(8,7,13,0.25)_30%,rgba(8,7,13,0.78)_50%,rgba(8,7,13,0.93)_70%,#08070d_100%)] lg:bg-[linear-gradient(180deg,rgba(8,7,13,0.35)_0%,rgba(8,7,13,0)_22%,rgba(8,7,13,0.2)_38%,rgba(8,7,13,0.85)_68%,#08070d_100%),linear-gradient(90deg,rgba(8,7,13,0.8)_0%,rgba(8,7,13,0.35)_45%,rgba(8,7,13,0)_70%)]" />
       <div className="pointer-events-none relative mx-auto flex h-full max-w-[1280px] flex-col px-4 lg:px-10">
         <div className="pointer-events-auto flex justify-end gap-2.5 pt-4 lg:pt-6">{actions}</div>
         <div className="mt-auto pb-[76px] lg:max-w-[760px] lg:pb-[72px]">
@@ -52,14 +54,14 @@ export function CineHero({
               <strong className="text-[#f6f4fa]">{status.text}</strong>
             </p>
           )}
-          <p className="pointer-events-auto text-[13px] font-bold text-[#c9bcff] lg:text-[15px]">{line}</p>
+          <p className="pointer-events-auto text-[13px] font-bold text-[#d9cfff] [text-shadow:0_1px_2px_rgba(0,0,0,0.9),0_0_18px_rgba(0,0,0,0.85)] lg:text-[15px]">{line}</p>
           <h1
             style={nameVars(titleText) as CSSProperties}
-            className="font-display cine-name pointer-events-auto mt-1.5 font-bold leading-[0.95] tracking-[-0.025em] text-[#f6f4fa] [text-shadow:0_10px_40px_rgba(0,0,0,0.5)] lg:mt-2 lg:leading-[0.92]"
+            className="font-display cine-name pointer-events-auto mt-1.5 font-bold leading-[0.95] tracking-[-0.025em] text-[#f6f4fa] [text-shadow:0_2px_4px_rgba(0,0,0,0.6),0_8px_36px_rgba(0,0,0,0.85)] lg:mt-2 lg:leading-[0.92]"
           >
             {title}
           </h1>
-          <div className="pointer-events-auto mt-3.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[13px] text-[#d8d4e2] lg:mt-[18px] lg:text-[15px]">{meta}</div>
+          <div className="pointer-events-auto mt-3.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[13px] text-[#e4e0ec] [text-shadow:0_1px_2px_rgba(0,0,0,0.9)] lg:mt-[18px] lg:text-[15px]">{meta}</div>
         </div>
       </div>
       {adminImage}

@@ -16,7 +16,9 @@ export function nameVars(text: string, extra = 0): Record<string, string | numbe
   const len = String(text || "").trim().length
   return {
     "--nm": nameEm(text, extra),
-    "--nmax-m": len > 32 ? "2.4rem" : len > 20 ? "3rem" : "4rem",
-    "--nmax-d": len > 32 ? "4.5rem" : len > 20 ? "5.75rem" : "7.5rem",
+    // 18/12/2026: dos escalones más para los títulos muy largos («The Halo Effect + Lacuna Coil + Omnium Gatherum – European
+    // Tour 2027» ocupaba seis líneas y tapaba media portada).
+    "--nmax-m": len > 64 ? "1.75rem" : len > 44 ? "2rem" : len > 32 ? "2.4rem" : len > 20 ? "3rem" : "4rem",
+    "--nmax-d": len > 64 ? "3.25rem" : len > 44 ? "3.75rem" : len > 32 ? "4.5rem" : len > 20 ? "5.75rem" : "7.5rem",
   }
 }

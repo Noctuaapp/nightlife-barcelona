@@ -7,7 +7,7 @@ import { EXTRA_FEATURES, CLOSED_FIELD, extrasFromRow } from "../../lib/extraFeat
 import AdminShell from "../../components/admin/AdminShell"
 import { BTN_DANGER, BTN_GHOST, BTN_GHOST_SM, BTN_PRIMARY, FilterChip, Segmented, StatTile, Tag } from "../../components/admin/ui"
 import { EditSheet, Field, FieldGrid, FormSection, SearchBox, SheetTabs, ShowMore, SplitView, SwitchRow, Thumb } from "../../components/admin/editor"
-import { BadgeCheck, ExternalLink, Eye, EyeOff, Flame, Layers, Plus, Trash2, Upload, Wine, X } from "lucide-react"
+import { BadgeCheck, ExternalLink, Eye, EyeOff, Flame, Layers, Plus, Trash2, Undo2, Upload, Wine, X } from "lucide-react"
 import { ADMIN_EMAIL } from "../../lib/admin"
 import { toast } from "../../components/ui/Toast"
 import CoordsField from "../../components/admin/CoordsField"
@@ -28,6 +28,8 @@ type Club = {
   id: number
   name: string
   slug?: string | null
+  /** En la papelera desde esta fecha (supabase/175). Vacío: no está en la papelera. */
+  deleted_at?: string | null
   neighborhood: string
   address?: string
   phone?: string | null
@@ -289,7 +291,14 @@ export default function AdminPage() {
   // menú. Todo lo de esta pantalla (lista, contadores, «Mostrar/Ocultar todos», etiquetas en bloque) trabaja con `clubs`.
   const [city, setCity] = useAdminCity()
   const [allClubs, setClubs] = useState<Club[]>([])
-  const clubs = useMemo(() => rowsOfCity(allClubs, city), [allClubs, city])
+  // Papelera (18/12/2026, supabase/175): lo eliminado se queda en la base con deleted_at y sale solo en el filtro «Papelera».
+  // `clubs` (la lista, los contadores, las acciones en bloque) es lo que NO está en la papelera.
+  const cityRows = useMemo(() => rowsOfCity(allClubs, city), [allClubs, city])
+  const clubs = useMemo(() => cityRows.filter((c) => !c.deleted_at), [cityRows])
+  const trash = useMemo(
+    () => cityRows.filter((c) => !!c.deleted_at).sort((a, b) => String(b.deleted_at).localeCompare(String(a.deleted_at))),
+    [cityRows]
+  )
   const cityName = CITIES[city].name
   const [loading, setLoading] = useState(true)
   const [checkingAdmin, setCheckingAdmin] = useState(true)
@@ -345,23 +354,65 @@ export default function AdminPage() {
     touchCache(withSitemap(clubPaths(club.slug || createSlug(club.name))))
   }
 
-  const deleteClub = async (id: number): Promise<boolean> => {
-    if (!confirm("¿Seguro que quieres eliminar este club?")) return false
-    // El slug hace falta para avisar a Next qué ficha pública invalidar — una vez borrado el club
-    // ya no se puede volver a pedir, así que se guarda antes de borrar.
-    const gone = clubs.find((c) => c.id === id)
-    const slug = gone?.slug || (gone ? createSlug(gone.name) : null)
-    const { error } = await supabase.from("clubs").delete().eq("id", id)
-    if (error) {
-      toast("Error al eliminar: " + error.message)
-      return false
+  // Papelera (18/12/2026): «Borrar» ya no borra para siempre, manda a la papelera (deleted_at + oculto). Desde el filtro
+  // «Papelera» se restaura o se elimina para siempre. Sirve para uno (la ficha) y para la lista actual entera (acciones en bloque).
+  const trashSqlHint = (msg: string) =>
+    /deleted_at/i.test(msg) ? "Falta ejecutar supabase/175_papelera_de_clubs.sql en Supabase." : msg
+  const moveToTrash = async (ids: number[]): Promise<boolean> => {
+    const when = new Date().toISOString()
+    for (let i = 0; i < ids.length; i += 200) {
+      const { error } = await supabase.from("clubs").update({ deleted_at: when, hidden: true }).in("id", ids.slice(i, i + 200))
+      if (error) {
+        toast("No se pudo mover a la papelera: " + trashSqlHint(error.message), 7000)
+        const fresh = await fetchAllClubs()
+        if (fresh) setClubs(fresh)
+        return false
+      }
     }
-    setClubs((prev) => prev.filter((c) => c.id !== id))
-    // Antes esto faltaba aquí (sí estaba al crear/editar un club): sin avisar a Next, el listado
-    // público de /clubs seguía sirviendo la versión en caché con el club todavía dentro hasta que
-    // caducaba por su cuenta (hasta 1 hora) — exactamente el "lo borro y me vuelve a aparecer".
-    touchCache(withSitemap(clubPaths(slug)))
+    const idSet = new Set(ids)
+    // Para avisar a Next de qué fichas públicas dejan de existir (si alguno estaba visible).
+    const slugs = allClubs.filter((c) => idSet.has(c.id) && !c.hidden).map((c) => c.slug || createSlug(c.name))
+    setClubs((prev) => prev.map((c) => (idSet.has(c.id) ? { ...c, deleted_at: when, hidden: true } : c)))
+    touchCache(withSitemap(slugs.length > 0 && slugs.length <= 3 ? slugs.flatMap((sl) => clubPaths(sl)) : clubPaths()))
     return true
+  }
+  const restoreFromTrash = async (ids: number[]): Promise<boolean> => {
+    for (let i = 0; i < ids.length; i += 200) {
+      const { error } = await supabase.from("clubs").update({ deleted_at: null }).in("id", ids.slice(i, i + 200))
+      if (error) {
+        toast("No se pudo restaurar: " + trashSqlHint(error.message), 7000)
+        return false
+      }
+    }
+    const idSet = new Set(ids)
+    // Vuelven tal cual estaban, pero ocultos: se publican a mano, como cualquier club oculto.
+    setClubs((prev) => prev.map((c) => (idSet.has(c.id) ? { ...c, deleted_at: null } : c)))
+    return true
+  }
+  const deleteForever = async (ids: number[]): Promise<boolean> => {
+    for (let i = 0; i < ids.length; i += 200) {
+      const { error } = await supabase.from("clubs").delete().in("id", ids.slice(i, i + 200))
+      if (error) {
+        toast("Error al eliminar: " + error.message, 7000)
+        const fresh = await fetchAllClubs()
+        if (fresh) setClubs(fresh)
+        return false
+      }
+    }
+    const idSet = new Set(ids)
+    setClubs((prev) => prev.filter((c) => !idSet.has(c.id)))
+    return true
+  }
+  // Último envío a la papelera, para el botón «Deshacer».
+  const [lastTrashed, setLastTrashed] = useState<{ ids: number[]; label: string } | null>(null)
+  const [trashBusy, setTrashBusy] = useState(false)
+
+  const deleteClub = async (id: number): Promise<boolean> => {
+    const gone = clubs.find((c) => c.id === id)
+    if (!confirm(`¿Mover «${gone?.name || "este club"}» a la papelera? Deja de verse en la web; puedes restaurarlo desde el filtro «Papelera».`)) return false
+    const ok = await moveToTrash([id])
+    if (ok) setLastTrashed({ ids: [id], label: gone?.name || "1 club" })
+    return ok
   }
 
   // Antes "Mostrar todos" / "Ocultar todos" actuaban al instante, sin preguntar: un toque sin
@@ -1021,6 +1072,7 @@ export default function AdminPage() {
     { key: "tag:hidden", label: "Ocultos", n: clubs.length - stats.visible },
     { key: "tag:verified", label: "Verificados", n: stats.verified },
     { key: "tag:trending", label: "Trending", n: stats.trending },
+    ...(trash.length > 0 || filter === "trash" ? [{ key: "trash", label: "Papelera", n: trash.length }] : []),
   ]
   const quickKeys = new Set(quickFilters.map((q) => q.key))
 
@@ -1057,7 +1109,7 @@ export default function AdminPage() {
               }}
               className={BTN_DANGER}
             >
-              <Trash2 size={15} aria-hidden="true" /> <span className="hidden sm:inline">Borrar</span><span className="sr-only sm:hidden">Borrar club</span>
+              <Trash2 size={15} aria-hidden="true" /> <span className="hidden sm:inline">A la papelera</span><span className="sr-only sm:hidden">Mandar el club a la papelera</span>
             </button>
             <button type="button" onClick={cancelEdit} className={`${BTN_GHOST} ml-auto`}>Cancelar</button>
             <button type="button" onClick={() => editingClub && saveEdit(editingClub.id)} disabled={saving} aria-busy={saving} className={BTN_PRIMARY}>
@@ -1130,6 +1182,37 @@ export default function AdminPage() {
               <button type="button" onClick={hideAll} className={BTN_DANGER + " ui-btn-sm"}><EyeOff size={14} aria-hidden="true" /> Ocultar todos</button>
             </div>
           </div>
+          {filter !== "trash" && (
+            <div className="border-t border-white/10 pt-5">
+              <p className="text-sm font-extrabold text-white">Eliminar la lista actual</p>
+              <p className="mt-1 text-xs text-zinc-300/80">
+                Manda a la papelera los {filteredClubs.length} clubs que ves ahora (con la búsqueda y el filtro de arriba). Dejan de verse en
+                la web y puedes restaurarlos desde el filtro «Papelera» cuando quieras.
+              </p>
+              <button
+                type="button"
+                disabled={trashBusy || filteredClubs.length === 0}
+                onClick={async () => {
+                  const n = filteredClubs.length
+                  const confirmWord = n > 1 ? `ELIMINAR` : null
+                  const ok = confirmWord
+                    ? (window.prompt(`Vas a mandar a la papelera ${n} clubs de ${cityName} (los de la lista actual). Podrás restaurarlos desde «Papelera».\n\nEscribe ELIMINAR para confirmar.`) || "").trim().toUpperCase() === confirmWord
+                    : window.confirm("¿Mandar este club a la papelera?")
+                  if (!ok) return
+                  setTrashBusy(true)
+                  const ids = filteredClubs.map((c) => c.id)
+                  if (await moveToTrash(ids)) {
+                    setLastTrashed({ ids, label: `${ids.length} ${ids.length === 1 ? "club" : "clubs"}` })
+                    if (ids.includes(editingId ?? -1)) cancelEdit()
+                  }
+                  setTrashBusy(false)
+                }}
+                className={`${BTN_DANGER} ui-btn-sm mt-3`}
+              >
+                <Trash2 size={14} aria-hidden="true" /> {trashBusy ? "Eliminando…" : `Mandar a la papelera (${filteredClubs.length})`}
+              </button>
+            </div>
+          )}
           <div className="border-t border-white/10 pt-5">
             <p className="text-sm font-extrabold text-white">Poner o quitar una etiqueta a muchos clubs de golpe</p>
             <div className="mt-4 flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
@@ -1180,7 +1263,126 @@ export default function AdminPage() {
         </div>
       )}
 
-      {loading ? (
+      {/* Deshacer el último envío a la papelera. */}
+      {lastTrashed && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-zinc-200">
+          <Trash2 size={15} aria-hidden="true" className="text-zinc-400" />
+          <span className="min-w-0 flex-1">
+            <strong className="text-white">{lastTrashed.label}</strong> en la papelera.
+          </span>
+          <button
+            type="button"
+            disabled={trashBusy}
+            onClick={async () => {
+              setTrashBusy(true)
+              if (await restoreFromTrash(lastTrashed.ids)) {
+                toast(`Restaurado: ${lastTrashed.label}`)
+                setLastTrashed(null)
+              }
+              setTrashBusy(false)
+            }}
+            className={BTN_GHOST_SM}
+          >
+            <Undo2 size={14} aria-hidden="true" /> Deshacer
+          </button>
+          <button type="button" onClick={() => setLastTrashed(null)} aria-label="Cerrar" className="rounded-full p-1 text-zinc-400 hover:bg-white/10 hover:text-white">
+            <X size={15} />
+          </button>
+        </div>
+      )}
+
+      {filter === "trash" ? (
+        // PAPELERA: lo eliminado, de lo más reciente a lo más antiguo. Restaurar lo devuelve (oculto); «Eliminar para siempre» no
+        // tiene vuelta atrás y pide escribir BORRAR.
+        <div>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <p className="mr-auto text-xs text-zinc-300/80">
+              Lo que está aquí no se ve en la web. «Restaurar» lo devuelve a la lista (oculto, para publicarlo cuando quieras).
+            </p>
+            {trash.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  disabled={trashBusy}
+                  onClick={async () => {
+                    if (!window.confirm(`¿Restaurar los ${trash.length} clubs de la papelera? Vuelven a la lista, ocultos.`)) return
+                    setTrashBusy(true)
+                    if (await restoreFromTrash(trash.map((c) => c.id))) toast(`Restaurados: ${trash.length}`)
+                    setTrashBusy(false)
+                  }}
+                  className={BTN_GHOST_SM}
+                >
+                  <Undo2 size={14} aria-hidden="true" /> Restaurar todos
+                </button>
+                <button
+                  type="button"
+                  disabled={trashBusy}
+                  onClick={async () => {
+                    const word = (window.prompt(`Vas a ELIMINAR PARA SIEMPRE los ${trash.length} clubs de la papelera, con sus noches, sesiones, fotos y opiniones. Esto no se puede deshacer.\n\nEscribe BORRAR para confirmar.`) || "").trim().toUpperCase()
+                    if (word !== "BORRAR") return
+                    setTrashBusy(true)
+                    const n = trash.length
+                    if (await deleteForever(trash.map((c) => c.id))) {
+                      toast(`Eliminados para siempre: ${n}`)
+                      setLastTrashed(null)
+                    }
+                    setTrashBusy(false)
+                  }}
+                  className={`${BTN_DANGER} ui-btn-sm`}
+                >
+                  <Trash2 size={14} aria-hidden="true" /> Vaciar papelera
+                </button>
+              </>
+            )}
+          </div>
+          {trash.length === 0 ? (
+            <div className="ui-card px-6 py-14 text-center">
+              <p className="text-sm font-bold text-white">La papelera está vacía</p>
+            </div>
+          ) : (
+            <ul className="grid gap-2">
+              {trash.slice(0, shown).map((club) => (
+                <li key={club.id} className="ui-item ui-item-dim">
+                  <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                    <Thumb src={club.image} name={club.name} size={40} />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-white">{club.name}</p>
+                      <p className="truncate text-xs text-zinc-400">
+                        {[club.neighborhood, club.deleted_at ? `en la papelera desde el ${new Date(club.deleted_at).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}` : null].filter(Boolean).join(" · ")}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 gap-2">
+                    <button
+                      type="button"
+                      disabled={trashBusy}
+                      onClick={async () => {
+                        if (await restoreFromTrash([club.id])) toast(`Restaurado: ${club.name}`)
+                      }}
+                      className={BTN_GHOST_SM}
+                    >
+                      <Undo2 size={14} aria-hidden="true" /> <span className="hidden sm:inline">Restaurar</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={trashBusy}
+                      onClick={async () => {
+                        if (!window.confirm(`¿Eliminar «${club.name}» para siempre? No se puede deshacer.`)) return
+                        if (await deleteForever([club.id])) toast(`Eliminado para siempre: ${club.name}`)
+                      }}
+                      aria-label={`Eliminar ${club.name} para siempre`}
+                      className={`${BTN_DANGER} ui-btn-sm`}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <ShowMore shown={Math.min(shown, trash.length)} total={trash.length} onMore={() => setShown((n) => n + 50)} />
+        </div>
+      ) : loading ? (
         <p className="py-20 text-center text-sm text-zinc-300">Cargando clubs...</p>
       ) : (
         <>

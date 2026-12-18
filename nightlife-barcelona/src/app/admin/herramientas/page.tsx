@@ -15,7 +15,7 @@ import { Bus, CalendarClock, CloudDownload, MapPin, RefreshCw, ShoppingBasket, W
 import { SEASONAL_THEMES, type SeasonalOverride } from "../../../lib/nocSeasonal"
 import { useAdminCity } from "../../../components/admin/AdminCity"
 import { CITIES, type CityKey } from "../../../lib/cities"
-import { ESSENTIAL_AREAS_BY_CITY, NEW_ESSENTIAL_CATS_BY_CITY, OSM_AREAS_BY_CITY, firstAreaOf, isCategoryOfCity, toolsOfCity } from "../../../lib/adminTools"
+import { ESSENTIAL_AREAS_BY_CITY, NEW_ESSENTIAL_CATS_BY_CITY, OSM_AREAS_BY_CITY, firstAreaOf, isAreaOfCity, isCategoryOfCity, toolsOfCity } from "../../../lib/adminTools"
 
 // Herramientas de mantenimiento. Antes se lanzaban visitando una URL con la clave de admin
 // pegada (?secret=...), que quedaba en el historial y en los registros. Ahora cada botón llama al
@@ -224,6 +224,11 @@ export default function AdminToolsPage() {
 
   // Al cambiar de ciudad, las zonas y categorías elegidas se ponen en las de la ciudad nueva (una zona de Madrid no se puede lanzar
   // desde Barcelona ni al revés), y se apagan los «de verdad» para no lanzar nada real sin querer.
+  // La zona que se lanza es SIEMPRE una de la ciudad elegida (18/12/2026). Entrando a esta página desde otra del admin con Madrid
+  // ya elegido, el efecto de abajo no saltaba (la ciudad no «cambiaba») y la zona se quedaba en «barcelona»: el desplegable
+  // enseñaba «Madrid (sur)» pero se importaba Barcelona. Ahora, si la zona guardada no es de la ciudad, se usa la primera de la ciudad.
+  const osmAreaNow = isAreaOfCity(osmArea, city) ? osmArea : firstAreaOf(city)
+  const essAreaNow = isAreaOfCity(essArea, city) ? essArea : firstAreaOf(city)
   const prevCity = useRef(city)
   useEffect(() => {
     if (prevCity.current === city) return
@@ -356,9 +361,9 @@ export default function AdminToolsPage() {
     const token = data.session?.access_token
     if (!token) throw new Error("Sesión caducada: vuelve a iniciar sesión.")
     const url = tool.osm
-      ? `${tool.path}?area=${osmArea}${osmReal ? "&dry=0" : ""}`
+      ? `${tool.path}?area=${osmAreaNow}${osmReal ? "&dry=0" : ""}`
       : tool.osmEssentials
-      ? `${tool.path}?area=${essArea}&cat=${essCat}${essReal ? "&dry=0" : ""}`
+      ? `${tool.path}?area=${essAreaNow}&cat=${essCat}${essReal ? "&dry=0" : ""}`
       : tool.googleEssentials
       ? `${tool.path}?area=${gArea}&cat=${gCat}${gReal ? "&dry=0" : ""}`
       : tool.nitbus
@@ -493,13 +498,13 @@ export default function AdminToolsPage() {
         {(tool.osm || tool.osmEssentials || tool.googleEssentials) && (
           <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
             {tool.osm && (
-              <select value={osmArea} onChange={(e) => setOsmArea(e.target.value)} aria-label="Zona" className={selectCls}>
+              <select value={osmAreaNow} onChange={(e) => setOsmArea(e.target.value)} aria-label="Zona" className={selectCls}>
                 {OSM_AREAS_BY_CITY[city].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             )}
             {tool.osmEssentials && (
               <>
-                <select value={essArea} onChange={(e) => setEssArea(e.target.value)} aria-label="Zona" className={selectCls}>
+                <select value={essAreaNow} onChange={(e) => setEssArea(e.target.value)} aria-label="Zona" className={selectCls}>
                   {OSM_AREAS_BY_CITY[city].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
                 <select value={essCat} onChange={(e) => setEssCat(e.target.value)} aria-label="Categoría" className={selectCls}>

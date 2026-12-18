@@ -33,7 +33,15 @@ export async function rpcByCity<T = unknown>(
   city: CityKey,
   sqlFile = "104_analitica_por_ciudad.sql"
 ): Promise<{ data: T | null; error: RpcError; cityReady: boolean }> {
-  const res = await client.rpc(fn, { ...args, p_city: city })
+  let res = await client.rpc(fn, { ...args, p_city: city })
+  // 18/12/2026: justo después de ejecutar un SQL, Supabase recarga su lista de funciones y unos segundos responde «no encuentro la
+  // función» aunque exista; el admin decía entonces «falta ejecutar el SQL» y al rato se iba solo. Antes de darlo por que falta,
+  // se reintenta a los 1,5 y a los 4 segundos.
+  for (const wait of [1500, 4000]) {
+    if (!res.error || !isMissingFunction(res.error)) break
+    await new Promise((r) => setTimeout(r, wait))
+    res = await client.rpc(fn, { ...args, p_city: city })
+  }
   if (!res.error) return { data: res.data as T, error: null, cityReady: true }
   if (!isMissingFunction(res.error)) return { data: null, error: res.error, cityReady: true }
   if (city === "barcelona") {
