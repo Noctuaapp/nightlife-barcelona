@@ -66,7 +66,7 @@ const TOOLS: Tool[] = [
     paid: true,
     path: "/api/cron/refresh-google-data",
     title: "Actualizar datos de Google (clubs)",
-    description: "Valoración y nº de reseñas de Google, fotos (solo a los clubs sin galería ni fotos puestas a mano) y web y redes solo en los locales que no tienen ninguna. No toca horarios, descripciones, etiquetas, precios ni nada escrito a mano. A los clubs sin ficha de Google se la busca él solo (comprobando que el nombre se parece). Desde el 08/12/2026 ya no se ejecuta sola cada noche: solo cuando pulsas aquí.",
+    description: "Valoración y nº de reseñas de Google, fotos (solo a los clubs sin galería ni fotos puestas a mano) y web y redes solo en los locales que no tienen ninguna. No toca horarios, descripciones, etiquetas, precios ni nada escrito a mano. A los clubs sin ficha de Google se la busca él solo (comprobando que el nombre se parece), empezando por los más nuevos; los de la papelera, nunca. Desde el 08/12/2026 ya no se ejecuta sola cada noche: solo cuando pulsas aquí.",
     batch: true,
   },
   {

@@ -107,27 +107,31 @@ beforeEach(() => {
   state.googleReply = () => ({ status: 200, body: {} })
 })
 
+// La tanda principal (clubs con ficha de Google). Desde el 18/12/2026 la búsqueda de fichas (paso 0) también ordena, así que se
+// distingue por no pedir «sin google_place_id».
+const isMainBatch = (b: { ops: unknown[][] }) => b.ops.some((o) => o[0] === "order") && !hasOp(b.ops, "is", "google_place_id", null)
+
 describe("refresh-google-data · tamaño de tanda", () => {
   it("con el tope diario subido y fotos activas, procesa 6 clubs por tanda; con el tope normal, 2", async () => {
     await call()
-    const mainHigh = clubReads().find((b) => b.ops.some((o: any[]) => o[0] === "order"))!
+    const mainHigh = clubReads().find((b) => isMainBatch(b))!
     expect(hasOp(mainHigh.ops, "limit", 6)).toBe(true)
 
     state.builders = []
     state.limit = 100
     await call()
-    const mainLow = clubReads().find((b) => b.ops.some((o: any[]) => o[0] === "order"))!
+    const mainLow = clubReads().find((b) => isMainBatch(b))!
     expect(hasOp(mainLow.ops, "limit", 2)).toBe(true)
   })
 
   it("sin fotos activas: 8 con el tope alto y 4 con el normal", async () => {
     state.rich = false
     await call()
-    expect(hasOp(clubReads().find((b) => b.ops.some((o: any[]) => o[0] === "order"))!.ops, "limit", 8)).toBe(true)
+    expect(hasOp(clubReads().find((b) => isMainBatch(b))!.ops, "limit", 8)).toBe(true)
     state.builders = []
     state.limit = 20
     await call()
-    expect(hasOp(clubReads().find((b) => b.ops.some((o: any[]) => o[0] === "order"))!.ops, "limit", 4)).toBe(true)
+    expect(hasOp(clubReads().find((b) => isMainBatch(b))!.ops, "limit", 4)).toBe(true)
   })
 })
 
@@ -414,7 +418,7 @@ describe("refresh-google-data · reseñas de Google (GOOGLE_PLACES_FETCH_REVIEWS
   })
 
   describe("tanda y «quedan» con las reseñas pendientes", () => {
-    const mainBatch = () => clubReads().filter((b) => b.ops.some((o: any[]) => o[0] === "order"))
+    const mainBatch = () => clubReads().filter((b) => isMainBatch(b))
 
     it("la tanda empieza por los clubs sin reseñas bajadas (y que Google dice que tienen alguna)", async () => {
       state.reviews = true
@@ -577,5 +581,55 @@ describe("refresh-google-data · web y redes (lo puesto o borrado a mano manda)"
     const w = ratingWrite()
     expect(w).not.toHaveProperty("instagram")
     expect(w).not.toHaveProperty("website")
+  })
+})
+
+// 18/12/2026: la tanda del SQL 176 (16 locales nuevos, ocultos) se quedó sin ficha de Google ni fotos: el paso 0 cogía los 5 primeros de la
+// tabla (locales viejos ocultos o en la papelera) y en Barcelona el botón paraba sin buscar los nuevos.
+describe("refresh-google-data · locales nuevos primero y papelera fuera", () => {
+  const nuevo = { id: "n1", name: "Arde Lounge", address: "Carrer del Rector Ubach, 48, 08021 Barcelona", neighborhood: "Sant Gervasi" }
+  const isCount = (b: { ops: unknown[][] }) => b.ops.some((o) => o[0] === "select" && (o[2] as { head?: boolean } | undefined)?.head === true)
+  const step0 = () => clubReads().find((b) => hasOp(b.ops, "is", "google_place_id", null) && !isCount(b))!
+
+  it("el paso 0 no busca los de la papelera y va primero por los nunca intentados y, entre ellos, los más nuevos", async () => {
+    state.clubsWithoutPlace = [nuevo]
+    await call()
+    const ops = step0().ops
+    expect(hasOp(ops, "is", "deleted_at", null)).toBe(true)
+    const orders = ops.filter((o: any[]) => o[0] === "order").map((o: any[]) => o.slice(1))
+    expect(orders).toEqual([
+      ["google_last_refreshed_at", { ascending: true, nullsFirst: true }],
+      ["created_at", { ascending: false }],
+    ])
+  })
+
+  it("la tanda principal y sus recuentos tampoco cuentan los de la papelera", async () => {
+    await call()
+    const main = clubReads().find((b) => isMainBatch(b))!
+    expect(hasOp(main.ops, "is", "deleted_at", null)).toBe(true)
+    const counts = clubReads().filter((b) => isCount(b) && hasOp(b.ops, "not", "google_place_id", "is", null))
+    expect(counts.length).toBeGreaterThan(0)
+    for (const c of counts) expect(hasOp(c.ops, "is", "deleted_at", null)).toBe(true)
+  })
+
+  it("en Barcelona, si se ha podido buscar alguno, «quedan» cuenta los nuevos (14 días) que aún no se han buscado", async () => {
+    state.clubsWithoutPlace = [nuevo, { ...nuevo, id: "n2", name: "Noxe" }, { ...nuevo, id: "n3", name: "Sala B" }]
+    const res = await call()
+    const body = await res.json()
+    expect(body.remaining).toBeGreaterThanOrEqual(3)
+    const untried = clubReads().find(
+      (b) => isCount(b) && hasOp(b.ops, "is", "google_place_id", null) && hasOp(b.ops, "is", "google_last_refreshed_at", null)
+    )!
+    expect(hasOp(untried.ops, "is", "deleted_at", null)).toBe(true)
+    expect(untried.ops.some((o: any[]) => o[0] === "not" && o[1] === "created_at" && o[2] === "lt")).toBe(true)
+  })
+
+  it("en Barcelona, sin nada que buscar en el paso 0, «quedan» no cuenta locales sin ficha", async () => {
+    state.clubsWithoutPlace = []
+    await call()
+    const untried = clubReads().find(
+      (b) => isCount(b) && hasOp(b.ops, "is", "google_place_id", null) && hasOp(b.ops, "is", "google_last_refreshed_at", null)
+    )
+    expect(untried).toBeUndefined()
   })
 })

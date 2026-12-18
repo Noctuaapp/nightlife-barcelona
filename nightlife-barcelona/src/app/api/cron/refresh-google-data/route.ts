@@ -109,11 +109,15 @@ export async function GET(req: Request) {
   // En una ciudad concreta (?city=) la búsqueda va «en su ciudad», con sesgo hacia ella, y solo con los clubs que aún no se han
   // intentado: a los que Google no encuentra o descarta se les pone la fecha (google_last_refreshed_at, que sin place_id no
   // significa nada más) para no repetir en cada vuelta una búsqueda de pago que ya falló.
+  // 18/12/2026: los de la papelera (supabase/175) no se buscan nunca, y van primero los nunca intentados y, entre ellos, los más
+  // nuevos. Antes el orden era el de la tabla: los locales viejos ocultos (importados de OpenStreetMap) se llevaban las búsquedas y
+  // el tope diario, y una tanda recién añadida (la del SQL 176) se quedaba sin ficha de Google y sin fotos.
   let step0 = inScope(
     supabase
       .from("clubs")
       .select("id, name, address, neighborhood")
       .is("google_place_id", null)
+      .is("deleted_at", null)
   )
   // Barcelona (17/11/2026): antes la búsqueda se repetía en CADA vuelta con los mismos clubs que Google no encuentra (5 búsquedas de pago por
   // vuelta), y con el botón del panel dando muchas vueltas seguidas gastaba la cuota diaria de búsquedas (100) sin avanzar. Ahora a los que
@@ -121,7 +125,10 @@ export async function GET(req: Request) {
   const SEARCH_RETRY_DAYS = 7
   if (scopeCity) step0 = step0.is("google_last_refreshed_at", null)
   else step0 = step0.or(`google_last_refreshed_at.is.null,google_last_refreshed_at.lt.${new Date(Date.now() - SEARCH_RETRY_DAYS * 86400000).toISOString()}`)
-  const { data: newClubs } = await step0.limit(scopeCity && BIG_BUDGET ? 10 : 5)
+  const { data: newClubs } = await step0
+    .order("google_last_refreshed_at", { ascending: true, nullsFirst: true })
+    .order("created_at", { ascending: false })
+    .limit(scopeCity && BIG_BUDGET ? 10 : 5)
 
   // `backoff`: fecha de hace (SEARCH_RETRY_DAYS - 1) días, para que se reintente en ~1 día (se usa cuando Google no llegó ni a buscar: 429).
   const markTried = async (id: string, backoff = false) => {
@@ -191,6 +198,7 @@ export async function GET(req: Request) {
       .from("clubs")
       .select(clubCols)
       .not("google_place_id", "is", null)
+      .is("deleted_at", null)
 
   // Reseñas (17/11/2026): con GOOGLE_PLACES_FETCH_REVIEWS activa, la tanda empieza por los clubs que aún no tienen las suyas bajadas
   // (los que Google dice que no tienen ninguna, no). Antes la tanda eran siempre «los 8 más antiguos» aunque ya tuvieran reseñas, y el
@@ -230,6 +238,7 @@ export async function GET(req: Request) {
       .from("clubs")
       .select("*", { count: "exact", head: true })
       .not("google_place_id", "is", null)
+      .is("deleted_at", null)
   )
 
   const { count: alreadyRefreshed } = await inScope(
@@ -237,18 +246,27 @@ export async function GET(req: Request) {
       .from("clubs")
       .select("*", { count: "exact", head: true })
       .not("google_place_id", "is", null)
+      .is("deleted_at", null)
   ).not("google_last_refreshed_at", "is", null)
 
-  // En una ciudad concreta, los que aún no tienen ficha y no se han intentado también cuentan como «quedan»: así el botón sigue
-  // dándole vueltas hasta asignar todos (los que Google no encuentra se marcan y dejan de contar).
+  // Los que aún no tienen ficha y no se han intentado también cuentan como «quedan»: así el botón sigue dándole vueltas hasta
+  // asignar todos (los que Google no encuentra se marcan y dejan de contar). Antes solo en una ciudad concreta; en Barcelona el
+  // botón paraba en cuanto los que ya tenían ficha estaban al día, aunque quedaran locales nuevos sin buscar (18/12/2026). En
+  // Barcelona solo cuenta si en esta vuelta se pudo buscar alguno (para no dar vueltas en vano contra un fallo de Google) y solo los
+  // añadidos en los últimos 14 días: los locales viejos sin ficha (ocultos de importaciones antiguas) siguen buscándose de 5 en 5 como
+  // antes, pero no alargan las vueltas del botón ni se comen el tope del día.
   let untriedWithoutPlaceId = 0
-  if (scopeCity) {
-    const { count } = await inScope(
+  const step0Progress = newlyAssigned.some((r) => r.status !== "error")
+  if (scopeCity || step0Progress) {
+    let untriedQ = inScope(
       supabase
         .from("clubs")
         .select("*", { count: "exact", head: true })
         .is("google_place_id", null)
+        .is("deleted_at", null)
     ).is("google_last_refreshed_at", null)
+    if (!scopeCity) untriedQ = untriedQ.not("created_at", "lt", new Date(Date.now() - 14 * 86400000).toISOString())
+    const { count } = await untriedQ
     untriedWithoutPlaceId = count ?? 0
   }
 
@@ -426,6 +444,7 @@ export async function GET(req: Request) {
         .from("clubs")
         .select("*", { count: "exact", head: true })
         .not("google_place_id", "is", null)
+        .is("deleted_at", null)
     )
       .is("google_reviews_at", null)
       .or("google_review_count.is.null,google_review_count.gt.0")
